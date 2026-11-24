@@ -6,6 +6,7 @@ import { loadGeoKnightTopicViews } from "@/lib/geo/geoknight/loadGeoKnightTopicV
 import { buildDailySparkSeries } from "./spark-data";
 import { pickHighlightPrompts } from "./pick-highlight-prompts";
 import IntelligenceReport from "./IntelligenceReport";
+import { LegacyMethodBanner } from "@/app/components/visibility/LegacyMethodBanner";
 
 export default async function IntelligenceReportPage() {
   const session = await getSession();
@@ -50,13 +51,16 @@ export default async function IntelligenceReportPage() {
   const highlightPrompts = pickHighlightPrompts(geoKnight.topicViews);
 
   return (
-    <IntelligenceReport
-      payload={payload}
-      geoKnight={geoKnight}
-      rivalsForCharts={rivalsForCharts}
-      sparkSeries={sparkSeries}
-      bountyPages={bountyPages}
-      highlightPrompts={highlightPrompts}
-    />
+    <>
+      <LegacyMethodBanner lastRunAt={payload.metrics[0]?.calculatedAt ?? null} />
+      <IntelligenceReport
+        payload={payload}
+        geoKnight={geoKnight}
+        rivalsForCharts={rivalsForCharts}
+        sparkSeries={sparkSeries}
+        bountyPages={bountyPages}
+        highlightPrompts={highlightPrompts}
+      />
+    </>
   );
 }

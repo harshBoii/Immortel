@@ -32,6 +32,13 @@ export async function POST(_request: Request, ctx: RouteContext) {
     );
   }
 
+  if (!source.lead.phone) {
+    return NextResponse.json(
+      { error: "Cannot retry: this lead has no phone number" },
+      { status: 400 }
+    );
+  }
+
   const payload: Record<string, unknown> = {
     to: source.lead.phone,
     language: "English",

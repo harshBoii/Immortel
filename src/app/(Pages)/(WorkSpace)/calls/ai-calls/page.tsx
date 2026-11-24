@@ -65,7 +65,7 @@ export default async function AiCallsPage() {
     dropReason: r.dropReason,
     failureReason: r.failureReason,
     lead: r.lead
-      ? { id: r.lead.id, name: r.lead.name, phone: r.lead.phone }
+      ? { id: r.lead.id, name: r.lead.name, phone: r.lead.phone ?? "" }
       : null,
   }));
 

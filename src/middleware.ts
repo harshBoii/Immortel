@@ -58,6 +58,9 @@ export function middleware(request: NextRequest) {
   const isWinningFormulaWebhook = pathname.startsWith('/api/meta/winning-formula/webhook');
   const isHeygenWebhook = pathname.startsWith('/api/meta/heygen/webhook');
   const isUploadCreativePage = pathname === '/upload/creative';
+  // Ask AI widget public API (site key + origin checked in each route) and the free crawler check.
+  const isPublicApi = pathname.startsWith('/api/public/');
+  const isPublicTool = pathname.startsWith('/tools/');
 
   const isPublic =
     isLoginPage ||
@@ -92,6 +95,8 @@ export function middleware(request: NextRequest) {
     isWinningFormulaWebhook||
     isHeygenWebhook||
     isUploadCreativePage||
+    isPublicApi||
+    isPublicTool||
     isCallingAgentWebhook;
 
   if (isPublic) {

@@ -48,7 +48,7 @@ export default async function FollowUpsPage() {
     priority: r.priority,
     status: r.status,
     lead: r.lead
-      ? { id: r.lead.id, name: r.lead.name, phone: r.lead.phone, stage: r.lead.stage }
+      ? { id: r.lead.id, name: r.lead.name, phone: r.lead.phone ?? "", stage: r.lead.stage }
       : null,
   }));
 

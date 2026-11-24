@@ -57,7 +57,7 @@ export default async function DroppedPage() {
     failureReason: r.failureReason,
     createdAt: r.createdAt.toISOString(),
     lead: r.lead
-      ? { id: r.lead.id, name: r.lead.name, phone: r.lead.phone }
+      ? { id: r.lead.id, name: r.lead.name, phone: r.lead.phone ?? "" }
       : null,
   }));
 

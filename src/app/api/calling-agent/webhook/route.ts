@@ -710,6 +710,7 @@ export async function POST(request: Request) {
             purchaseUrl ? `If you are interested, you can use this link to make the purchase: ${purchaseUrl}. ` : ""
           }For any feedback use this link: ${feedbackUrl}. Thank you, Team Immortell.`;
 
+          if (!lead.phone) throw new Error("Lead has no phone number for SMS");
           const upstream = await fetch(`${CALLING_AGENT_BASE}/sms/send`, {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },

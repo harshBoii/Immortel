@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { loadGeoKnightTopicViews } from "@/lib/geo/geoknight/loadGeoKnightTopicViews";
 import GeoKnightClient from "./client";
+import { LegacyMethodBanner } from "@/app/components/visibility/LegacyMethodBanner";
 
 export default async function GeoKnightPage() {
   const session = await getSession();
@@ -19,6 +20,9 @@ export default async function GeoKnightPage() {
   const { companyName, topicViews, rivals } = await loadGeoKnightTopicViews(companyId);
 
   return (
-    <GeoKnightClient topics={topicViews} companyName={companyName} rivals={rivals} />
+    <>
+      <LegacyMethodBanner />
+      <GeoKnightClient topics={topicViews} companyName={companyName} rivals={rivals} />
+    </>
   );
 }

@@ -41,6 +41,7 @@ export default async function LeadsPage() {
     <LeadsDashboard
       initialLeads={initialLeads.map((l) => ({
         ...l,
+        phone: l.phone ?? "",
         createdAt: l.createdAt.toISOString(),
         updatedAt: l.updatedAt.toISOString(),
         lastContactAt: l.lastContactAt?.toISOString() ?? null,

@@ -50,9 +50,9 @@ model Company {
   autoRefreshLastRunAt DateTime?  @map("auto_refresh_last_run_at")
 
   // Subscription fields
-  subscription Subscription?
+  subscription      Subscription?
   subscriptionUsage SubscriptionUsage?
-  redeemedCoupons SubscriptionCoupon[]
+  redeemedCoupons   SubscriptionCoupon[]
 
   // subscriptionId        String?            @map("subscription_id")
   // subscriptionStatus    SubscriptionStatus @default(PENDING) @map("subscription_status")
@@ -62,7 +62,7 @@ model Company {
   CallFeedbacks           CallFeedback[]
   CallFeedbackTokens      CallFeedbackToken[]
   metaIntegration         MetaIntegration?
-  videoGenerationJobs    videoGenerationJob[]
+  videoGenerationJobs     videoGenerationJob[]
   aeoGenerationProfiles   AeoGenerationProfile[]
   aeoPages                AeoPage[]
   assetIntelligence       AssetIntelligence[]
@@ -91,25 +91,37 @@ model Company {
   rivals                  CompanyRival[]            @relation("CompanyRivals")
   rivaledBy               CompanyRival[]            @relation("CompanyRivalTargets")
 
-  // Calls domain
-  leads         Lead[]
-  calls         Call[]
-  campaigns     Campaign[]
-  followUps     FollowUp[]
-  conversations Conversation[]
-  webhookEvents WebhookEvent[]
-  callQuestionPresets CallQuestionPreset[]
-  callConfig CallConfig?
+  // AI Visibility + Ask AI
+  prompts           Prompt[]           @relation("CompanyPrompts")
+  promptSets        PromptSet[]
+  runBatches        RunBatch[]
+  visibilityMetrics VisibilityMetric[]
+  crawlerAudits     CrawlerAudit[]
+  askAiSites        Site[]
+  brandFacts        BrandFact[]
+  companySources    CompanySource[]
+  fixes             Fix[]
+  annotations       Annotation[]
 
-  bulkUploads         BulkUpload[]
-  assetBuckets        AssetBucket[]
-  adAutomationRules   AdAutomationRule[]
-  adAutomationEvents  AdAutomationEvent[]
-  adPresets           AdPreset[]
-  adSchedules         AdSchedule[]
-  adsetPresets        AdsetPreset[]
-  campaignPresets     CampaignPreset[]
-  notifications       Notification[]
+  // Calls domain
+  leads               Lead[]
+  calls               Call[]
+  campaigns           Campaign[]
+  followUps           FollowUp[]
+  conversations       Conversation[]
+  webhookEvents       WebhookEvent[]
+  callQuestionPresets CallQuestionPreset[]
+  callConfig          CallConfig?
+
+  bulkUploads        BulkUpload[]
+  assetBuckets       AssetBucket[]
+  adAutomationRules  AdAutomationRule[]
+  adAutomationEvents AdAutomationEvent[]
+  adPresets          AdPreset[]
+  adSchedules        AdSchedule[]
+  adsetPresets       AdsetPreset[]
+  campaignPresets    CampaignPreset[]
+  notifications      Notification[]
 
   @@index([slug])
   @@index([organizationId])
@@ -149,13 +161,13 @@ model CallQuestionPreset {
 
 /// Per-company defaults for outbound AI calls (used when UI omits fields).
 model CallConfig {
-  id        String   @id @default(cuid())
-  companyId String   @unique
+  id        String @id @default(cuid())
+  companyId String @unique
 
   /// Default language slug (matches the calling-agent contract, e.g. "english").
   languageMode String  @default("english") @db.VarChar(32)
   /// Default voice mode: "speed" | "quality" | "eleven_v3".
-  voiceMode    String  @default("speed")   @db.VarChar(32)
+  voiceMode    String  @default("speed") @db.VarChar(32)
   /// Default ElevenLabs voice ID (or compatible provider voice id).
   voiceId      String? @db.VarChar(255)
 
@@ -386,44 +398,44 @@ model AssetWarning {
 }
 
 model Asset {
-  id                 String              @id @default(cuid())
-  assetType          AssetType
-  title              String              @db.VarChar
-  filename           String              @db.VarChar
-  originalSize       BigInt
-  status             AssetStatus         @default(UPLOADING)
-  r2Key              String              @db.VarChar(500)
-  r2Bucket           String              @db.VarChar(255)
-  resolution         String?             @db.VarChar(20)
-  mimeType           String?             @db.VarChar(100)
-  duration           Int?
-  fps                Int?
-  codec              String?             @db.VarChar(50)
-  streamId           String?             @unique @db.VarChar(255)
-  playbackUrl        String?
-  thumbnailUrl       String?
-  pageCount          Int?
-  tags               String[]            @default([])
-  metadata           Json                @default("{}")
-  uploadSource       UploadSource        @default(NATIVE)
-  companyId          String
-  bulkUploadId       String?
-  assetBucketId      String?
-  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
-  intelligenceStatus IntelligenceStatus?
-  aeoPageSources     AeoPageSource[]
-  description        AssetDescription?
-  intelligence       AssetIntelligence[]
-  company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  bulkUpload         BulkUpload?         @relation(fields: [bulkUploadId], references: [id], onDelete: SetNull)
-  assetBucket        AssetBucket?        @relation(fields: [assetBucketId], references: [id], onDelete: SetNull)
-  warnings           AssetWarning[]
-  geoDataSource      GeoDataSource?
-  microAssets        MicroAsset[]
-  streamQueueItems   StreamQueue[]
-  webinars           Webinar[]
-  metaMedia          MetaMedia?
+  id                  String               @id @default(cuid())
+  assetType           AssetType
+  title               String               @db.VarChar
+  filename            String               @db.VarChar
+  originalSize        BigInt
+  status              AssetStatus          @default(UPLOADING)
+  r2Key               String               @db.VarChar(500)
+  r2Bucket            String               @db.VarChar(255)
+  resolution          String?              @db.VarChar(20)
+  mimeType            String?              @db.VarChar(100)
+  duration            Int?
+  fps                 Int?
+  codec               String?              @db.VarChar(50)
+  streamId            String?              @unique @db.VarChar(255)
+  playbackUrl         String?
+  thumbnailUrl        String?
+  pageCount           Int?
+  tags                String[]             @default([])
+  metadata            Json                 @default("{}")
+  uploadSource        UploadSource         @default(NATIVE)
+  companyId           String
+  bulkUploadId        String?
+  assetBucketId       String?
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  intelligenceStatus  IntelligenceStatus?
+  aeoPageSources      AeoPageSource[]
+  description         AssetDescription?
+  intelligence        AssetIntelligence[]
+  company             Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  bulkUpload          BulkUpload?          @relation(fields: [bulkUploadId], references: [id], onDelete: SetNull)
+  assetBucket         AssetBucket?         @relation(fields: [assetBucketId], references: [id], onDelete: SetNull)
+  warnings            AssetWarning[]
+  geoDataSource       GeoDataSource?
+  microAssets         MicroAsset[]
+  streamQueueItems    StreamQueue[]
+  webinars            Webinar[]
+  metaMedia           MetaMedia?
   videoGenerationJobs videoGenerationJob[]
 
   @@index([companyId])
@@ -810,6 +822,17 @@ model Prompt {
   updatedAt       DateTime @updatedAt @db.Timestamptz(3)
   ishunted        Boolean  @default(false)
 
+  /// AI Visibility: owning company (backfilled from LlmTopic), set, version, footer flag.
+  companyId      String?
+  promptSetId    String?
+  currentVersion Int             @default(1)
+  isFooter       Boolean         @default(false)
+  footerOrder    Int?
+  source         String          @default("AUTO") @db.VarChar(24)
+  company        Company?        @relation("CompanyPrompts", fields: [companyId], references: [id], onDelete: Cascade)
+  promptSet      PromptSet?      @relation(fields: [promptSetId], references: [id], onDelete: SetNull)
+  versions       PromptVersion[]
+
   aeo_pages AeoPage[]
 
   executions       PromptExecution[]
@@ -822,6 +845,7 @@ model Prompt {
   @@index([intent])
   @@index([topic])
   @@index([topicId])
+  @@index([companyId, isActive])
   @@map("llm_prompts")
 }
 
@@ -851,9 +875,34 @@ model PromptExecution {
   citations  Citation[]
   prompt     Prompt     @relation(fields: [promptId], references: [id], onDelete: Cascade)
 
+  /// AI Visibility (null on legacy radar rows)
+  companyId       String?
+  runBatchId      String?
+  promptVersionId String?
+  engine          Engine?
+  origin          AnswerOrigin   @default(SCHEDULED)
+  settings        Json?
+  sampleIndex     Int?
+  webSearch       Boolean?
+  costUsd         Float?
+  latencyMs       Int?
+  rawResponseKey  String?        @db.VarChar(500)
+  status          String?        @db.VarChar(16)
+  error           String?
+  idempotencyKey  String?        @unique @db.VarChar(200)
+  brandMentioned  Boolean?
+  ownCited        Boolean?
+  runBatch        RunBatch?      @relation(fields: [runBatchId], references: [id], onDelete: SetNull)
+  promptVersion   PromptVersion? @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+  sources         AnswerSource[]
+  claims          AnswerClaim[]
+
   @@index([promptId])
   @@index([model])
   @@index([executedAt])
+  @@index([companyId, origin, executedAt])
+  @@index([promptId, engine, executedAt])
+  @@index([runBatchId])
   @@map("llm_prompt_executions")
 }
 
@@ -1376,20 +1425,20 @@ model AdsetPreset {
 }
 
 model AdPreset {
-  id              String   @id @default(cuid())
-  companyId       String
-  name            String   @db.VarChar(255)
-  headline        String?  @db.VarChar(500)
-  landingPageUrl  String?  @db.VarChar(2000)
-  budgetOverride  Float?
-  targetAgeMin    Int?
-  targetAgeMax    Int?
-  targetGenders   String[] @default([])
+  id                String   @id @default(cuid())
+  companyId         String
+  name              String   @db.VarChar(255)
+  headline          String?  @db.VarChar(500)
+  landingPageUrl    String?  @db.VarChar(2000)
+  budgetOverride    Float?
+  targetAgeMin      Int?
+  targetAgeMax      Int?
+  targetGenders     String[] @default([])
   targetProfessions String[] @default([])
-  pixelIds        String[] @default([])
-  isDefault       Boolean  @default(false)
-  createdAt       DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+  pixelIds          String[] @default([])
+  isDefault         Boolean  @default(false)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
 
   company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   metaAds MetaAd[]
@@ -1400,12 +1449,12 @@ model AdPreset {
 }
 
 model AdSchedule {
-  id          String            @id @default(cuid())
+  id          String           @id @default(cuid())
   companyId   String
-  scheduledAt DateTime          @db.Timestamptz(3)
-  status      AdScheduleStatus  @default(PENDING)
-  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+  scheduledAt DateTime         @db.Timestamptz(3)
+  status      AdScheduleStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
 
   company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   ads     MetaAd[]
@@ -1417,18 +1466,18 @@ model AdSchedule {
 }
 
 model AdAutomationRule {
-  id                String    @id @default(cuid())
-  companyId         String
-  ruleType          RuleType
-  isEnabled         Boolean   @default(true)
-  threshold         Float?
-  window            Int?      /// lookback / evaluation window in days
-  lastTriggeredAt   DateTime? @db.Timestamptz(3)
-  requiresApproval  Boolean  @default(false)
-  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  id               String    @id @default(cuid())
+  companyId        String
+  ruleType         RuleType
+  isEnabled        Boolean   @default(true)
+  threshold        Float?
+  window           Int? /// lookback / evaluation window in days
+  lastTriggeredAt  DateTime? @db.Timestamptz(3)
+  requiresApproval Boolean   @default(false)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
 
-  company Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   events  AdAutomationEvent[]
 
   @@unique([companyId, ruleType])
@@ -1446,9 +1495,9 @@ model AdAutomationEvent {
   approved    Boolean?
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
 
-  company        Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  rule           AdAutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
-  notifications  Notification[]
+  company       Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  rule          AdAutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  notifications Notification[]
 
   @@index([companyId])
   @@index([ruleId])
@@ -1560,14 +1609,17 @@ model WooCommerceOAuthPending {
 
 /// A person we might call / message. Manually entered or CSV-imported.
 model Lead {
-  id            String    @id @default(cuid())
-  companyId     String
-  name          String    @db.VarChar(255)
-  phone         String    @db.VarChar(32)
-  email         String?   @db.VarChar(255)
-  city          String?   @db.VarChar(120)
-  industry      String?   @db.VarChar(120)
-  source        String?   @db.VarChar(120)
+  id                String               @id @default(cuid())
+  companyId         String
+  name              String               @db.VarChar(255)
+  phone             String?              @db.VarChar(32)
+  /// Ask AI widget: chat that produced/updated this lead and why it was scored.
+  askAiSessionId    String?
+  scoreReasons      Json?
+  email             String?              @db.VarChar(255)
+  city              String?              @db.VarChar(120)
+  industry          String?              @db.VarChar(120)
+  source            String?              @db.VarChar(120)
   /// Optional product context to personalize outbound calls (Shopify/WooCommerce catalog).
   productProvider   IntegrationProvider?
   /// Shopify uses `shopifyGid` (e.g. gid://shopify/Product/123); Woo uses numeric `wcProductId` (stored as string here).
@@ -1579,20 +1631,20 @@ model Lead {
   /// Optional per-lead questions override. If non-empty, overrides the preset.
   questionsToAsk    String[]             @default([])
   /// 0-100 heuristic score used to rank leads in the AI pick panel.
-  intentScore   Int       @default(0)
-  stage         LeadStage @default(NEW)
+  intentScore       Int                  @default(0)
+  stage             LeadStage            @default(NEW)
   /// Loose pointer to a user identifier; no FK yet (user model TBD).
-  ownerUserId   String?   @db.VarChar(255)
-  campaignId    String?
-  tags          String[]  @default([])
-  notes         String?
-  lastContactAt DateTime?
-  timezone      String?   @db.VarChar(64)
-  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  ownerUserId       String?              @db.VarChar(255)
+  campaignId        String?
+  tags              String[]             @default([])
+  notes             String?
+  lastContactAt     DateTime?
+  timezone          String?              @db.VarChar(64)
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
 
-  company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  sourceCampaign   Campaign?         @relation("LeadSourceCampaign", fields: [campaignId], references: [id], onDelete: SetNull)
+  company          Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sourceCampaign   Campaign?           @relation("LeadSourceCampaign", fields: [campaignId], references: [id], onDelete: SetNull)
   questionPreset   CallQuestionPreset? @relation(fields: [questionPresetId], references: [id], onDelete: SetNull)
   calls            Call[]
   followUps        FollowUp[]
@@ -1632,10 +1684,10 @@ model Call {
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
-  company    Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  lead       Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  campaign   Campaign?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  transcript CallTranscript?
+  company        Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  lead           Lead?               @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  campaign       Campaign?           @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  transcript     CallTranscript?
   feedbackTokens CallFeedbackToken[]
   feedback       CallFeedback[]
 
@@ -1669,14 +1721,14 @@ model CallTranscript {
 
 /// One-time token used for collecting post-call customer feedback (public link).
 model CallFeedbackToken {
-  id        String   @id @default(cuid())
-  token     String   @unique @db.VarChar(128)
+  id        String    @id @default(cuid())
+  token     String    @unique @db.VarChar(128)
   companyId String
   leadId    String?
   callId    String
   usedAt    DateTime?
   expiresAt DateTime
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   lead    Lead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
@@ -1845,36 +1897,35 @@ model WebhookEvent {
   @@map("webhook_events")
 }
 
-
 // ========================================================================
 // SUBSCRIPTION DOMAIN — Billing, Plans, Add-ons
 // ========================================================================
 
 /// Subscription and billing record for each company.
 model Subscription {
-  id         String             @id @default(cuid())
-  companyId  String             @unique
+  id        String @id @default(cuid())
+  companyId String @unique
 
   /// External provider subscription ID (e.g. Razorpay sub_XXXX, Stripe sub_XXXX)
-  externalId String?            @db.VarChar(255) @map("external_id")
-  provider   String?            @default("razorpay") @db.VarChar(50)
+  externalId String? @map("external_id") @db.VarChar(255)
+  provider   String? @default("razorpay") @db.VarChar(50)
 
   /// STARTER/GROWTH/SCALE are deprecated and no longer purchasable — retained so
   /// existing rows and in-flight provider webhooks still resolve. New subscriptions
   /// are either a coupon-activated Dealify tier or the FREE fallback.
-  plan       SubscriptionPlan   @default(FREE)
-  status     SubscriptionStatus @default(PENDING)
-  cycle      BillingCycle       @default(MONTHLY) 
+  plan   SubscriptionPlan   @default(FREE)
+  status SubscriptionStatus @default(PENDING)
+  cycle  BillingCycle       @default(MONTHLY)
 
   /// Price charged in smallest currency unit (paise for INR, cents for USD)
-  priceAmount Int               @default(4900) @map("price_amount") // 49.00 USD in cents
-  currency    String            @default("USD") @db.VarChar(10)
+  priceAmount Int    @default(4900) @map("price_amount") // 49.00 USD in cents
+  currency    String @default("USD") @db.VarChar(10)
 
   /// Quota limits (set by plan tier; can be overridden for custom deals)
-  radarScansQuota         Int   @default(40)  @map("radar_scans_quota")
-  bountyGeneratorQuota    Int   @default(30)  @map("bounty_generator_quota")
-  seoPageGenerationQuota  Int   @default(20)  @map("seo_page_generation_quota")
-  rivalsAnalysisQuota     Int   @default(10)  @map("rivals_analysis_quota")
+  radarScansQuota        Int @default(40) @map("radar_scans_quota")
+  bountyGeneratorQuota   Int @default(30) @map("bounty_generator_quota")
+  seoPageGenerationQuota Int @default(20) @map("seo_page_generation_quota")
+  rivalsAnalysisQuota    Int @default(10) @map("rivals_analysis_quota")
 
   trialEndsAt        DateTime? @map("trial_ends_at") @db.Timestamptz(3)
   currentPeriodStart DateTime? @map("current_period_start") @db.Timestamptz(3)
@@ -1882,14 +1933,14 @@ model Subscription {
   cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz(3)
 
   /// Raw webhook payload storage for reconciliation / debugging
-  metadata   Json?     @default("{}")
+  metadata Json? @default("{}")
 
-  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  company    Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  usage      SubscriptionUsage[]
-  addOns     SubscriptionAddOn[]
+  company Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  usage   SubscriptionUsage[]
+  addOns  SubscriptionAddOn[]
 
   @@index([companyId])
   @@index([status])
@@ -1915,41 +1966,41 @@ model SubscriptionCoupon {
 
 /// Active add-ons attached to a subscription.
 model SubscriptionAddOn {
-  id             String          @id @default(cuid())
-  subscriptionId String          @map("subscription_id")
+  id             String @id @default(cuid())
+  subscriptionId String @map("subscription_id")
 
-  addOnType      AddOnType       @map("add_on_type")
+  addOnType AddOnType @map("add_on_type")
 
   /// External provider add-on ID (e.g. Razorpay addon_XXXX)
-  externalId     String?         @db.VarChar(255) @map("external_id")
+  externalId String? @map("external_id") @db.VarChar(255)
 
   /// Price in smallest currency unit
-  priceAmount    Int             @map("price_amount")
-  currency       String          @default("USD") @db.VarChar(10)
+  priceAmount Int    @map("price_amount")
+  currency    String @default("USD") @db.VarChar(10)
 
   /// How many units of this add-on are held. Stackable add-ons increment this rather
   /// than creating extra rows, since (subscription, type) is unique.
-  quantity       Int             @default(1)
+  quantity Int @default(1)
 
-  isActive       Boolean         @default(true) @map("is_active")
-  activatedAt    DateTime        @default(now()) @map("activated_at") @db.Timestamptz(3)
-  cancelledAt    DateTime?       @map("cancelled_at") @db.Timestamptz(3)
+  isActive    Boolean   @default(true) @map("is_active")
+  activatedAt DateTime  @default(now()) @map("activated_at") @db.Timestamptz(3)
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
 
-  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  subscription   Subscription    @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
-  @@unique([subscriptionId, addOnType])  // one of each add-on type per subscription
+  @@unique([subscriptionId, addOnType]) // one of each add-on type per subscription
   @@index([subscriptionId])
   @@index([addOnType])
   @@map("subscription_add_ons")
 }
 
 model SubscriptionUsage {
-  id             String   @id @default(cuid())
-  companyId      String   @unique  // one active usage record per company
-  subscriptionId String   @map("subscription_id")
+  id             String @id @default(cuid())
+  companyId      String @unique // one active usage record per company
+  subscriptionId String @map("subscription_id")
 
   /// Resets to 0 at the start of each billing period
   radarScansUsed        Int @default(0) @map("radar_scans_used")
@@ -2279,10 +2330,539 @@ enum BillingCycle {
 }
 
 enum AddOnType {
-  AEO_CONTENT_BOOST          // +$29/mo — doubles SEO page quota
-  ALTERNATE_DAY_AUTOMATION   // +$19/mo
-  EXTRA_RIVALS_PACK          // +$25/mo — +10 Rivals Analysis runs
-  STARTER_BOOST              // +$49/mo — adds a Starter tier's monthly usage
-  GROWTH_BOOST               // +$149/mo — adds a Growth tier's monthly usage
-  SCALE_BOOST                // +$499/mo — adds a Scale tier's monthly usage
+  AEO_CONTENT_BOOST // +$29/mo — doubles SEO page quota
+  ALTERNATE_DAY_AUTOMATION // +$19/mo
+  EXTRA_RIVALS_PACK // +$25/mo — +10 Rivals Analysis runs
+  STARTER_BOOST // +$49/mo — adds a Starter tier's monthly usage
+  GROWTH_BOOST // +$149/mo — adds a Growth tier's monthly usage
+  SCALE_BOOST // +$499/mo — adds a Scale tier's monthly usage
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// AI Visibility (honest tracker) + Ask AI widget
+// ════════════════════════════════════════════════════════════════════════════
+
+enum Engine {
+  CHATGPT
+  PERPLEXITY
+  GEMINI
+  CLAUDE
+}
+
+enum AnswerOrigin {
+  SCHEDULED
+  WIDGET_FRESH
+  VISITOR_CHAT
+}
+
+model PromptSet {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String   @db.VarChar(120)
+  /// BRAND | CATEGORY | COMPARISON | LOCAL | COMPETITOR | CUSTOM
+  kind      String   @default("CUSTOM") @db.VarChar(24)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  prompts   Prompt[]
+
+  @@unique([companyId, name])
+  @@map("prompt_sets")
+}
+
+model PromptVersion {
+  id         String            @id @default(cuid())
+  promptId   String
+  version    Int
+  text       String
+  locale     String            @default("en-IN") @db.VarChar(10)
+  createdAt  DateTime          @default(now()) @db.Timestamptz(3)
+  prompt     Prompt            @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  executions PromptExecution[]
+
+  @@unique([promptId, version])
+  @@map("prompt_versions")
+}
+
+model RunBatch {
+  id               String            @id @default(cuid())
+  companyId        String
+  /// SCHEDULED | MANUAL
+  trigger          String            @db.VarChar(16)
+  /// RUNNING | DONE | FAILED
+  status           String            @default("RUNNING") @db.VarChar(16)
+  plannedCalls     Int
+  completedCalls   Int               @default(0)
+  failedCalls      Int               @default(0)
+  costUsd          Float             @default(0)
+  samplesPerPrompt Int
+  engines          Engine[]
+  formulaVersion   Int
+  engineConfig     Json?
+  error            String?
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  finishedAt       DateTime?         @db.Timestamptz(3)
+  company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  executions       PromptExecution[]
+
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("run_batches")
+}
+
+model AnswerSource {
+  id             String          @id @default(cuid())
+  executionId    String
+  companyId      String?
+  url            String          @db.VarChar(2000)
+  normalizedUrl  String          @db.VarChar(2000)
+  domain         String          @db.VarChar(255)
+  title          String?         @db.VarChar(500)
+  position       Int?
+  isOwn          Boolean         @default(false)
+  competitorName String?         @db.VarChar(255)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  execution      PromptExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId])
+  @@index([companyId, normalizedUrl])
+  @@index([companyId, domain])
+  @@map("answer_sources")
+}
+
+model VisibilityMetric {
+  id              String   @id @default(cuid())
+  companyId       String
+  runBatchId      String?
+  subjectName     String   @db.VarChar(255)
+  isSelf          Boolean
+  /// null = all engines combined
+  engine          Engine?
+  promptSetId     String?
+  windowStart     DateTime @db.Timestamptz(3)
+  windowEnd       DateTime @db.Timestamptz(3)
+  n               Int
+  mentions        Int
+  mentionRate     Float?
+  rangeLow        Float?
+  rangeHigh       Float?
+  sov             Float?
+  ownCitations    Int      @default(0)
+  ownCitationRate Float?
+  ownCitationLow  Float?
+  ownCitationHigh Float?
+  avgPosition     Float?
+  rankedMentions  Int      @default(0)
+  consistency     Float?
+  consistencyLow  Float?
+  consistencyHigh Float?
+  formulaVersion  Int
+  computedAt      DateTime @default(now()) @db.Timestamptz(3)
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, computedAt(sort: Desc)])
+  @@index([companyId, engine, subjectName])
+  @@map("visibility_metrics")
+}
+
+model MethodChange {
+  id             String   @id @default(cuid())
+  formulaVersion Int      @unique
+  note           String
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("method_changes")
+}
+
+model CrawlerAudit {
+  id         String              @id @default(cuid())
+  companyId  String?
+  domain     String              @db.VarChar(255)
+  /// FULL | FREE
+  kind       String              @default("FULL") @db.VarChar(8)
+  email      String?             @db.VarChar(255)
+  ipHash     String?             @db.VarChar(64)
+  /// QUEUED | RUNNING | DONE | FAILED
+  status     String              @default("QUEUED") @db.VarChar(16)
+  maxPages   Int                 @default(25)
+  summary    Json?
+  siteIssues Json?
+  error      String?
+  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
+  finishedAt DateTime?           @db.Timestamptz(3)
+  company    Company?            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  pages      CrawlerPageResult[]
+
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([domain, createdAt(sort: Desc)])
+  @@map("crawler_audits")
+}
+
+model CrawlerPageResult {
+  id              String       @id @default(cuid())
+  auditId         String
+  url             String       @db.VarChar(2000)
+  bot             String       @db.VarChar(40)
+  robotsAllowed   Boolean
+  robotsRule      String?      @db.VarChar(500)
+  robotsLine      Int?
+  httpStatus      Int?
+  blockedBy       String?      @db.VarChar(100)
+  rawChars        Int
+  renderedChars   Int
+  readableRatio   Float
+  missingFacts    String[]     @default([])
+  factsPresent    String[]     @default([])
+  jsonLdTypes     String[]     @default([])
+  metaRobots      String[]     @default([])
+  latencyMs       Int?
+  verdict         String       @db.VarChar(8)
+  issues          Json
+  rawExcerpt      String?
+  renderedExcerpt String?
+  missingSections Json?
+  audit           CrawlerAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@index([auditId])
+  @@map("crawler_page_results")
+}
+
+model Site {
+  id               String         @id @default(cuid())
+  companyId        String
+  name             String         @db.VarChar(255)
+  domains          String[]       @default([])
+  siteKey          String         @unique @db.VarChar(64)
+  setupToken       String?        @unique @db.VarChar(64)
+  /// DRAFT | LIVE | PAUSED
+  status           String         @default("DRAFT") @db.VarChar(16)
+  placement        Json           @default("{}")
+  themeVersions    Json           @default("[]")
+  currentTheme     Int            @default(0)
+  engines          Engine[]
+  followUpEngines  Engine[]
+  maxEnginesPerMsg Int            @default(2)
+  maxMsgsPerChat   Int            @default(8)
+  maxChatsPerDay   Int            @default(3)
+  cacheHours       Int            @default(24)
+  dailyCallBudget  Int            @default(300)
+  /// off | standard | strict
+  topicGuard       String         @default("standard") @db.VarChar(16)
+  /// DEFAULT_ON | STRICT_REGIONS
+  consentMode      String         @default("DEFAULT_ON") @db.VarChar(24)
+  strictRegions    String[]       @default([])
+  noticeVersion    Int            @default(1)
+  noticeText       String?
+  forms            Json           @default("[]")
+  ctas             Json           @default("[]")
+  icpDescription   String?
+  tone             String?
+  qualification    Json           @default("[]")
+  alertRecipients  String[]       @default([])
+  lastSeenAt       DateTime?      @db.Timestamptz(3)
+  lastSeenUrl      String?        @db.VarChar(1000)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+  company          Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sessions         AskAiSession[]
+  events           VisitorEvent[]
+  digests          ChatDigest[]
+
+  @@index([companyId])
+  @@map("ask_ai_sites")
+}
+
+model AskAiSession {
+  id                   String                @id @default(cuid())
+  siteId               String
+  companyId            String
+  visitorId            String                @db.VarChar(64)
+  pageUrl              String                @db.VarChar(1000)
+  referrer             String?               @db.VarChar(1000)
+  locale               String?               @db.VarChar(16)
+  country              String?               @db.VarChar(8)
+  questionPromptId     String?
+  optedOut             Boolean               @default(false)
+  startedAt            DateTime              @default(now()) @db.Timestamptz(3)
+  lastActivityAt       DateTime              @default(now()) @db.Timestamptz(3)
+  endedAt              DateTime?             @db.Timestamptz(3)
+  leadId               String?
+  score                Int?
+  scoreReasons         Json?
+  stage                String?               @db.VarChar(16)
+  fit                  Float?
+  intentFlags          Json?
+  signals              Json?
+  summary              String?
+  summaryJson          Json?
+  summarizedAt         DateTime?             @db.Timestamptz(3)
+  topics               String[]              @default([])
+  objections           String[]              @default([])
+  competitorsMentioned String[]              @default([])
+  sentiment            String?               @db.VarChar(16)
+  unanswered           String[]              @default([])
+  nextStep             String?
+  offersShown          Int                   @default(0)
+  lastSkipAtTurn       Int?
+  visitorTurns         Int                   @default(0)
+  costUsd              Float                 @default(0)
+  site                 Site                  @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  messages             AskAiMessage[]
+  forms                AskAiFormSubmission[]
+  consents             ConsentChoice[]
+
+  @@index([siteId, startedAt(sort: Desc)])
+  @@index([companyId, startedAt(sort: Desc)])
+  @@index([visitorId])
+  @@map("ask_ai_sessions")
+}
+
+model AskAiMessage {
+  id          String       @id @default(cuid())
+  sessionId   String
+  /// VISITOR | ENGINE | BRAND | FORM_RECEIPT | SYSTEM
+  role        String       @db.VarChar(16)
+  /// qualifying_ask | fact_note | answer | handoff | form_offer
+  brandKind   String?      @db.VarChar(24)
+  text        String
+  engine      Engine?
+  executionId String?
+  redacted    Boolean      @default(false)
+  meta        Json?
+  costUsd     Float?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  session     AskAiSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("ask_ai_messages")
+}
+
+model AskAiFormSubmission {
+  id          String       @id @default(cuid())
+  sessionId   String
+  formId      String       @db.VarChar(64)
+  trigger     String       @db.VarChar(32)
+  step        Int          @default(0)
+  /// AES-GCM encrypted JSON of submitted values (contact data never leaves Immortel)
+  valuesEnc   String?
+  /// Non-personal qualification values, kept in clear for analytics
+  qualValues  Json?
+  shownAt     DateTime     @default(now()) @db.Timestamptz(3)
+  openedAt    DateTime?    @db.Timestamptz(3)
+  submittedAt DateTime?    @db.Timestamptz(3)
+  skippedAt   DateTime?    @db.Timestamptz(3)
+  durationMs  Int?
+  session     AskAiSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("ask_ai_form_submissions")
+}
+
+model VisitorEvent {
+  id        String   @id @default(cuid())
+  siteId    String
+  sessionId String?
+  visitorId String?  @db.VarChar(64)
+  type      String   @db.VarChar(32)
+  data      Json?
+  at        DateTime @default(now()) @db.Timestamptz(3)
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, type, at])
+  @@index([sessionId])
+  @@map("ask_ai_visitor_events")
+}
+
+model ConsentChoice {
+  id            String       @id @default(cuid())
+  sessionId     String
+  /// DEFAULT_ON | OPTED_OUT | OPTED_IN
+  choice        String       @db.VarChar(16)
+  noticeVersion Int
+  pageUrl       String       @db.VarChar(1000)
+  at            DateTime     @default(now()) @db.Timestamptz(3)
+  session       AskAiSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("ask_ai_consent_choices")
+}
+
+model ChatDigest {
+  id          String   @id @default(cuid())
+  siteId      String
+  periodStart DateTime @db.Timestamptz(3)
+  periodEnd   DateTime @db.Timestamptz(3)
+  chats       Int
+  hotLeads    Int
+  clusters    Json
+  objections  Json
+  competitors Json
+  unanswered  Json
+  text        String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  site        Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, periodEnd(sort: Desc)])
+  @@map("ask_ai_chat_digests")
+}
+
+/// Counters for rate limits and budgets when Redis is not configured.
+model UsageCounter {
+  key       String   @id @db.VarChar(200)
+  count     Int      @default(0)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("usage_counters")
+}
+
+model BrandFact {
+  id        String    @id @default(cuid())
+  companyId String
+  key       String    @db.VarChar(64)
+  label     String    @db.VarChar(255)
+  value     String
+  unit      String?   @db.VarChar(32)
+  validFrom DateTime  @default(now()) @db.Timestamptz(3)
+  validTo   DateTime? @db.Timestamptz(3)
+  /// SEEDED | USER | SHOP
+  origin    String    @default("USER") @db.VarChar(16)
+  confirmed Boolean   @default(false)
+  /// URGENT | HIGH | NORMAL
+  severity  String    @default("NORMAL") @db.VarChar(8)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, key])
+  @@map("brand_facts")
+}
+
+model AnswerClaim {
+  id              String          @id @default(cuid())
+  executionId     String
+  companyId       String
+  factKey         String?         @db.VarChar(64)
+  statedValue     String
+  quote           String
+  /// MATCH | CONTRADICTS | OUTDATED | UNVERIFIABLE
+  verdict         String          @db.VarChar(16)
+  likelySourceUrl String?         @db.VarChar(2000)
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  execution       PromptExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, verdict])
+  @@index([executionId])
+  @@map("answer_claims")
+}
+
+model SourceDomain {
+  domain       String   @id @db.VarChar(255)
+  kind         String   @db.VarChar(16)
+  classifiedBy String   @db.VarChar(16)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("source_domains")
+}
+
+model CompanySource {
+  id                 String    @id @default(cuid())
+  companyId          String
+  normalizedUrl      String    @db.VarChar(2000)
+  domain             String    @db.VarChar(255)
+  title              String?   @db.VarChar(500)
+  brandPresent       Boolean?
+  competitorsPresent String[]  @default([])
+  lastCheckedAt      DateTime? @db.Timestamptz(3)
+  snapshotHash       String?   @db.VarChar(64)
+  /// not_started | contacted | placed | declined | correction_requested
+  pitchStatus        String    @default("not_started") @db.VarChar(24)
+  contactNote        String?
+  wrongFactKeys      String[]  @default([])
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+  company            Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, normalizedUrl])
+  @@index([companyId, domain])
+  @@map("company_sources")
+}
+
+model Fix {
+  id                  String        @id @default(cuid())
+  companyId           String
+  /// CRAWLER_ACCESS | JS_CONTENT | STRUCTURED_DATA | WRONG_FACT_OWN | WRONG_FACT_THIRD_PARTY | MISSING_CONTENT | EARNED_MEDIA | ENTITY
+  type                String        @db.VarChar(32)
+  title               String        @db.VarChar(500)
+  /// DRAFT | IN_REVIEW | APPROVED | PUBLISHED | MEASURING | VERIFIED | INCONCLUSIVE | NOT_VERIFIED | DISMISSED
+  status              String        @default("DRAFT") @db.VarChar(16)
+  priority            Float         @default(0)
+  impact              Float         @default(0)
+  confidence          Float         @default(0)
+  /// S | M | L
+  effort              String        @default("M") @db.VarChar(2)
+  why                 String?
+  expectedEffect      String?
+  targetUrl           String?       @db.VarChar(2000)
+  payload             Json          @default("{}")
+  /// WORDPRESS | SHOPIFY | FRAMER | WEBFLOW | PITCH_LIST | MANUAL
+  publishTarget       String        @default("MANUAL") @db.VarChar(16)
+  publishedRef        String?       @db.VarChar(500)
+  previousRevisionRef String?       @db.VarChar(500)
+  dedupeKey           String        @db.VarChar(300)
+  createdBy           String        @default("SYSTEM") @db.VarChar(16)
+  approvedBy          String?       @db.VarChar(255)
+  approvedAt          DateTime?     @db.Timestamptz(3)
+  publishedAt         DateTime?     @db.Timestamptz(3)
+  verification        Json?
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+  company             Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  evidence            FixEvidence[]
+  events              FixEvent[]
+
+  @@unique([companyId, dedupeKey])
+  @@index([companyId, status, priority(sort: Desc)])
+  @@map("fixes")
+}
+
+model FixEvidence {
+  id    String  @id @default(cuid())
+  fixId String
+  /// PROMPT | ANSWER | SOURCE | CRAWLER_PAGE | FACT | CHAT_MESSAGE
+  kind  String  @db.VarChar(16)
+  refId String  @db.VarChar(200)
+  label String? @db.VarChar(500)
+  quote String?
+  fix   Fix     @relation(fields: [fixId], references: [id], onDelete: Cascade)
+
+  @@index([fixId])
+  @@map("fix_evidence")
+}
+
+model FixEvent {
+  id         String   @id @default(cuid())
+  fixId      String
+  actor      String?  @db.VarChar(255)
+  fromStatus String?  @db.VarChar(16)
+  toStatus   String   @db.VarChar(16)
+  note       String?
+  diff       Json?
+  at         DateTime @default(now()) @db.Timestamptz(3)
+  fix        Fix      @relation(fields: [fixId], references: [id], onDelete: Cascade)
+
+  @@index([fixId, at])
+  @@map("fix_events")
+}
+
+model Annotation {
+  id        String   @id @default(cuid())
+  companyId String
+  at        DateTime @db.Timestamptz(3)
+  /// FIX_PUBLISHED | MODEL_CHANGE | METHOD_CHANGE | NOTE
+  kind      String   @db.VarChar(16)
+  label     String   @db.VarChar(500)
+  fixId     String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, at])
+  @@map("annotations")
 }

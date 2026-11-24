@@ -33,7 +33,7 @@ export default async function ConversationsPage() {
     keywords: r.keywords,
     lastMessageAt: r.lastMessageAt?.toISOString() ?? null,
     createdAt: r.createdAt.toISOString(),
-    lead: r.lead ? { id: r.lead.id, name: r.lead.name, phone: r.lead.phone } : null,
+    lead: r.lead ? { id: r.lead.id, name: r.lead.name, phone: r.lead.phone ?? "" } : null,
   }));
 
   return (

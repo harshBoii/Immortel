@@ -9,11 +9,13 @@ type WordPressListResponse<T> = {
 
 export class WordPressClient {
   private base: string;
+  private pluginBase: string;
   private headers: Record<string, string>;
 
   constructor(siteUrl: string, base64Credentials: string) {
     const normalized = siteUrl.trim().replace(/\/+$/g, "");
     this.base = `${normalized}/wp-json/wp/v2`;
+    this.pluginBase = `${normalized}/wp-json/immortel/v1`;
     this.headers = {
       Authorization: `Basic ${base64Credentials}`,
       "Content-Type": "application/json",
@@ -71,6 +73,39 @@ export class WordPressClient {
       method: "POST",
       body: JSON.stringify(data),
     });
+  }
+
+  /** Raw (edit-context) content, used to keep the previous revision for rollback. */
+  getPost(id: string | number) {
+    return this.request<any>(`/posts/${id}?context=edit`);
+  }
+
+  getPage(id: string | number) {
+    return this.request<any>(`/pages/${id}?context=edit`);
+  }
+
+  getPageBySlug(slug: string) {
+    return this.request<any[]>(`/pages?slug=${encodeURIComponent(slug)}&context=edit`);
+  }
+
+  createPage(data: unknown) {
+    return this.request<any>("/pages", { method: "POST", body: JSON.stringify(data) });
+  }
+
+  updatePage(id: string | number, data: unknown) {
+    return this.request<any>(`/pages/${id}`, { method: "POST", body: JSON.stringify(data) });
+  }
+
+  /** Immortel WordPress plugin endpoints (JSON-LD in <head>, llms.txt, real AI-bot visit logs). */
+  async plugin<T>(path: string, options: RequestInit = {}): Promise<T> {
+    const res = await fetch(`${this.pluginBase}${path}`, {
+      ...options,
+      headers: { ...this.headers, ...(options.headers ?? {}) },
+    });
+    if (res.status === 404) throw new Error("WP_PLUGIN_MISSING");
+    if (res.status === 401 || res.status === 403) throw new Error("WP_UNAUTHORIZED");
+    if (!res.ok) throw new Error(`WP_PLUGIN_ERROR:${res.status}`);
+    return (await res.json()) as T;
   }
 
   getCategories() {

@@ -16,12 +16,13 @@ export type RadarOutput = {
     model: string;
     companies: Array<{ name: string; rank: number }>;
   }>;
+  /** Legacy radar metrics. `null` means "not enough data" — never substitute defaults. */
   metrics: {
-    share_of_voice: number;
-    top3_rate: number;
-    query_coverage: number;
-    competitor_rank: number;
-    topic_authority: number;
+    share_of_voice: number | null;
+    top3_rate: number | null;
+    query_coverage: number | null;
+    competitor_rank: number | null;
+    topic_authority: number | null;
   };
   topic_prompt_analysis?: TopicPromptAnalysisItem[];
   revenue_by_prompt?: Record<string, PromptRevenuePayload>;
@@ -81,11 +82,11 @@ function normalizePercentMetric(value: number | null | undefined) {
 
 function normalizeRadarMetrics(metrics: RadarMetrics): RadarMetrics {
   return {
-    share_of_voice: normalizePercentMetric(metrics.share_of_voice) ?? 0,
-    top3_rate: normalizePercentMetric(metrics.top3_rate) ?? 0,
-    query_coverage: normalizePercentMetric(metrics.query_coverage) ?? 0,
-    competitor_rank: metrics.competitor_rank,
-    topic_authority: metrics.topic_authority,
+    share_of_voice: normalizePercentMetric(metrics.share_of_voice),
+    top3_rate: normalizePercentMetric(metrics.top3_rate),
+    query_coverage: normalizePercentMetric(metrics.query_coverage),
+    competitor_rank: toNullableNumber(metrics.competitor_rank),
+    topic_authority: toNullableNumber(metrics.topic_authority),
   };
 }
 

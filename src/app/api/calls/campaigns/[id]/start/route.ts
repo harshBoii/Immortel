@@ -125,6 +125,11 @@ export async function POST(_request: Request, ctx: RouteContext) {
   // larger runs the right move is to enqueue on Qstash or a worker; this is
   // MVP.
   for (const lead of leads) {
+    // Leads captured without a phone (e.g. email-only Ask AI leads) can't be dialled.
+    if (!lead.phone) {
+      failed++;
+      continue;
+    }
     const payload: Record<string, unknown> = {
       to: lead.phone,
       language,
