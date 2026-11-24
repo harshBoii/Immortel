@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { WINDOW_DAYS, pct } from "@/lib/visibility/metrics";
 import { loadSourceMap } from "@/lib/sources/refresh";
 import { evidenceConfidence, fixPriority, type Effort } from "./priority";
+import { stripMarkdown } from "@/lib/markdown/mini";
 
 type Evidence = { kind: string; refId: string; label?: string; quote?: string };
 type FixDraft = {
@@ -41,8 +42,9 @@ export async function upsertFix(companyId: string, f: FixDraft) {
   return fix;
 }
 
-function snippet(text: string, needle?: string, len = 220): string {
-  if (!text) return "";
+function snippet(raw: string, needle?: string, len = 220): string {
+  if (!raw) return "";
+  const text = stripMarkdown(raw);
   const i = needle ? text.toLowerCase().indexOf(needle.toLowerCase()) : -1;
   const start = Math.max(0, i - 60);
   return (start > 0 ? "…" : "") + text.slice(start, start + len).replace(/\s+/g, " ").trim() + "…";

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { Markdown } from "./Markdown";
 import { Badge } from "./ui";
 
 type Sample = {
@@ -14,25 +15,6 @@ type Sample = {
 
 const LABEL: Record<string, string> = { CHATGPT: "ChatGPT", PERPLEXITY: "Perplexity", GEMINI: "Gemini", CLAUDE: "Claude" };
 
-function Highlighted({ text, names }: { text: string; names: Array<{ name: string; self: boolean }> }) {
-  const parts = useMemo(() => {
-    if (!names.length) return [{ t: text, k: null as null | boolean }];
-    const esc = names.map((n) => n.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length);
-    const re = new RegExp(`(${esc.join("|")})`, "gi");
-    return text.split(re).map((t) => {
-      const hit = names.find((n) => n.name.toLowerCase() === t.toLowerCase());
-      return { t, k: hit ? hit.self : null };
-    });
-  }, [text, names]);
-  return (
-    <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
-      {parts.map((p, i) => p.k === null ? <span key={i}>{p.t}</span> : (
-        <mark key={i} className={p.k ? "rounded bg-primary/20 px-0.5 text-foreground" : "rounded bg-amber-500/20 px-0.5 text-foreground"}>{p.t}</mark>
-      ))}
-    </p>
-  );
-}
-
 /** Evidence drawer: every sample behind a prompt × engine cell, with sources and claims. */
 export function AnswerDrawer({ promptId, engine, onClose }: { promptId: string; engine?: string; onClose: () => void }) {
   const [samples, setSamples] = useState<Sample[] | null>(null);
@@ -45,8 +27,8 @@ export function AnswerDrawer({ promptId, engine, onClose }: { promptId: string; 
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose} role="dialog" aria-modal="true" aria-label="Answer evidence">
-      <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-[var(--glass-border)] bg-background p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]" onClick={onClose} role="dialog" aria-modal="true" aria-label="Answer evidence">
+      <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-[var(--glass-border)] bg-[var(--popover)] p-5 text-[var(--popover-foreground,inherit)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs text-muted-foreground">{engine ? LABEL[engine] : "All engines"} · scheduled answers via API</p>
@@ -68,7 +50,7 @@ export function AnswerDrawer({ promptId, engine, onClose }: { promptId: string; 
                     {s.brandMentioned ? <Badge tone="good">You&apos;re named</Badge> : <Badge tone="warn">You&apos;re not named</Badge>}
                     {s.ownCited ? <Badge tone="good">Your site cited</Badge> : null}
                   </div>
-                  {s.status === "OK" ? <Highlighted text={s.response} names={names} /> : <p className="text-sm text-red-600">This run failed.</p>}
+                  {s.status === "OK" ? <Markdown text={s.response} highlight={names} /> : <p className="text-sm text-red-600">This run failed.</p>}
                   {s.sources.length ? (
                     <ol className="mt-3 space-y-1 text-xs">
                       {s.sources.map((src, i) => (

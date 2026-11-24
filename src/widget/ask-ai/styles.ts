@@ -31,7 +31,11 @@ export const PANEL_CSS = `
 .badge{font-size:11px;font-weight:500;border:1px solid var(--ia-border);border-radius:999px;padding:0 6px;color:var(--ia-muted)}
 .ans-card{display:flex;flex-direction:column;gap:8px;animation:ia-fade 160ms ease-out both}
 .ans-card[hidden]{display:none}
-.ans{white-space:pre-wrap;font-size:13.5px;word-wrap:break-word}
+.ans-card>.btn.link{align-self:flex-start;padding-left:0}
+.ans{font-size:13.5px;word-wrap:break-word}
+.md p{margin:0 0 8px}.md p:last-child{margin-bottom:0}.md ul,.md ol{margin:0 0 8px;padding-left:18px}.md li{margin:3px 0}.md li::marker{color:var(--ia-muted)}
+.md-h{font-weight:650}.md strong{font-weight:650}.md a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--ia-border)}
+.md code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--ia-hover);padding:0 4px;border-radius:4px}.md hr{border:none;border-top:1px solid var(--ia-border);margin:8px 0}
 .card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .meta{font-size:11.5px;color:var(--ia-muted);margin:0}
 .open{font-size:12px;color:var(--ia-text);text-decoration:none;border-bottom:1px solid var(--ia-border)}

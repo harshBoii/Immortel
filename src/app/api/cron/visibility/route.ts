@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cronAuthorized } from "@/lib/cron/auth";
 import { prisma } from "@/lib/prisma";
 import { startRunBatch } from "@/lib/visibility/runBatch";
 import { queuePresenceCheck } from "@/lib/sources/refresh";
@@ -9,8 +10,8 @@ export const maxDuration = 300;
  * Weekly measurement: one SCHEDULED batch per company with active prompts and no batch in 7 days.
  * Also queues monthly presence re-checks. Auth: Authorization: Bearer $CRON_SECRET.
  */
-export async function GET(request: Request) {
-  if (request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+async function handle(request: Request) {
+  if (!(await cronAuthorized(request))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const weekAgo = new Date(Date.now() - 7 * 86400_000);
@@ -45,3 +46,7 @@ export async function GET(request: Request) {
   for (const [companyId, urls] of byCompany) await queuePresenceCheck(companyId, urls.slice(0, 40)).catch(() => null);
   return NextResponse.json({ started, skipped: skipped.length, presenceQueued: stale.length });
 }
+
+// QStash schedules call with POST; Vercel Cron / manual calls use GET.
+export const GET = handle;
+export const POST = handle;

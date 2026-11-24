@@ -9,6 +9,7 @@ import { render } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { PANEL_CSS } from "./styles";
 import { FormCard, validate, type FormState } from "./FormStep";
+import { Md, truncateMd } from "./md";
 import type { AnswerCard, Ctx, FormDef } from "./types";
 
 type Item =
@@ -36,7 +37,6 @@ function ago(iso: string | null): string {
   if (h < 48) return `${h}h ago`;
   return new Date(iso).toLocaleDateString();
 }
-const clean = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,4}\s+/gm, "").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, "$1").trim();
 
 function forgetDef(brand: string): FormDef {
   return {
@@ -56,14 +56,13 @@ async function post<T>(ctx: Ctx, path: string, body: Record<string, unknown>): P
 
 function Card({ c, ctx, active }: { c: AnswerCard; ctx: Ctx; active: boolean }) {
   const [more, setMore] = useState(false);
-  const text = clean(c.text);
-  const long = text.length > 700;
+  const { text: short, cut: long } = truncateMd(c.text, 700);
   return (
     <article class="ans-card" data-testid="answer-card" role="tabpanel" id={`ia-tab-${c.engine}`} hidden={!active}>
       <h3 class="sr">{c.label} (API)</h3>
       {c.status !== "OK" ? <p class="meta">{c.label} is unavailable right now.</p> : (
         <>
-          <div class="ans">{long && !more ? text.slice(0, 700) + "…" : text}</div>
+          <div class="ans"><Md text={long && !more ? short : c.text} /></div>
           {long ? <button class="btn link" onClick={() => setMore(!more)}>{more ? "Show less" : "Show more"}</button> : null}
           <div class="card-foot">
             <span class="meta">
@@ -387,7 +386,7 @@ function App({ ctx, register, onCollapse }: { ctx: Ctx; register: (api: { open: 
                   if (it.kind === "engine") return (
                     <div key={it.id} class="msg e" data-testid="engine-reply">
                       <div class="who">{it.label} (API · live)</div>
-                      {it.status === "loading" ? <span class="typing" aria-label="thinking"><i /><i /><i /></span> : <div class="ans">{clean(it.text)}</div>}
+                      {it.status === "loading" ? <span class="typing" aria-label="thinking"><i /><i /><i /></span> : <div class="ans"><Md text={it.text} /></div>}
                       {it.sources.length ? <p class="meta">{it.sources.slice(0, 4).map((s, k) => <span key={s.url}>{k ? " · " : ""}<a href={s.url} target="_blank" rel="noopener nofollow" style="color:inherit">{s.domain}</a></span>)}</p> : null}
                     </div>
                   );

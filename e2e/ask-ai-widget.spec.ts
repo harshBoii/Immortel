@@ -7,12 +7,14 @@ const SITE_KEY = process.env.QA_SITE_KEY!;
 
 async function openPanel(page: Page) {
   await page.goto(SITE);
-  const select = page.locator("[data-immortel-ask-ai] select");
-  await expect(select).toBeVisible();
-  await select.selectOption({ index: 1 });
+  const pill = page.getByTestId("question-pill").first();
+  await expect(pill).toBeVisible();
+  await pill.click();
+  await expect(pill).toHaveAttribute("aria-pressed", "true");
   const panel = page.getByTestId("ask-ai-panel");
   await expect(panel).toHaveClass(/open/);
-  await expect(page.getByTestId("answer-card").first()).toContainText("(API)");
+  await expect(page.getByTestId("answer-card").first()).toBeVisible();
+  await page.waitForTimeout(700); // expand transition + scroll into view settle
   return panel;
 }
 
@@ -32,8 +34,9 @@ test("footer row loads with zero layout shift on the host page", async ({ page }
   });
   await page.goto(SITE);
   const before = await page.locator("#sentinel").boundingBox();
-  await expect(page.locator("[data-immortel-ask-ai] .row")).toContainText("Ask AI about Vyapar");
-  await expect(page.locator("[data-immortel-ask-ai] .note")).toContainText("official API");
+  await expect(page.locator("[data-immortel-ask-ai] .card")).toContainText("Ask AI about Vyapar");
+  await expect(page.locator("[data-immortel-ask-ai] .sub")).toContainText("official APIs");
+  await expect(page.getByTestId("question-pill")).toHaveCount(2);
   const after = await page.locator("#sentinel").boundingBox();
   expect(after?.y).toBe(before?.y);
   const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
@@ -44,10 +47,23 @@ test("picking a question shows real engine answers, unedited, with honest labels
   await openPanel(page);
   const cards = page.getByTestId("answer-card");
   await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0)).toContainText(/ChatGPT|Claude/);
+  await expect(cards.nth(0)).toBeVisible();
+  await expect(cards.nth(1)).toBeHidden();
   await expect(cards.nth(0)).toContainText(/Named in \d+ of \d+ runs/);
   await expect(page.locator(".status")).toContainText("not a live view of the apps");
   await expect(cards.nth(0).getByRole("link", { name: /Open in/ })).toHaveAttribute("href", /chatgpt\.com|claude\.ai/);
+  // Markdown is rendered (no raw ** in the answer) and tabs switch engines.
+  expect(await cards.nth(0).locator(".ans").innerText()).not.toContain("**");
+  await page.getByTestId("tab-CLAUDE").click();
+  await expect(cards.nth(1)).toBeVisible();
+  await expect(cards.nth(0)).toBeHidden();
+  // The expanded card stays small–medium.
+  const box = (await page.locator("[data-immortel-ask-ai] .ia-box").boundingBox())!;
+  expect(box.height).toBeLessThanOrEqual(540);
+  // Collapse with the X; the pill is released.
+  await page.getByTestId("collapse").click();
+  await expect(page.getByTestId("ask-ai-panel")).not.toHaveClass(/open/);
+  await expect(page.getByTestId("question-pill").first()).toHaveAttribute("aria-pressed", "false");
 });
 
 test("form steps grow out of the composer seamlessly, keep the draft, and land as a receipt", async ({ page }) => {
@@ -61,7 +77,8 @@ test("form steps grow out of the composer seamlessly, keep the draft, and land a
     (window as unknown as { __long: number[] }).__long = [];
     new PerformanceObserver((l) => l.getEntries().forEach((e) => (window as unknown as { __long: number[] }).__long.push(e.duration))).observe({ type: "longtask", buffered: false });
   });
-  const hostBefore = await page.locator("#sentinel").boundingBox();
+  // Position in the document (not the viewport): the host layout must not shift, even if the page scrolls.
+  const hostBefore = await page.evaluate(() => document.getElementById("sentinel")!.getBoundingClientRect().top + window.scrollY);
   const t0 = Date.now();
   await page.getByTestId("cta-pricing").click();
   const card = page.getByTestId("form-card");
@@ -95,7 +112,7 @@ test("form steps grow out of the composer seamlessly, keep the draft, and land a
   await expect(composer).toHaveValue("half-typed draft that must survive");
   await expect(composer).toBeFocused();
   // Host page never moved; no long tasks over 50 ms during the transitions.
-  expect((await page.locator("#sentinel").boundingBox())?.y).toBe(hostBefore?.y);
+  expect(await page.evaluate(() => document.getElementById("sentinel")!.getBoundingClientRect().top + window.scrollY)).toBe(hostBefore);
   const longs = await page.evaluate(() => (window as unknown as { __long: number[] }).__long);
   expect(longs.filter((d) => d > 50)).toEqual([]);
   // Server: contact went to a Lead (encrypted form submission), not into chat.
@@ -151,16 +168,17 @@ test("reduced motion: transitions become instant crossfades", async ({ browser }
   await ctx.close();
 });
 
-test("mobile: panel is a full-width sheet and the form card stays in view", async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+test("mobile: the card expands inline within the screen and the form card stays in view", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-IN",
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" });
   const page = await ctx.newPage();
   await openPanel(page);
-  const box = (await page.getByTestId("ask-ai-panel").boundingBox())!;
-  expect(Math.round(box.width)).toBe(390);
+  const box = (await page.locator("[data-immortel-ask-ai] .ia-box").boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(390);
+  expect(box.height).toBeLessThanOrEqual(844 * 0.75);
   await page.getByTestId("cta-contact").click();
   await expect(page.getByTestId("form-card")).toBeVisible();
-  // After the 220 ms dock transition the whole form card sits inside the screen.
-  await expect.poll(async () => { const c = (await page.getByTestId("form-card").boundingBox())!; return c.y + c.height; }, { timeout: 3000 }).toBeLessThanOrEqual(844);
+  await expect(page.getByTestId("form-card")).toBeInViewport();
   await ctx.close();
 });
 

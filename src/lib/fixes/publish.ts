@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { getWpClient } from "@/lib/wordpress/client";
 import { enginePost } from "@/lib/visibility/engineService";
 import { brandKnowledge } from "@/lib/askai/knowledge";
+import { minimalMarkdownToHtml } from "@/lib/markdown/minimalMarkdownToHtml";
+import { stripMarkdown } from "@/lib/markdown/mini";
 import { canTransition, type FixStatus } from "./priority";
 import { slugify } from "@/lib/webflow/client";
 import { getWebflow } from "@/lib/webflow/connection";
@@ -47,11 +49,11 @@ export async function draftContent(fixId: string, companyId: string) {
   });
   const answer = res.known ? res.answer : "";
   const faqJsonLd = answer
-    ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [{ "@type": "Question", name: p.query, acceptedAnswer: { "@type": "Answer", text: answer } }] }
+    ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [{ "@type": "Question", name: p.query, acceptedAnswer: { "@type": "Answer", text: stripMarkdown(answer) } }] }
     : null;
   const draft = {
     title: p.query.length < 90 ? p.query.replace(/^\w/, (c) => c.toUpperCase()) : p.query.slice(0, 90),
-    html: answer ? `<h2>${esc(p.query)}</h2>\n<p>${esc(answer)}</p>` : "",
+    html: answer ? `<h2>${esc(p.query)}</h2>\n${minimalMarkdownToHtml(answer)}` : "",
     faqJsonLd,
     grounded: res.known,
     note: res.known ? "Drafted only from your Brand facts and site content. Review before approving." : "Not enough brand knowledge to answer this. Add facts or write the answer yourself.",

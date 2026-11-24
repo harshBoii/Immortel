@@ -21,6 +21,10 @@ test("overview shows real numbers with honest labels and ranges", async ({ page 
   await expect(page.getByText("Annotations show timing, not cause.")).toBeVisible();
   // Sidebar has the new sections.
   await expect(page.getByRole("link", { name: "Fix queue", exact: true })).toBeVisible();
+  // Primary sections in the icon rail; Ask AI opens its own short list.
+  for (const label of ["AI Visibility", "Ask AI", "Setup", "GEO"]) await expect(page.getByTitle(label, { exact: true })).toBeVisible();
+  await page.getByTitle("Ask AI", { exact: true }).click();
+  await expect(page).toHaveURL(/\/ask-ai\/conversations/);
   await expect(page.getByRole("link", { name: "Conversations", exact: true })).toBeVisible();
 });
 
@@ -43,7 +47,7 @@ test("competitors: share of voice by engine with ranges", async ({ page }) => {
 
 test("fix queue: evidence, approve then publish (separate), then roll back", async ({ page }) => {
   await page.goto("/visibility/fixes");
-  const row = page.getByTestId("fix-row").first();
+  const row = page.getByTestId("fix-row").filter({ hasText: "draft" }).first();
   await expect(row).toBeVisible();
   await row.click();
   const detail = page.getByTestId("fix-detail");

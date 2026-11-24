@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cronAuthorized } from "@/lib/cron/auth";
 import { prisma } from "@/lib/prisma";
 import { buildDigest, summarizeIdleSessions } from "@/lib/askai/summaries";
 import { sendEmail, escapeHtml } from "@/lib/email/send";
@@ -6,8 +7,8 @@ import { sendEmail, escapeHtml } from "@/lib/email/send";
 export const maxDuration = 300;
 
 /** Every ~15 min: summarise idle chats. Once a day (?digest=1): build digests and email them. */
-export async function GET(request: Request) {
-  if (request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+async function handle(request: Request) {
+  if (!(await cronAuthorized(request))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const summaries = await summarizeIdleSessions(50);
@@ -24,3 +25,7 @@ export async function GET(request: Request) {
   }
   return NextResponse.json({ summaries, digests });
 }
+
+// QStash schedules call with POST; Vercel Cron / manual calls use GET.
+export const GET = handle;
+export const POST = handle;

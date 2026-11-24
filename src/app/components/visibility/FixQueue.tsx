@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge, btn, btnPrimary, input } from "./ui";
+import { stripMarkdown } from "@/lib/markdown/mini";
 
 type FixRow = { id: string; title: string; type: string; status: string; priority: number; impact: number; confidence: number; effort: string; publishTarget: string; createdAt: string; _count: { evidence: number } };
 type FixDetail = FixRow & {
@@ -126,7 +127,7 @@ export function FixQueue({ initialId }: { initialId?: string }) {
                 {sel.evidence.map((e) => (
                   <li key={e.id} className="rounded-lg bg-background/50 p-2">
                     <span className="mr-1 text-muted-foreground">{e.kind.replace("_", " ").toLowerCase()}:</span><EvidenceLink e={e} />
-                    {e.quote ? <p className="mt-1 italic text-foreground/70">“{e.quote}”</p> : null}
+                    {e.quote ? <p className="mt-1 italic text-foreground/70">“{stripMarkdown(e.quote)}”</p> : null}
                   </li>
                 ))}
               </ul>

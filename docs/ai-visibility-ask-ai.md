@@ -42,7 +42,8 @@ Models, tools and prices live in `engines.yaml`. Bump `version` when a model cha
 1. Deploy the engine service (`ImmortelAI`) with the new requirements and Chromium.
 2. Run the Immortel migrations (`npx prisma migrate deploy`) — they are additive.
 3. Deploy Immortel. Set the shared secret in both.
-4. Schedule crons (QStash or Vercel Cron), each with `Authorization: Bearer $CRON_SECRET`:
+4. Schedule crons (QStash or Vercel Cron). Routes accept **GET or POST** and authenticate with either
+   `Authorization: Bearer $CRON_SECRET` or a valid QStash signature (`QSTASH_CURRENT_SIGNING_KEY` / `QSTASH_NEXT_SIGNING_KEY`):
    - `GET /api/cron/visibility` — weekly. Only companies that opted in (ran AI Visibility once, or have an Ask AI site)
      are measured; legacy prompts of other companies are never run automatically.
    - `GET /api/cron/ask-ai` — every 15 minutes (chat summaries); `GET /api/cron/ask-ai?digest=1` — daily (digests).

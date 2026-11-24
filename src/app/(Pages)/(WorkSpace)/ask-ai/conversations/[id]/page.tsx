@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { decryptJson } from "@/lib/askai/crypto";
 import { Badge, Card, Page, fmtDate } from "@/app/components/visibility/ui";
 import { ChatActions } from "@/app/components/visibility/AskAiActions";
+import { Markdown } from "@/app/components/visibility/Markdown";
 
 export const dynamic = "force-dynamic";
 const LABEL: Record<string, string> = { CHATGPT: "ChatGPT", PERPLEXITY: "Perplexity", GEMINI: "Gemini", CLAUDE: "Claude" };
@@ -44,7 +45,7 @@ export default async function ChatDetail({ params }: { params: Promise<{ id: str
                   {m.role === "VISITOR" ? ((m.meta as { initial?: boolean })?.initial ? "Visitor picked" : "Visitor") : m.role === "ENGINE" ? `${LABEL[m.engine ?? ""] ?? m.engine} (API)` : m.role === "FORM_RECEIPT" ? "Form submitted" : `From ${s.site.name}${m.brandKind ? ` · ${m.brandKind.replace("_", " ")}` : ""}`}
                   {" · "}{fmtDate(m.createdAt)}{m.redacted ? " · personal details removed before sending to engines" : ""}
                 </p>
-                <p className="whitespace-pre-wrap">{m.role === "ENGINE" && m.text.length > 700 ? m.text.slice(0, 700) + "…" : m.text}</p>
+                {m.role === "ENGINE" || m.role === "BRAND" ? <div className={m.role === "ENGINE" ? "max-h-72 overflow-y-auto pr-1" : ""}><Markdown text={m.text} compact /></div> : <p className="whitespace-pre-wrap">{m.text}</p>}
               </li>
             ))}
           </ol>
