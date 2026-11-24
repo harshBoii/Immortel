@@ -33,6 +33,9 @@ export function originAllowed(site: Site, origin: string | null): boolean {
   const host = hostOf(origin);
   if (!host) return false;
   if ((host === "localhost" || host === "127.0.0.1") && process.env.NODE_ENV !== "production") return true;
+  // The widget preview page is served from Immortel itself.
+  const appHost = hostOf(process.env.NEXT_PUBLIC_APP_PRODUCTION_URL || process.env.NEXT_PUBLIC_APP_URL || null);
+  if (appHost && host === appHost) return true;
   return site.domains.some((d) => {
     const dom = d.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
     return host === dom || host.endsWith(`.${dom}`);

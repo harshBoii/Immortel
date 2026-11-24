@@ -102,6 +102,7 @@ model Company {
   companySources    CompanySource[]
   fixes             Fix[]
   annotations       Annotation[]
+  cmsConnections    CmsConnection[]
 
   // Calls domain
   leads               Lead[]
@@ -2865,4 +2866,23 @@ model Annotation {
 
   @@index([companyId, at])
   @@map("annotations")
+}
+
+/// Publishing connections for fixes beyond WordPress/Shopify (Webflow now; Framer is snippet-only).
+model CmsConnection {
+  id           String   @id @default(cuid())
+  companyId    String
+  /// WEBFLOW | FRAMER
+  provider     String   @db.VarChar(16)
+  siteRef      String?  @db.VarChar(255)
+  tokenEnc     String?
+  collectionId String?  @db.VarChar(255)
+  bodyField    String   @default("post-body") @db.VarChar(64)
+  status       String   @default("active") @db.VarChar(16)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, provider])
+  @@map("cms_connections")
 }

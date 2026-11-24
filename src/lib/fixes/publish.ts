@@ -7,6 +7,17 @@ import { getWpClient } from "@/lib/wordpress/client";
 import { enginePost } from "@/lib/visibility/engineService";
 import { brandKnowledge } from "@/lib/askai/knowledge";
 import { canTransition, type FixStatus } from "./priority";
+import { slugify } from "@/lib/webflow/client";
+import { getWebflow } from "@/lib/webflow/connection";
+
+/** Publish where the company is connected: WordPress → Webflow (content) → manual copy-paste. */
+async function resolveTarget(companyId: string, type: string, preferred: string): Promise<string> {
+  if (preferred === "PITCH_LIST" || preferred === "MANUAL") return preferred;
+  const wp = await prisma.wordPressIntegration.findUnique({ where: { tenantId: companyId }, select: { status: true } });
+  if (wp?.status === "active") return "WORDPRESS";
+  if (type === "MISSING_CONTENT" && (await getWebflow(companyId))) return "WEBFLOW";
+  return "MANUAL";
+}
 
 export async function transitionFix(fixId: string, companyId: string, to: FixStatus, actor: string, note?: string, diff?: unknown) {
   const fix = await prisma.fix.findFirst({ where: { id: fixId, companyId } });
@@ -60,8 +71,26 @@ export async function publishFix(fixId: string, companyId: string, actor: string
   let publishedRef: string | null = null;
   let previousRevisionRef: string | null = null;
   let note = "";
+  const target = await resolveTarget(companyId, fix.type, fix.publishTarget);
 
-  if (fix.publishTarget === "WORDPRESS") {
+  if (target === "WEBFLOW") {
+    const wf = await getWebflow(companyId);
+    const draft = payload.draft;
+    if (!wf || !wf.conn.collectionId) throw new Error("Webflow isn't connected to a collection");
+    if (!draft?.html) throw new Error("Generate and review a draft first");
+    const item = await wf.client.createItem(wf.conn.collectionId, {
+      name: draft.title, slug: `${slugify(draft.title)}-${Math.random().toString(36).slice(2, 6)}`, [wf.conn.bodyField]: draft.html,
+    });
+    await wf.client.publishItems(wf.conn.collectionId, [item.id]);
+    publishedRef = `webflow:${wf.conn.collectionId}:${item.id}`;
+    if (draft.faqJsonLd) note = "Published to Webflow. Add the FAQ JSON-LD from this fix to the collection template's custom code.";
+  } else if (target === "MANUAL" && fix.publishTarget === "WORDPRESS") {
+    const draft = payload.draft;
+    publishedRef = "manual";
+    note = draft?.html
+      ? "No CMS connected: copy the HTML (and JSON-LD) from this fix into your site, then it's tracked as published."
+      : "No CMS connected: apply this change on your site manually; it's now tracked as published.";
+  } else if (target === "WORDPRESS") {
     const wp = await getWpClient(companyId);
     if (fix.type === "MISSING_CONTENT") {
       const draft = payload.draft;
@@ -95,7 +124,7 @@ export async function publishFix(fixId: string, companyId: string, actor: string
     } else {
       throw new Error("This fix type can't be published to WordPress");
     }
-  } else if (fix.publishTarget === "PITCH_LIST") {
+  } else if (target === "PITCH_LIST") {
     const url = payload.normalizedUrl ?? payload.sourceUrl;
     if (url) {
       await prisma.companySource.updateMany({
@@ -121,6 +150,11 @@ export async function rollbackFix(fixId: string, companyId: string, actor: strin
   const fix = await prisma.fix.findFirst({ where: { id: fixId, companyId } });
   if (!fix) throw new Error("Fix not found");
   if (!["PUBLISHED", "MEASURING", "VERIFIED", "INCONCLUSIVE", "NOT_VERIFIED"].includes(fix.status)) throw new Error("Only published fixes can be rolled back");
+  if (fix.publishedRef?.startsWith("webflow:")) {
+    const wf = await getWebflow(companyId);
+    const [, collectionId, itemId] = fix.publishedRef.split(":");
+    if (wf) await wf.client.unpublishItem(collectionId, itemId);
+  }
   if (fix.publishedRef?.startsWith("wp:")) {
     const wp = await getWpClient(companyId);
     const [, kind, id] = fix.publishedRef.split(":");

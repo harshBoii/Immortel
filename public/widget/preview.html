@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ask AI widget preview</title>
+<style>
+  body{margin:0;font-family:Georgia,serif;color:#1f2937;background:#fbfaf7}
+  header,main,footer{max-width:960px;margin:0 auto;padding:24px}
+  header{display:flex;justify-content:space-between;border-bottom:1px solid #e5e7eb}
+  main p{line-height:1.7}
+  footer{border-top:1px solid #e5e7eb;color:#6b7280;font-size:14px}
+  .tag{font:12px system-ui;background:#141413;color:#fff;padding:2px 8px;border-radius:999px}
+</style>
+</head>
+<body>
+<header><b>Your brand</b><span class="tag">Preview of the Ask AI footer</span></header>
+<main>
+  <h1>A sample page on your site</h1>
+  <p>This is how the Ask AI row looks at the bottom of a page. Pick a question in the footer to open the panel with real engine answers, then try a follow-up and a form step.</p>
+  <p id="sentinel">Page content stays exactly where it is while the widget loads.</p>
+</main>
+<footer id="site-footer">© Your brand · Privacy · Terms</footer>
+<script>
+  (function () {
+    var key = new URLSearchParams(location.search).get("key");
+    if (!key) { document.querySelector("main").insertAdjacentHTML("beforeend", "<p><b>Missing ?key=pk_…</b></p>"); return; }
+    var s = document.createElement("script");
+    s.src = "/widget/ask-ai.js"; s.async = true; s.dataset.siteKey = key;
+    document.body.appendChild(s);
+  })();
+</script>
+</body>
+</html>

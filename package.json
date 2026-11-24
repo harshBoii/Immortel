@@ -8,10 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "test:radar": "tsx src/lib/geo/radar/__checks__/formulas.check.ts",
-    "build:widgets": "esbuild src/widget/product-list-entry.tsx --bundle --format=iife --platform=browser --outfile=public/widget/product-list.js && esbuild src/widget/checkout-entry.tsx --bundle --format=iife --platform=browser --outfile=public/widget/checkout.js",
+    "build:widgets": "esbuild src/widget/product-list-entry.tsx --bundle --format=iife --platform=browser --outfile=public/widget/product-list.js && esbuild src/widget/checkout-entry.tsx --bundle --format=iife --platform=browser --outfile=public/widget/checkout.js && npm run build:askai",
     "seed": "prisma db seed",
     "seed:products": "tsx prisma/seed-products.ts",
-    "seed:organization": "tsx prisma/seed-organization.ts"
+    "seed:organization": "tsx prisma/seed-organization.ts",
+    "build:askai": "esbuild src/widget/ask-ai/loader.ts --bundle --minify --format=iife --platform=browser --target=es2019 --outfile=public/widget/ask-ai.js && esbuild src/widget/ask-ai/panel.tsx --bundle --minify --format=esm --platform=browser --target=es2019 --jsx=automatic --jsx-import-source=preact --outfile=public/widget/ask-ai-panel.js && node scripts/check-widget-size.mjs",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

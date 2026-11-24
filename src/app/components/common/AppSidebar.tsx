@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Globe, ShoppingBag, Store, Clock, Settings, CreditCard } from 'lucide-react';
+import { Bell, Globe, ShoppingBag, Store, Clock, Settings, CreditCard, Gauge, ListChecks, MessagesSquare, Swords, Link2, AlertTriangle, Bot, ListOrdered, FileBarChart, Users, Wrench, BookOpen, ShieldCheck } from 'lucide-react';
 import { ThemePicker } from './ThemePicker';
 import { useCurrentContext } from './useCurrentContext';
 
@@ -124,7 +124,7 @@ type MainSection = {
 
 const MAIN_SECTIONS: MainSection[] = [
   { id: 'home',      label: 'Home',      icon: IconHome,   hasSecondary: true },
-  { id: 'geo',       label: 'GEO',       icon: IconGlobe,  hasSecondary: true },
+  { id: 'geo',       label: 'AI Visibility', icon: IconGlobe,  hasSecondary: true },
   // Workspace lives in the bottom utilities strip but still owns a secondary nav.
   { id: 'Workspace', label: 'Workspace', icon: Settings,   hasSecondary: true, hidden: true },
 ];
@@ -418,7 +418,25 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
     case 'geo':
       return (
         <>
-          <SectionLabel label="GEO" />
+          <SectionLabel label="AI Visibility" />
+          <SecondaryNavItem icon={Gauge}         label="Overview"               href="/visibility" />
+          <SecondaryNavItem icon={ListChecks}    label="Fix queue"              href="/visibility/fixes" />
+          <SecondaryNavItem icon={MessagesSquare} label="Answers"               href="/visibility/answers" />
+          <SecondaryNavItem icon={Swords}        label="Competitors"            href="/visibility/competitors" />
+          <SecondaryNavItem icon={Link2}         label="Sources & pitch list"   href="/visibility/sources" />
+          <SecondaryNavItem icon={AlertTriangle} label="Accuracy"               href="/visibility/accuracy" />
+          <SecondaryNavItem icon={Bot}           label="Crawler check"          href="/visibility/crawler" />
+          <SecondaryNavItem icon={ListOrdered}   label="Prompts"                href="/visibility/prompts" />
+          <SecondaryNavItem icon={FileBarChart}  label="Reports"                href="/visibility/reports" />
+          <SectionLabel label="Ask AI (on your site)" />
+          <SecondaryNavItem icon={MessagesSquare} label="Conversations"         href="/ask-ai/conversations" />
+          <SecondaryNavItem icon={Users}         label="Leads"                  href="/ask-ai/leads" />
+          <SecondaryNavItem icon={Wrench}        label="Widget setup"           href="/ask-ai/setup" />
+          <SectionLabel label="Setup" />
+          <SecondaryNavItem icon={ShieldCheck}   label="Brand facts"            href="/visibility/facts" />
+          <SecondaryNavItem icon={Link2}         label="Publishing connections" href="/visibility/connections" />
+          <SecondaryNavItem icon={BookOpen}      label="Methodology"            href="/visibility/methodology" />
+          <SectionLabel label="Legacy GEO" />
           {/* <SecondaryNavItem icon={Radar}         label="Geo Radar"              href="/geo/radar" /> */}
           <SecondaryNavItem icon={IconKnight}    label="GeoKnight"              href="/geo/geoknight" />
           <SecondaryNavItem icon={IconChartBars} label="Intelligence Report"    href="/geo/report" />
@@ -488,7 +506,7 @@ export default function AppSidebar() {
     switch (sectionId) {
       case 'home':      return '/';
       case 'ingestion': return '/ingestion';
-      case 'geo':       return '/geo/geoknight';
+      case 'geo':       return '/visibility';
       case 'Workspace': return '/workspace/plan';
       default:          return '/';
     }
@@ -513,7 +531,7 @@ export default function AppSidebar() {
   useEffect(() => {
     if      (pathname === '/' || pathname?.startsWith('/hq')) setActiveSection('home');
     else if (pathname?.startsWith('/ingestion'))              setActiveSection('ingestion');
-    else if (pathname?.startsWith('/geo'))                    setActiveSection('geo');
+    else if (pathname?.startsWith('/geo') || pathname?.startsWith('/visibility') || pathname?.startsWith('/ask-ai')) setActiveSection('geo');
     else if (pathname?.startsWith('/workspace'))              setActiveSection('Workspace');
     else if (pathname?.startsWith('/connection'))             setActiveSection('Workspace');
     else if (pathname?.startsWith('/jobs'))                   setActiveSection('Workspace');
