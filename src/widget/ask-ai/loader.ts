@@ -3,10 +3,11 @@
  *
  *   <script src="https://app.immortel.ai/widget/ask-ai.js" data-site-key="pk_…" async></script>
  *
- * - Reserves its height before data arrives (no layout shift), renders inside a Shadow DOM.
+ * - Renders a compact card (title + question pills) inside a Shadow DOM, reserving its height first
+ *   (no layout shift). Picking a question expands the SAME card in place to a small–medium height.
  * - Finds data-anchor, else <footer>/[role=contentinfo], else the end of <body>.
  * - Fails silently: any error is reported to the events endpoint and the host page is untouched.
- * - Loads the panel (Preact) only when a visitor picks a question.
+ * - Loads the expanded view (Preact) only when a visitor picks a question.
  */
 import type { Ctx, Theme, WidgetConfig } from "./types";
 
@@ -16,7 +17,8 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
   (window as unknown as { __immortelAskAi?: boolean }).__immortelAskAi = true;
   const key = script.dataset.siteKey || "";
   const base = new URL(script.src, location.href).origin;
-  const ROW_H = 76;
+  const ROW_H = 150; // compact card height incl. margins — reserved before data arrives
+  const SYSTEM_FONT = `ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif`;
 
   const ls = {
     get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -51,7 +53,6 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
   function place(): { host: HTMLElement; found: string } {
     const host = document.createElement("div");
     host.setAttribute("data-immortel-ask-ai", "");
-    // No `contain`/transform here: the panel lives in its own body-level host (see openPanelHost).
     host.style.cssText = `display:block;min-height:${ROW_H}px;width:100%;`;
     const anchorSel = script!.dataset.anchor;
     const anchor = anchorSel ? document.querySelector(anchorSel) : null;
@@ -62,7 +63,7 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
     return { host, found: "end of <body>" };
   }
 
-  // ── Theme detection (setup mode) ─────────────────────────────────────────
+  // ── Theme ────────────────────────────────────────────────────────────────
   function detectTheme(): Partial<Theme> {
     const body = getComputedStyle(document.body);
     const link = document.querySelector("a");
@@ -85,32 +86,45 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
     if (m && m.length >= 3) return (Number(m[0]) * 299 + Number(m[1]) * 587 + Number(m[2]) * 114) / 1000 < 100;
     return false;
   }
-
-  // ── Footer row (vanilla DOM inside Shadow DOM) ───────────────────────────
-  const ROW_CSS = `
-:host{all:initial;display:block}
-.row{box-sizing:border-box;font-family:var(--ia-font);color:var(--ia-text);border:1px solid var(--ia-border);border-radius:var(--ia-radius);
- padding:12px 16px;margin:12px auto;max-width:960px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--ia-bg)}
-.title{font-weight:600;font-size:15px;white-space:nowrap}
-.engines{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ia-muted)}
-.engines span{border:1px solid var(--ia-border);border-radius:999px;padding:2px 9px}
-.pick{margin-left:auto;position:relative}
-select{font:inherit;font-size:14px;color:var(--ia-text);background:var(--ia-bg);border:1px solid var(--ia-border);border-radius:calc(var(--ia-radius) * .7);padding:7px 30px 7px 10px;max-width:min(80vw,380px);cursor:pointer}
-select:focus-visible{outline:2px solid var(--ia-accent);outline-offset:2px}
-.note{flex-basis:100%;font-size:12px;color:var(--ia-muted)}
-.skeleton{height:${ROW_H - 24}px;margin:12px auto;max-width:960px;border-radius:12px;background:linear-gradient(90deg,rgba(127,127,127,.08),rgba(127,127,127,.14),rgba(127,127,127,.08))}
-@media (max-width:640px){.pick{margin-left:0;width:100%}select{width:100%;max-width:none}}`;
-
   function themeVars(t: Theme, dark: boolean): string {
-    const auto = t.scheme === "auto" || !t.scheme;
-    const d = auto && dark;
-    return `--ia-font:${t.fontFamily && t.fontFamily !== "inherit" ? t.fontFamily : "inherit"};--ia-text:${d ? "#f2f2f0" : t.text};--ia-bg:${d ? "#18181b" : t.background};--ia-muted:${d ? "#a1a1aa" : t.muted};--ia-accent:${d ? "#f2f2f0" : t.accent};--ia-border:${d ? "rgba(255,255,255,.16)" : t.border};--ia-radius:${t.radius}px;`;
+    const d = (t.scheme === "auto" || !t.scheme) && dark;
+    const font = t.fontFamily && t.fontFamily !== "inherit" ? t.fontFamily : SYSTEM_FONT;
+    const bg = d ? "#18181b" : t.background;
+    return `--ia-font:${font};--ia-text:${d ? "#f2f2f0" : t.text};--ia-bg:${bg};--ia-muted:${d ? "#a1a1aa" : t.muted};` +
+      `--ia-accent:${d ? "#f2f2f0" : t.accent};--ia-on-accent:${d ? "#18181b" : t.background};--ia-border:${d ? "rgba(255,255,255,.14)" : t.border};` +
+      `--ia-hover:${d ? "rgba(255,255,255,.07)" : "rgba(20,20,19,.05)"};--ia-radius:${t.radius}px;`;
   }
+
+  // ── Compact card ─────────────────────────────────────────────────────────
+  const CARD_CSS = `
+:host{all:initial;display:block}
+.card{box-sizing:border-box;font-family:var(--ia-font);color:var(--ia-text);background:var(--ia-bg);border:1px solid var(--ia-border);
+ border-radius:calc(var(--ia-radius) + 8px);padding:14px 16px;margin:12px auto;max-width:960px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.03)}
+.top{display:flex;align-items:center;gap:10px;min-width:0}
+.spark{width:30px;height:30px;flex:none;border-radius:9px;background:var(--ia-accent);color:var(--ia-on-accent);display:grid;place-items:center}
+.ttl{min-width:0}
+.title{display:block;font-weight:650;font-size:15px;line-height:1.25}
+.sub{display:block;font-size:12px;color:var(--ia-muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pills{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding:2px 1px 4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;font:inherit;font-size:13px;line-height:1.2;color:var(--ia-text);background:transparent;border:1px solid var(--ia-border);border-radius:999px;
+ padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:340px;transition:background 120ms,border-color 120ms,color 120ms}
+.pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill svg{flex:none;opacity:.6}
+.pill:hover{border-color:var(--ia-accent);background:var(--ia-hover)}
+.pill[aria-pressed=true]{background:var(--ia-accent);color:var(--ia-on-accent);border-color:var(--ia-accent)}
+.pill[aria-pressed=true] svg{opacity:1}
+.pill:focus-visible{outline:2px solid var(--ia-accent);outline-offset:2px}
+.skeleton{height:${ROW_H - 24}px;margin:12px auto;max-width:960px;border-radius:16px;background:linear-gradient(90deg,rgba(127,127,127,.06),rgba(127,127,127,.12),rgba(127,127,127,.06))}
+@media (max-width:640px){.card{margin:10px 8px;padding:12px}.pill{max-width:78vw}}
+@media (prefers-reduced-motion:reduce){.pill{transition:none}}`;
+  const SPARK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 11l.95 2.55L22.5 16.5l-2.55.95L19 20l-.95-2.55L15.5 16.5l2.55-.95L19 13z"/></svg>`;
+  const ARROW = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 
   async function main() {
     const { host, found } = place();
     const shadow = host.attachShadow({ mode: "open" });
-    shadow.innerHTML = `<style>${ROW_CSS}</style><div class="skeleton" aria-hidden="true"></div>`;
+    shadow.innerHTML = `<style>${CARD_CSS}</style><div class="skeleton" aria-hidden="true"></div>`;
     const setupToken = new URLSearchParams(location.search).get("immortel_setup");
     if (setupToken) {
       fetch(`${base}/api/public/ask-ai/setup`, {
@@ -129,29 +143,35 @@ select:focus-visible{outline:2px solid var(--ia-accent);outline-offset:2px}
     if (!config.questions.length || (config.status !== "LIVE" && !setupToken && !/preview\.html$/.test(location.pathname))) { host.remove(); return; }
     host.style.cssText += themeVars(config.theme, hostDark());
 
-    const row = document.createElement("div");
-    row.className = "row";
-    row.setAttribute("role", "region");
-    row.setAttribute("aria-label", `Ask AI about ${config.brandName}`);
-    const title = document.createElement("span");
-    title.className = "title";
-    title.textContent = `Ask AI about ${config.brandName}`;
-    const engines = document.createElement("span");
-    engines.className = "engines";
-    for (const e of config.engines) { const s = document.createElement("span"); s.textContent = e.label; engines.appendChild(s); }
-    const pick = document.createElement("label");
-    pick.className = "pick";
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", "Pick a question to ask AI");
-    select.innerHTML = `<option value="">Pick a question…</option>`;
-    for (const q of config.questions) { const o = document.createElement("option"); o.value = q.id; o.textContent = q.text; select.appendChild(o); }
-    pick.appendChild(select);
-    const note = document.createElement("span");
-    note.className = "note";
-    note.textContent = "Answers come from each engine's official API, generated on click.";
-    row.append(title, engines, pick, note);
-    shadow.innerHTML = `<style>${ROW_CSS}</style>`;
-    shadow.appendChild(row);
+    const card = document.createElement("section");
+    card.className = "card";
+    card.setAttribute("aria-label", `Ask AI about ${config.brandName}`);
+    const engineNames = config.engines.map((e) => e.label);
+    const enginesText = engineNames.length > 1 ? `${engineNames.slice(0, -1).join(", ")} and ${engineNames[engineNames.length - 1]}` : engineNames[0] ?? "AI engines";
+    card.innerHTML =
+      `<div class="top"><span class="spark">${SPARK}</span><span class="ttl"><span class="title"></span>` +
+      `<span class="sub"></span></span></div><div class="pills" role="group"></div><div class="slot"></div>`;
+    card.querySelector(".title")!.textContent = `Ask AI about ${config.brandName}`;
+    card.querySelector(".sub")!.textContent = `Real answers from ${enginesText}, via their official APIs, generated on click.`;
+    const pillsEl = card.querySelector(".pills") as HTMLElement;
+    pillsEl.setAttribute("aria-label", "Questions to ask AI");
+    const slot = card.querySelector(".slot") as HTMLElement;
+    const pills: HTMLButtonElement[] = [];
+    for (const q of config.questions) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pill";
+      b.dataset.testid = "question-pill";
+      b.dataset.qid = q.id;
+      b.setAttribute("aria-pressed", "false");
+      b.title = q.text;
+      b.innerHTML = `<span></span>${ARROW}`;
+      b.querySelector("span")!.textContent = q.text;
+      pillsEl.appendChild(b);
+      pills.push(b);
+    }
+    shadow.innerHTML = `<style>${CARD_CSS}</style>`;
+    shadow.appendChild(card);
 
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { track("footer_view"); io.disconnect(); } });
@@ -159,36 +179,30 @@ select:focus-visible{outline:2px solid var(--ia-accent);outline-offset:2px}
     } else track("footer_view");
 
     const ctx: Ctx = { base, key, config, visitorId, optedOut, track, store: {}, hostDark };
-    let panel: { open: (questionId: string) => void } | null = null;
-    // The panel gets its own host at <body> level so a customer's footer styles (transform, filter,
-    // contain, overflow) can never trap the fixed-position panel or clip it.
-    const openPanelHost = () => {
-      const panelHost = document.createElement("div");
-      panelHost.setAttribute("data-immortel-ask-ai-panel", "");
-      panelHost.style.cssText = `position:relative;z-index:2147483000;${themeVars(config.theme, hostDark())}`;
-      document.body.appendChild(panelHost);
-      return { panelHost, panelShadow: panelHost.attachShadow({ mode: "open" }) };
-    };
-    select.addEventListener("change", async () => {
-      const qid = select.value;
-      if (!qid) return;
-      track("footer_click", { questionId: qid });
-      try {
-        if (!panel) {
-          const mod = await import(/* @vite-ignore */ `${base}/widget/ask-ai-panel.js`);
-          const { panelHost, panelShadow } = openPanelHost();
-          panel = mod.createPanel(panelShadow, ctx, panelHost);
-        }
-        panel!.open(qid);
-      } catch (e) {
-        fail("panel", e);
-      }
-      select.value = "";
-    });
-    // Pre-warm the panel bundle when the row is near the viewport.
+    let panel: { open: (questionId: string) => void; close: () => void } | null = null;
+    const setActive = (qid: string | null) => pills.forEach((p) => p.setAttribute("aria-pressed", String(p.dataset.qid === qid)));
     const warm = () => { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = `${base}/widget/ask-ai-panel.js`; document.head.appendChild(l); };
-    select.addEventListener("focus", warm, { once: true });
-    select.addEventListener("pointerenter", warm, { once: true });
+    pillsEl.addEventListener("pointerenter", warm, { once: true });
+    pillsEl.addEventListener("focusin", warm, { once: true });
+
+    for (const p of pills) {
+      p.addEventListener("click", async () => {
+        const qid = p.dataset.qid!;
+        if (p.getAttribute("aria-pressed") === "true") { panel?.close(); return; } // click again to collapse
+        track("footer_click", { questionId: qid });
+        setActive(qid);
+        try {
+          if (!panel) {
+            const mod = await import(/* @vite-ignore */ `${base}/widget/ask-ai-panel.js`);
+            panel = mod.createPanel(slot, ctx, { onCollapse: () => setActive(null) });
+          }
+          panel!.open(qid);
+        } catch (e) {
+          setActive(null);
+          fail("panel", e);
+        }
+      });
+    }
   }
 
   const start = () => main().catch((e) => fail("main", e));

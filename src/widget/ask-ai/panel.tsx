@@ -54,34 +54,34 @@ async function post<T>(ctx: Ctx, path: string, body: Record<string, unknown>): P
   return { ok: res.ok, status: res.status, data };
 }
 
-function Card({ c, ctx }: { c: AnswerCard; ctx: Ctx }) {
+function Card({ c, ctx, active }: { c: AnswerCard; ctx: Ctx; active: boolean }) {
   const [more, setMore] = useState(false);
   const text = clean(c.text);
-  const long = text.length > 520;
+  const long = text.length > 700;
   return (
-    <article class="card" data-testid="answer-card">
-      <h3>{c.label} <span class="api">(API)</span></h3>
-      {c.status !== "OK" ? <p class="meta">This engine is unavailable right now.</p> : (
+    <article class="ans-card" data-testid="answer-card" role="tabpanel" id={`ia-tab-${c.engine}`} hidden={!active}>
+      <h3 class="sr">{c.label} (API)</h3>
+      {c.status !== "OK" ? <p class="meta">{c.label} is unavailable right now.</p> : (
         <>
-          <div class="ans">{long && !more ? text.slice(0, 520) + "…" : text}</div>
+          <div class="ans">{long && !more ? text.slice(0, 700) + "…" : text}</div>
           {long ? <button class="btn link" onClick={() => setMore(!more)}>{more ? "Show less" : "Show more"}</button> : null}
-          <p class="meta">
-            {c.stats.runs ? `Named in ${c.stats.named} of ${c.stats.runs} runs · ` : ""}{c.sources.length} source{c.sources.length === 1 ? "" : "s"}
-            {c.stale ? ` · answer from ${c.generatedAt ? new Date(c.generatedAt).toLocaleDateString() : "earlier"}` : c.generatedAt ? ` · ${ago(c.generatedAt)}` : ""}
-          </p>
+          <div class="card-foot">
+            <span class="meta">
+              {c.stats.runs ? `Named in ${c.stats.named} of ${c.stats.runs} runs · ` : ""}{c.sources.length} source{c.sources.length === 1 ? "" : "s"}
+              {c.stale ? ` · answer from ${c.generatedAt ? new Date(c.generatedAt).toLocaleDateString() : "earlier"}` : c.generatedAt ? ` · ${ago(c.generatedAt)}` : ""}
+            </span>
+            {c.openUrl ? <a class="open" href={c.openUrl} target="_blank" rel="noopener" onClick={() => ctx.track("open_in_engine", { engine: c.engine })}>Open in {c.label} ↗</a> : null}
+          </div>
           {c.sources.length ? (
-            <details><summary class="meta" style="cursor:pointer">Sources</summary>
-              <ol class="srcs">{c.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener nofollow">{s.title || s.domain}</a></li>)}</ol>
-            </details>
+            <div class="srcs">{c.sources.slice(0, 6).map((s, i) => <a key={s.url} class="src" href={s.url} target="_blank" rel="noopener nofollow" title={s.title || s.domain}>{i + 1}. {s.domain}</a>)}</div>
           ) : null}
         </>
       )}
-      {c.openUrl ? <a class="btn" style="align-self:flex-start;text-decoration:none" href={c.openUrl} target="_blank" rel="noopener" onClick={() => ctx.track("open_in_engine", { engine: c.engine })}>Open in {c.label} ↗</a> : null}
     </article>
   );
 }
 
-function App({ ctx, register, host }: { ctx: Ctx; register: (open: (qid: string) => void) => void; host: HTMLElement }) {
+function App({ ctx, register, onCollapse }: { ctx: Ctx; register: (api: { open: (qid: string) => void; close: () => void }) => void; onCollapse: () => void }) {
   const cfg = ctx.config;
   const brand = cfg.brandName;
   const [open, setOpen] = useState(false);
@@ -97,6 +97,7 @@ function App({ ctx, register, host }: { ctx: Ctx; register: (open: (qid: string)
   const [optedOut, setOptedOut] = useState(ctx.optedOut);
   const [live, setLive] = useState("");
   const [dockH, setDockH] = useState<number | null>(null);
+  const [tab, setTab] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -127,16 +128,6 @@ function App({ ctx, register, host }: { ctx: Ctx; register: (open: (qid: string)
     return () => ro.disconnect();
   }, [form?.def.id, form === null]);
 
-  // Mobile: keep the dock above the on-screen keyboard.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const upd = () => panelRef.current?.style.setProperty("--ia-vvh", `${vv.height}px`);
-    upd();
-    vv.addEventListener("resize", upd);
-    return () => vv.removeEventListener("resize", upd);
-  }, []);
-
   const startSession = useCallback(async (qid: string | null, opts: { optedIn?: boolean; optedOut?: boolean } = {}) => {
     const res = await post<{ sessionId: string; optedOut: boolean; optInRequired: boolean; error?: string }>(ctx, "session", {
       visitorId: ctx.visitorId, pageUrl: location.href, referrer: document.referrer, locale: navigator.language, questionId: qid,
@@ -164,19 +155,22 @@ function App({ ctx, register, host }: { ctx: Ctx; register: (open: (qid: string)
       const res = await post<{ question: string; cards: AnswerCard[]; error?: string }>(ctx, "answers", { sessionId: sid, questionId: qid });
       if (!res.ok) throw new Error(res.data.error || "Could not load answers");
       setCards(res.data.cards);
+      setTab((res.data.cards.find((c) => c.status === "OK") ?? res.data.cards[0])?.engine ?? null);
       setLive(`Answers loaded from ${res.data.cards.filter((c) => c.status === "OK").map((c) => c.label).join(", ")}`);
     } catch (e) {
       setCardsError(e instanceof Error ? e.message : "Something went wrong");
     }
   }, [cfg.questions, ctx, question, cards, startSession]);
 
-  useEffect(() => { register(openQuestion); }, [register, openQuestion]);
+  const collapse = useCallback(() => { setOpen(false); onCollapse(); }, [onCollapse]);
+  useEffect(() => { register({ open: openQuestion, close: collapse }); }, [register, openQuestion, collapse]);
   useEffect(() => {
     if (!open) return;
     ctx.track("panel_open", {}, session?.id);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !form) setOpen(false); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // After the expand transition, bring the whole card into view (smooth unless reduced motion).
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const t = window.setTimeout(() => panelRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }), reduce ? 0 : 320);
+    return () => window.clearTimeout(t);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Form steps ─────────────────────────────────────────────────────────────
@@ -346,100 +340,121 @@ function App({ ctx, register, host }: { ctx: Ctx; register: (open: (qid: string)
   const okCards = cards?.filter((c) => c.status === "OK") ?? [];
   const newest = okCards.map((c) => c.generatedAt).filter(Boolean).sort().pop() ?? null;
   const optIn = session?.optInRequired;
+  const activeTab = tab ?? cards?.[0]?.engine ?? null;
 
   return (
-    <div ref={panelRef} class={`ia-panel ${open ? "open" : ""}`} role="dialog" aria-modal="false" aria-label={`Ask AI about ${brand}`} data-testid="ask-ai-panel" aria-hidden={!open}>
-      <div class="sr" aria-live="polite">{live}</div>
-      <div class="hd">
-        <h2>{question?.text ?? `Ask AI about ${brand}`}</h2>
-        <div class="ctas">{cfg.ctas.map((c) => <button key={c.formId} class="btn" onClick={() => openForm(c.formId, "cta")} data-testid={`cta-${c.formId}`}>{c.label}</button>)}</div>
-        <button class="x" onClick={() => setOpen(false)} aria-label="Close">✕</button>
-      </div>
-      <div class="body" ref={bodyRef}>
-        <p class="status"><span class="dot" />From official APIs · not a live view of the apps{newest ? ` · generated ${ago(newest)}` : ""}</p>
-        {cardsError ? <p class="meta">{cardsError}</p> : !cards ? (
-          <div class="cards">{cfg.engines.map((e) => <div key={e.engine} class="card" aria-busy="true"><h3>{e.label} <span class="api">(API)</span></h3><div class="skel" /><div class="skel" style="width:80%" /><div class="skel" style="width:60%" /></div>)}</div>
-        ) : <div class="cards">{cards.map((c) => <Card key={c.engine} c={c} ctx={ctx} />)}</div>}
+    <div class={`ia-expand ${open ? "open" : ""}`} data-testid="ask-ai-panel" aria-hidden={!open} inert={!open}>
+      <div class="ia-clip">
+        <div ref={panelRef} class="ia-box" role="region" aria-label={`Ask AI about ${brand}`}
+          onKeyDown={(e) => { if (e.key === "Escape" && !form) { e.stopPropagation(); collapse(); } }}>
+          <div class="sr" aria-live="polite">{live}</div>
+          <div class="bar">
+            <span class="status"><span class="dot" />Official APIs · not a live view of the apps{newest ? ` · ${ago(newest)}` : ""}</span>
+            <span class="ctas">{cfg.ctas.map((c) => <button key={c.formId} class="btn sm" onClick={() => openForm(c.formId, "cta")} data-testid={`cta-${c.formId}`}>{c.label}</button>)}</span>
+            <button class="x" onClick={collapse} aria-label="Collapse" data-testid="collapse">✕</button>
+          </div>
+          <div class="body" ref={bodyRef}>
+            {cardsError ? <p class="meta">{cardsError}</p> : (
+              <>
+                <div class="tabs" role="tablist" aria-label="Engines">
+                  {(cards ?? cfg.engines.map((e) => ({ engine: e.engine, label: e.label, status: "OK", stats: { named: 0, runs: 0 } }) as unknown as AnswerCard)).map((c) => (
+                    <button key={c.engine} role="tab" class="tab" aria-selected={activeTab === c.engine} aria-controls={`ia-tab-${c.engine}`}
+                      data-testid={`tab-${c.engine}`} onClick={() => { setTab(c.engine); ctx.track("engine_tab", { engine: c.engine, view: "answer" }, session?.id); }}>
+                      {c.label} <span class="api">(API)</span>{cards && c.stats.runs ? <span class="badge">{c.stats.named}/{c.stats.runs}</span> : null}
+                    </button>
+                  ))}
+                </div>
+                {!cards ? (
+                  <div class="ans-card" aria-busy="true"><div class="skel" /><div class="skel" style="width:85%" /><div class="skel" style="width:60%" /></div>
+                ) : cards.map((c) => <Card key={c.engine} c={c} ctx={ctx} active={activeTab === c.engine} />)}
+              </>
+            )}
 
-        <div class="fu">
-          <div class="fu-hd">
-            <span>Follow up · sending to:</span>
-            {cfg.followUpEngines.map((e) => {
-              const on = engines.includes(e.engine);
-              return <button key={e.engine} class="chip" aria-pressed={on} data-testid={`engine-${e.engine}`} onClick={() => {
-                ctx.track("engine_tab", { engine: e.engine, on: !on }, session?.id);
-                setEngines((xs) => on ? (xs.length > 1 ? xs.filter((x) => x !== e.engine) : xs) : xs.length >= cfg.limits.maxEnginesPerMsg ? [...xs.slice(1), e.engine] : [...xs, e.engine]);
-              }}>{e.label}{on ? " ✓" : ""}</button>;
-            })}
-          </div>
-          <div class="thread" data-testid="thread">
-            {items.map((it) => {
-              if (it.kind === "visitor") return <div key={it.id} class="msg v">{it.text}</div>;
-              if (it.kind === "engine") return (
-                <div key={it.id} class="msg e" data-testid="engine-reply">
-                  <div class="who">{it.label} (API · live)</div>
-                  {it.status === "loading" ? <span class="typing" aria-label="thinking"><i /><i /><i /></span> : <div class="ans">{clean(it.text)}</div>}
-                  {it.sources.length ? <p class="meta">{it.sources.slice(0, 4).map((s, k) => <span key={s.url}>{k ? " · " : ""}<a href={s.url} target="_blank" rel="noopener nofollow" style="color:inherit">{s.domain}</a></span>)}</p> : null}
-                </div>
-              );
-              if (it.kind === "brand") return <div key={it.id} class="msg b"><div class="who">From {brand}{it.sub ? ` · ${it.sub}` : ""}</div>{it.text}</div>;
-              if (it.kind === "note") return <div key={it.id} class="msg n">{it.text}</div>;
-              if (it.kind === "receipt") return <div key={it.id} class="msg r" data-testid="receipt">{it.text}</div>;
-              if (it.kind === "limit") return <div key={it.id} class="msg n">{it.text} {it.links.map((l) => l.url ? <a key={l.label} class="btn" style="text-decoration:none;margin:4px 4px 0 0;display:inline-block" href={l.url} target="_blank" rel="noopener">{l.label}</a> : null)}</div>;
-              return (
-                <div key={it.id} class="msg b" data-testid="form-offer">
-                  <div class="who">From {brand}</div>{it.message}
-                  {!it.resolved ? <div class="offer-actions">
-                    <button class="btn primary" onClick={() => openForm(it.formId, it.trigger, it.prefill, it.id)} data-testid="offer-accept">{it.label}</button>
-                    <button class="btn" onClick={() => { patch(it.id, { resolved: true } as Partial<Item>); const sid = session?.id; if (sid) post(ctx, "form", { action: "skip", sessionId: sid, formId: it.formId, step: 0, trigger: it.trigger }); }}>Not now</button>
-                  </div> : null}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-      <div class="dock" style={dockH != null ? `height:${dockH}px` : undefined} data-testid="dock">
-        <div class="dock-inner" ref={innerRef} key={form ? `form-${form.def.id}` : "composer"}>
-          {form ? (
-            <FormCard
-              form={form} brand={brand}
-              onChange={(k, v) => setForm((f) => (f ? { ...f, values: { ...f.values, [k]: v }, errors: { ...f.errors, [k]: "" }, prefilled: f.prefilled.filter((x) => x !== k) } : f))}
-              onFocusField={(k) => setForm((f) => (f ? { ...f, lastField: k } : f))}
-              onNext={submitStep}
-              onBack={() => setForm((f) => (f ? { ...f, step: Math.max(0, f.step - 1), dir: "back", errors: {} } : f))}
-              onSkip={() => skipForm(false)}
-              onBackToChat={() => skipForm(true)}
-            />
-          ) : (
-            <div class="composer">
-              <textarea ref={taRef} rows={1} value={draft} placeholder={remaining > 0 ? "Ask a follow-up…" : "Follow-up limit reached"} aria-label="Ask a follow-up"
-                disabled={remaining <= 0} data-testid="composer"
-                onInput={(e) => setDraft((e.target as HTMLTextAreaElement).value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-              <button class="btn primary" onClick={send} disabled={sending || !draft.trim() || remaining <= 0} data-testid="send">{sending ? "…" : "Send"}</button>
+            <div class="fu">
+              <div class="fu-hd">
+                <span>Follow up · ask</span>
+                {cfg.followUpEngines.map((e) => {
+                  const on = engines.includes(e.engine);
+                  return <button key={e.engine} class="chip" aria-pressed={on} data-testid={`engine-${e.engine}`} onClick={() => {
+                    ctx.track("engine_tab", { engine: e.engine, on: !on }, session?.id);
+                    setEngines((xs) => on ? (xs.length > 1 ? xs.filter((x) => x !== e.engine) : xs) : xs.length >= cfg.limits.maxEnginesPerMsg ? [...xs.slice(1), e.engine] : [...xs, e.engine]);
+                  }}>{e.label}{on ? " ✓" : ""}</button>;
+                })}
+              </div>
+              <div class="thread" data-testid="thread">
+                {items.map((it) => {
+                  if (it.kind === "visitor") return <div key={it.id} class="msg v">{it.text}</div>;
+                  if (it.kind === "engine") return (
+                    <div key={it.id} class="msg e" data-testid="engine-reply">
+                      <div class="who">{it.label} (API · live)</div>
+                      {it.status === "loading" ? <span class="typing" aria-label="thinking"><i /><i /><i /></span> : <div class="ans">{clean(it.text)}</div>}
+                      {it.sources.length ? <p class="meta">{it.sources.slice(0, 4).map((s, k) => <span key={s.url}>{k ? " · " : ""}<a href={s.url} target="_blank" rel="noopener nofollow" style="color:inherit">{s.domain}</a></span>)}</p> : null}
+                    </div>
+                  );
+                  if (it.kind === "brand") return <div key={it.id} class="msg b"><div class="who">From {brand}{it.sub ? ` · ${it.sub}` : ""}</div>{it.text}</div>;
+                  if (it.kind === "note") return <div key={it.id} class="msg n">{it.text}</div>;
+                  if (it.kind === "receipt") return <div key={it.id} class="msg r" data-testid="receipt">{it.text}</div>;
+                  if (it.kind === "limit") return <div key={it.id} class="msg n">{it.text} {it.links.map((l) => l.url ? <a key={l.label} class="btn sm" style="text-decoration:none;margin:4px 4px 0 0;display:inline-block" href={l.url} target="_blank" rel="noopener">{l.label}</a> : null)}</div>;
+                  return (
+                    <div key={it.id} class="msg b" data-testid="form-offer">
+                      <div class="who">From {brand}</div>{it.message}
+                      {!it.resolved ? <div class="offer-actions">
+                        <button class="btn sm primary" onClick={() => openForm(it.formId, it.trigger, it.prefill, it.id)} data-testid="offer-accept">{it.label}</button>
+                        <button class="btn sm" onClick={() => { patch(it.id, { resolved: true } as Partial<Item>); const sid = session?.id; if (sid) post(ctx, "form", { action: "skip", sessionId: sid, formId: it.formId, step: 0, trigger: it.trigger }); }}>Not now</button>
+                      </div> : null}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          )}
+          </div>
+          <div class="dock" style={dockH != null ? `height:${dockH}px` : undefined} data-testid="dock">
+            <div class="dock-inner" ref={innerRef} key={form ? `form-${form.def.id}` : "composer"}>
+              {form ? (
+                <FormCard
+                  form={form} brand={brand}
+                  onChange={(k, v) => setForm((f) => (f ? { ...f, values: { ...f.values, [k]: v }, errors: { ...f.errors, [k]: "" }, prefilled: f.prefilled.filter((x) => x !== k) } : f))}
+                  onFocusField={(k) => setForm((f) => (f ? { ...f, lastField: k } : f))}
+                  onNext={submitStep}
+                  onBack={() => setForm((f) => (f ? { ...f, step: Math.max(0, f.step - 1), dir: "back", errors: {} } : f))}
+                  onSkip={() => skipForm(false)}
+                  onBackToChat={() => skipForm(true)}
+                />
+              ) : (
+                <div class="composer">
+                  <textarea ref={taRef} rows={1} value={draft} placeholder={remaining > 0 ? `Ask a follow-up about ${brand}…` : "Follow-up limit reached"} aria-label="Ask a follow-up"
+                    disabled={remaining <= 0} data-testid="composer"
+                    onInput={(e) => setDraft((e.target as HTMLTextAreaElement).value)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+                  <button class="btn primary send" onClick={send} disabled={sending || !draft.trim() || remaining <= 0} data-testid="send" aria-label="Send">{sending ? "…" : "↑"}</button>
+                </div>
+              )}
+            </div>
+          </div>
+          <div class="ft">
+            <span>{optIn && optedOut ? `Chats aren't saved unless you allow it.` : cfg.notice.text}</span>
+            {optedOut
+              ? <button class="btn link" onClick={() => toggleSaving(true)} data-testid="saving-on">{optIn ? `Save this chat so ${brand} can follow up` : "Turn saving back on"}</button>
+              : <button class="btn link" onClick={() => toggleSaving(false)} data-testid="opt-out">Don&apos;t save my chat</button>}
+            <button class="btn link" onClick={() => openForm("forget", "forget")}>Forget me</button>
+          </div>
         </div>
-      </div>
-      <div class="ft">
-        <span>{optIn && optedOut ? `Chats aren't saved unless you allow it.` : cfg.notice.text}</span>
-        {optedOut
-          ? <button class="btn link" onClick={() => toggleSaving(true)} data-testid="saving-on">{optIn ? `Save this chat so ${brand} can follow up` : "Turn saving back on"}</button>
-          : <button class="btn link" onClick={() => toggleSaving(false)} data-testid="opt-out">Don&apos;t save my chat</button>}
-        <button class="btn link" onClick={() => openForm("forget", "forget")}>Forget me</button>
       </div>
     </div>
   );
 }
 
-export function createPanel(shadow: ShadowRoot, ctx: Ctx, host: HTMLElement) {
+/** Mounts the expandable area inline, inside the footer card (no floating overlay). */
+export function createPanel(mount: HTMLElement, ctx: Ctx, hooks: { onCollapse: () => void }) {
   const style = document.createElement("style");
   style.textContent = PANEL_CSS;
-  const mount = document.createElement("div");
-  shadow.append(style, mount);
-  let opener: ((qid: string) => void) | null = null;
+  const root = mount.getRootNode() as ShadowRoot;
+  if (!root.querySelector("style[data-ia-panel]")) { style.setAttribute("data-ia-panel", ""); root.prepend(style); }
+  let api: { open: (qid: string) => void; close: () => void } | null = null;
   const pending: string[] = [];
-  render(<App ctx={ctx} host={host} register={(fn) => { opener = fn; while (pending.length) fn(pending.shift()!); }} />, mount);
-  return { open(qid: string) { if (opener) opener(qid); else pending.push(qid); } };
+  render(<App ctx={ctx} onCollapse={hooks.onCollapse} register={(a) => { api = a; while (pending.length) a.open(pending.shift()!); }} />, mount);
+  return {
+    open(qid: string) { if (api) api.open(qid); else pending.push(qid); },
+    close() { api?.close(); },
+  };
 }
