@@ -6,7 +6,9 @@ import { Badge, btn, btnPrimary, input } from "./ui";
 
 type FixRow = { id: string; title: string; type: string; status: string; priority: number; impact: number; confidence: number; effort: string; publishTarget: string; createdAt: string; _count: { evidence: number } };
 type FixDetail = FixRow & {
-  why: string | null; expectedEffect: string | null; targetUrl: string | null; payload: Record<string, any>; approvedBy: string | null; approvedAt: string | null;
+  why: string | null; expectedEffect: string | null; targetUrl: string | null;
+  payload: { instructions?: string; jsonld?: unknown; draft?: { title: string; html: string; note: string } } & Record<string, unknown>;
+  verification: { status: string; reason: string; computedAt: string } | null; approvedBy: string | null; approvedAt: string | null;
   evidence: Array<{ id: string; kind: string; refId: string; label: string | null; quote: string | null }>;
   events: Array<{ id: string; actor: string | null; fromStatus: string | null; toStatus: string; note: string | null; at: string }>;
 };
@@ -157,6 +159,7 @@ export function FixQueue({ initialId }: { initialId?: string }) {
               {["DRAFT", "IN_REVIEW", "APPROVED"].includes(s!) ? <button className={btn} onClick={() => act("dismiss")} disabled={!!busy}>Dismiss</button> : null}
               {s === "DISMISSED" ? <button className={btn} onClick={() => act("reopen")} disabled={!!busy}>Reopen</button> : null}
             </div>
+            {sel.verification ? <div className="rounded-lg bg-background/50 p-2 text-xs" data-testid="verification"><b>Verification:</b> {sel.verification.status.replace("_", " ").toLowerCase()} — {sel.verification.reason} <span className="text-muted-foreground">({new Date(sel.verification.computedAt).toLocaleDateString("en-IN")})</span></div> : null}
             {sel.approvedBy ? <p className="text-[11px] text-muted-foreground">Approved by {sel.approvedBy} · {sel.approvedAt ? new Date(sel.approvedAt).toLocaleString("en-IN") : ""}</p> : <p className="text-[11px] text-muted-foreground">Nothing is published without an approval.</p>}
             {msg ? <p className="text-xs text-foreground/80" role="status">{msg}</p> : null}
             <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">History ({sel.events.length})</summary>

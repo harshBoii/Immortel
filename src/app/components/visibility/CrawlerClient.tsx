@@ -20,8 +20,9 @@ export function CrawlerReport({ audit }: { audit: CrawlerAuditT }) {
   const urls = useMemo(() => [...new Set(pages.map((p) => p.url))], [pages]);
   const bots = useMemo(() => BOTS.filter((b) => pages.some((p) => p.bot === b)), [pages]);
   const worst = useMemo(() => [...pages].filter((p) => p.bot === "GPTBot").sort((a, b) => a.readableRatio - b.readableRatio)[0], [pages]);
-  const [sel, setSel] = useState<CrawlerPage | null>(worst ?? null);
-  useEffect(() => setSel(worst ?? null), [worst]);
+  const [selId, setSelId] = useState<string | null>(null);
+  const sel = pages.find((p) => p.id === selId) ?? worst ?? null;
+  const setSel = (p: CrawlerPage) => setSelId(p.id);
   if (!pages.length) return null;
   return (
     <div className="space-y-4">

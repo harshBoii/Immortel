@@ -65,7 +65,7 @@ export function AnswerDrawer({ promptId, engine, onClose }: { promptId: string; 
                     <span>{s.model}{s.webSearch ? " · web search on" : ""}</span>
                     <span>· {new Date(s.executedAt).toLocaleString("en-IN")}</span>
                     {s.sampleIndex != null ? <span>· sample {s.sampleIndex + 1}</span> : null}
-                    {s.brandMentioned ? <Badge tone="good">You're named</Badge> : <Badge tone="warn">You're not named</Badge>}
+                    {s.brandMentioned ? <Badge tone="good">You&apos;re named</Badge> : <Badge tone="warn">You&apos;re not named</Badge>}
                     {s.ownCited ? <Badge tone="good">Your site cited</Badge> : null}
                   </div>
                   {s.status === "OK" ? <Highlighted text={s.response} names={names} /> : <p className="text-sm text-red-600">This run failed.</p>}

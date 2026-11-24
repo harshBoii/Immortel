@@ -108,12 +108,19 @@ export async function persistBatchResults(payload: { batchId: string; results: B
   const subjectCompany = new Map(subjects.map((s) => [s.name, s.companyId]));
 
   let ok = 0, failed = 0, cost = 0;
+  // Two round trips for the whole chunk instead of two per result.
+  const versionIds = [...new Set(payload.results.map((r) => r.key.split(":")[1]))];
+  const [versions, existing] = await Promise.all([
+    prisma.promptVersion.findMany({ where: { id: { in: versionIds } }, select: { id: true, promptId: true } }),
+    prisma.promptExecution.findMany({ where: { idempotencyKey: { in: payload.results.map((r) => r.key) } }, select: { idempotencyKey: true } }),
+  ]);
+  const versionBy = new Map(versions.map((v) => [v.id, v]));
+  const seen = new Set(existing.map((e) => e.idempotencyKey));
   for (const r of payload.results) {
     const [, versionId, , sampleStr] = r.key.split(":");
-    const version = await prisma.promptVersion.findUnique({ where: { id: versionId }, select: { id: true, promptId: true } });
-    if (!version) continue;
-    const exists = await prisma.promptExecution.findUnique({ where: { idempotencyKey: r.key }, select: { id: true } });
-    if (exists) continue;
+    const version = versionBy.get(versionId);
+    if (!version || seen.has(r.key)) continue;
+    seen.add(r.key);
     const a = r.answer;
     cost += a.costUsd || 0;
     if (a.status === "OK") ok++; else failed++;
@@ -174,7 +181,8 @@ export async function afterBatchDone(companyId: string, batchId: string) {
   const { generateFixesForCompany } = await import("@/lib/fixes/generate");
   const { refreshCompanySources } = await import("@/lib/sources/refresh");
   const { evaluateAlerts } = await import("./alerts");
-  for (const step of [() => refreshCompanySources(companyId), () => generateFixesForCompany(companyId), () => evaluateAlerts(companyId)]) {
+  const { verifyMeasuringFixes } = await import("@/lib/fixes/verify");
+  for (const step of [() => refreshCompanySources(companyId), () => generateFixesForCompany(companyId), () => verifyMeasuringFixes(companyId), () => evaluateAlerts(companyId)]) {
     try {
       await step();
     } catch (e) {

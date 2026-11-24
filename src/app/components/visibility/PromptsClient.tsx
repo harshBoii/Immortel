@@ -17,7 +17,7 @@ export function PromptsClient({ engines, samples }: { engines: number; samples: 
   const [importErrors, setImportErrors] = useState<Array<{ row: number; error: string }>>([]);
 
   const load = useCallback(async () => setPrompts((await fetch("/api/visibility/prompts").then((r) => r.json())).prompts ?? []), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { let live = true; fetch("/api/visibility/prompts").then((r) => r.json()).then((d) => { if (live) setPrompts(d.prompts ?? []); }); return () => { live = false; }; }, []);
   const sets = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of prompts) m.set(p.promptSet?.name ?? "No set", (m.get(p.promptSet?.name ?? "No set") ?? 0) + 1);

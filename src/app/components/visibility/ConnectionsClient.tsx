@@ -13,7 +13,7 @@ export function ConnectionsClient() {
   const [msg, setMsg] = useState<string | null>(null);
   const [collections, setCollections] = useState<Array<{ id: string; displayName: string }>>([]);
   const load = useCallback(async () => setD(await fetch("/api/visibility/connections").then((r) => r.json())), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { let live = true; fetch("/api/visibility/connections").then((r) => r.json()).then((j) => { if (live) setD(j); }); return () => { live = false; }; }, []);
   const wf = d?.connections.find((c) => c.provider === "WEBFLOW");
   async function connect(collectionId?: string) {
     const res = await fetch("/api/visibility/connections", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: "WEBFLOW", token, bodyField, collectionId }) });

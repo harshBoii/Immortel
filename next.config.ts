@@ -10,6 +10,20 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "static.heygen.ai" },
     ],
   },
+  // Ask AI widget bundles are loaded cross-origin from customer sites (the panel is an ES module,
+  // which browsers only load cross-origin with CORS). Short cache so new versions roll out quickly.
+  async headers() {
+    return [
+      {
+        source: "/widget/:path*",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
+          { key: "Cache-Control", value: "public, max-age=300, stale-while-revalidate=86400" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

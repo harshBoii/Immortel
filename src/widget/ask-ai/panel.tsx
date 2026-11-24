@@ -203,6 +203,8 @@ function App({ ctx, register, host }: { ctx: Ctx; register: (open: (qid: string)
 
   const skipForm = useCallback(async (backToChat = false) => {
     if (!form) return;
+    // Keep what the visitor typed so reopening the form restores it (memory only, this page view).
+    formValues.current[form.def.id] = form.values;
     const sid = sessionRef.current?.id;
     const filled = Object.keys(form.values).filter((k) => form.values[k] && !form.prefilled.includes(k));
     if (filled.length && form.lastField) ctx.track("field_dropoff", { formId: form.def.id, field: form.lastField, step: form.step }, sid);

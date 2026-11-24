@@ -58,7 +58,7 @@ function Field({ f, value, error, prefilled, onChange, onFocus }: {
           {(f.options ?? []).map((o, i) => {
             const on = sel.includes(o);
             return (
-              <button type="button" class="chip" data-field={f.key} {...(multi ? { "aria-pressed": on } : { role: "radio", "aria-checked": on })}
+              <button key={o} type="button" class="chip" data-field={f.key} {...(multi ? { "aria-pressed": on } : { role: "radio", "aria-checked": on })}
                 tabIndex={multi || on || (!sel.length && i === 0) ? 0 : -1}
                 onFocus={onFocus}
                 onClick={() => onChange(multi ? (on ? sel.filter((x) => x !== o) : [...sel, o]) : o)}>

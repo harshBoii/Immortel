@@ -14,7 +14,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const weekAgo = new Date(Date.now() - 7 * 86400_000);
-  const companies = await prisma.prompt.groupBy({ by: ["companyId"], where: { companyId: { not: null }, isActive: true } });
+  // Opt-in only: companies that have run AI Visibility at least once, or have an Ask AI site.
+  // (Existing companies' legacy prompts are never measured automatically — that would be a paid run.)
+  const [ran, withSite] = await Promise.all([
+    prisma.runBatch.groupBy({ by: ["companyId"] }),
+    prisma.site.groupBy({ by: ["companyId"] }),
+  ]);
+  const optedIn = new Set([...ran.map((r) => r.companyId), ...withSite.map((s) => s.companyId)]);
+  const companies = (await prisma.prompt.groupBy({ by: ["companyId"], where: { companyId: { in: [...optedIn] }, isActive: true } }));
   const started: string[] = [];
   const skipped: string[] = [];
   for (const { companyId } of companies) {

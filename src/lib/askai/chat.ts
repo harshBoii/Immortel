@@ -57,6 +57,8 @@ export function prefillFor(form: FormDef, signals: Signal[]): Record<string, str
   return out;
 }
 
+// Events come from our own engine service; their shapes are documented in agent/engines/routes.py.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function* parseSse(res: Response): AsyncGenerator<{ event: string; data: any }> {
   const reader = res.body!.getReader();
   const dec = new TextDecoder();

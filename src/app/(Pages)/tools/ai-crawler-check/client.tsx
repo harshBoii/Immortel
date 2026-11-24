@@ -9,16 +9,12 @@ type Resp = { audit: CrawlerAuditT; headline: { worst?: CrawlerPage; blockedBots
 
 export function FreeCrawlerCheck() {
   const [domain, setDomain] = useState("");
-  const [id, setId] = useState<string | null>(null);
+  const [id, setId] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("id")));
   const [data, setData] = useState<Resp | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
 
-  useEffect(() => {
-    const q = new URLSearchParams(location.search).get("id");
-    if (q) setId(q);
-  }, []);
   useEffect(() => {
     if (!id) return;
     let stop = false;

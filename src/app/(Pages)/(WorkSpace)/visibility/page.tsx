@@ -107,7 +107,7 @@ export default async function VisibilityOverview() {
                     <li key={f.id} className="flex gap-2"><span className="text-muted-foreground">{i + 1}</span><Link href={`/visibility/fixes?id=${f.id}`} className="hover:underline">{f.title}</Link></li>
                   ))}
                 </ol>
-              ) : <p className="text-sm text-muted-foreground">No open fixes. They're generated after each run and crawler check.</p>}
+              ) : <p className="text-sm text-muted-foreground">No open fixes. They&apos;re generated after each run and crawler check.</p>}
             </Card>
           </div>
 

@@ -67,6 +67,7 @@ export async function publishFix(fixId: string, companyId: string, actor: string
   const fix = await prisma.fix.findFirst({ where: { id: fixId, companyId } });
   if (!fix) throw new Error("Fix not found");
   if (fix.status !== "APPROVED" || !fix.approvedAt) throw new Error("A fix must be approved before it can be published");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- payload shape depends on the fix type
   const payload = fix.payload as Record<string, any>;
   let publishedRef: string | null = null;
   let previousRevisionRef: string | null = null;

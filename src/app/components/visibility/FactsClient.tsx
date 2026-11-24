@@ -10,7 +10,7 @@ export function FactsClient() {
   const [form, setForm] = useState({ key: "", label: "", value: "", unit: "", severity: "NORMAL" });
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => setFacts((await fetch("/api/visibility/facts").then((r) => r.json())).facts ?? []), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { let live = true; fetch("/api/visibility/facts").then((r) => r.json()).then((d) => { if (live) setFacts(d.facts ?? []); }); return () => { live = false; }; }, []);
   const current = facts.filter((f) => !f.validTo);
   const past = (key: string) => facts.filter((f) => f.key === key && f.validTo);
 

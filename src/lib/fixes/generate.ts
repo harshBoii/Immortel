@@ -16,6 +16,7 @@ type FixDraft = {
   payload?: Record<string, unknown>; evidence: Evidence[];
 };
 
+const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trim()}…` : s);
 const h = (s: string) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 16);
 
 export async function upsertFix(companyId: string, f: FixDraft) {
@@ -214,7 +215,7 @@ export async function factFixes(companyId: string): Promise<FixDraft[]> {
     const engines = [...new Set(rows.map((r) => r.execution.engine))];
     out.push({
       type: isOwn ? "WRONG_FACT_OWN" : "WRONG_FACT_THIRD_PARTY",
-      title: `${rows[0].verdict === "OUTDATED" ? "Outdated" : "Wrong"} ${fact.label.toLowerCase()} "${rows[0].statedValue}"${src !== "unknown" ? ` from ${src}` : ""}`,
+      title: `${rows[0].verdict === "OUTDATED" ? "Outdated" : "Wrong"} ${fact.label.toLowerCase()}: "${short(rows[0].statedValue, 70)}"${src !== "unknown" ? ` (from ${src})` : ""}`,
       dedupeKey: `fact:${factKey}:${src}`, impact: urgent ? 1 : fact.severity === "HIGH" ? 0.7 : 0.4,
       confidence: evidenceConfidence(rows.length * 6, engines.length, Math.max(engines.length, 1)), effort: isOwn ? "S" : "M",
       targetUrl: rows[0].likelySourceUrl,

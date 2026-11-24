@@ -44,3 +44,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .dual-graph/
+
+# Playwright
+/test-results/
+/playwright-report/

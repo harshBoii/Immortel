@@ -51,7 +51,8 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
   function place(): { host: HTMLElement; found: string } {
     const host = document.createElement("div");
     host.setAttribute("data-immortel-ask-ai", "");
-    host.style.cssText = `display:block;min-height:${ROW_H}px;width:100%;contain:layout style;`;
+    // No `contain`/transform here: the panel lives in its own body-level host (see openPanelHost).
+    host.style.cssText = `display:block;min-height:${ROW_H}px;width:100%;`;
     const anchorSel = script!.dataset.anchor;
     const anchor = anchorSel ? document.querySelector(anchorSel) : null;
     if (anchor) { anchor.appendChild(host); return { host, found: `anchor ${anchorSel}` }; }
@@ -159,6 +160,15 @@ select:focus-visible{outline:2px solid var(--ia-accent);outline-offset:2px}
 
     const ctx: Ctx = { base, key, config, visitorId, optedOut, track, store: {}, hostDark };
     let panel: { open: (questionId: string) => void } | null = null;
+    // The panel gets its own host at <body> level so a customer's footer styles (transform, filter,
+    // contain, overflow) can never trap the fixed-position panel or clip it.
+    const openPanelHost = () => {
+      const panelHost = document.createElement("div");
+      panelHost.setAttribute("data-immortel-ask-ai-panel", "");
+      panelHost.style.cssText = `position:relative;z-index:2147483000;${themeVars(config.theme, hostDark())}`;
+      document.body.appendChild(panelHost);
+      return { panelHost, panelShadow: panelHost.attachShadow({ mode: "open" }) };
+    };
     select.addEventListener("change", async () => {
       const qid = select.value;
       if (!qid) return;
@@ -166,7 +176,8 @@ select:focus-visible{outline:2px solid var(--ia-accent);outline-offset:2px}
       try {
         if (!panel) {
           const mod = await import(/* @vite-ignore */ `${base}/widget/ask-ai-panel.js`);
-          panel = mod.createPanel(shadow, ctx, host);
+          const { panelHost, panelShadow } = openPanelHost();
+          panel = mod.createPanel(panelShadow, ctx, panelHost);
         }
         panel!.open(qid);
       } catch (e) {

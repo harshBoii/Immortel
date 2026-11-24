@@ -25,7 +25,12 @@ export function SourcesClient() {
     const d = await fetch(`/api/visibility/sources?${q}`).then((r) => r.json());
     setRows(d.rows ?? []);
   }, [engine, kind]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let live = true;
+    const q = new URLSearchParams({ ...(engine ? { engine } : {}), ...(kind ? { kind } : {}) });
+    fetch(`/api/visibility/sources?${q}`).then((r) => r.json()).then((d) => { if (live) setRows(d.rows ?? []); });
+    return () => { live = false; };
+  }, [engine, kind]);
 
   const shown = useMemo(() => {
     if (!rows) return [];

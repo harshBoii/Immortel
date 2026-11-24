@@ -9,8 +9,9 @@ type Site = {
   maxEnginesPerMsg: number; maxMsgsPerChat: number; maxChatsPerDay: number; cacheHours: number; dailyCallBudget: number; topicGuard: string;
   consentMode: string; strictRegions: string[]; noticeText: string | null; icpDescription: string | null; tone: string | null; alertRecipients: string[];
   qualification: Array<{ key: string; label: string; options: string[]; required?: boolean }>; ctas: Array<{ formId: string; label: string }>;
-  themeVersions: Array<Record<string, any>>; currentTheme: number; placement: Record<string, any>; lastSeenAt: string | null; lastSeenUrl: string | null;
+  themeVersions: ThemeVersion[]; currentTheme: number; placement: { found?: string; anchor?: string | null }; lastSeenAt: string | null; lastSeenUrl: string | null;
 };
+type ThemeVersion = { status?: string; fontFamily?: string; text?: string; background?: string; accent?: string; border?: string; muted?: string; radius?: number; detectedAt?: string };
 const ENGINES: Array<[string, string]> = [["CHATGPT", "ChatGPT"], ["PERPLEXITY", "Perplexity"], ["GEMINI", "Gemini"], ["CLAUDE", "Claude"]];
 const STEPS = ["Install", "Placement & theme", "Questions & engines", "Follow-ups, forms & consent"];
 
@@ -24,7 +25,7 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
     { key: "timeline", label: "Timeline", options: ["This month", "1–3 months", "Just exploring"], required: true },
   ], null, 2));
   const snippet = `<script src="${appUrl}/widget/ask-ai.js" data-site-key="${site.siteKey}" async></script>`;
-  const proposed = site.themeVersions.map((t, i) => ({ ...t, i }) as Record<string, any> & { i: number }).reverse();
+  const proposed = site.themeVersions.map((t, i) => ({ ...t, i })).reverse();
 
   async function save(data: Record<string, unknown>) {
     const res = await fetch(`/api/ask-ai/sites/${site.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
@@ -72,7 +73,7 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
             <div className="space-y-2">
               {proposed.slice(0, 3).map((t) => (
                 <div key={t.i} className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--glass-border)] p-2 text-xs">
-                  <span className="flex gap-1">{["text", "background", "accent", "border"].map((k) => t[k] ? <span key={k} title={`${k}: ${t[k]}`} className="inline-block h-5 w-5 rounded border" style={{ background: t[k] }} /> : null)}</span>
+                  <span className="flex gap-1">{(["text", "background", "accent", "border"] as const).map((k) => t[k] ? <span key={k} title={`${k}: ${t[k]}`} className="inline-block h-5 w-5 rounded border" style={{ background: t[k] }} /> : null)}</span>
                   <span className="max-w-[260px] truncate" style={{ fontFamily: t.fontFamily }}>{t.fontFamily ?? "font: inherit"}</span>
                   <span>radius {t.radius ?? "—"}px</span>
                   <Badge tone={t.status === "accepted" && site.currentTheme === t.i ? "good" : "neutral"}>{site.currentTheme === t.i && t.status === "accepted" ? "in use" : t.status}</Badge>
