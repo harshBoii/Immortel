@@ -9,7 +9,9 @@ export async function sendEmail(input: EmailInput): Promise<{ delivered: boolean
   if (!to.length) return { delivered: false, error: "no recipients" };
   const key = process.env.RESEND_API_KEY;
   if (!key) {
-    console.info(`[email:logged] to=${to.join(",")} subject="${input.subject}"`);
+    // Outside production, include the text so flows like the "forget me" code can be tested locally.
+    const body = process.env.NODE_ENV === "production" ? "" : ` text="${(input.text ?? input.html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 300)}"`;
+    console.info(`[email:logged] to=${to.join(",")} subject="${input.subject}"${body}`);
     return { delivered: false, logged: true };
   }
   try {
