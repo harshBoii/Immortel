@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The WordPress plugin zip is built on download from these sources.
+  outputFileTracingIncludes: { "/api/public/wordpress-plugin": ["./integrations/wordpress/immortel-ask-ai/**"] },
   images: {
     remotePatterns: [
       // HeyGen previews (avatars, talking photos, etc.)
@@ -34,6 +36,8 @@ const nextConfig: NextConfig = {
       // real file (rather than injecting its markup into a React page) keeps its inline
       // <script> executing — scripts added via innerHTML never run — and keeps ~900KB of
       // embedded imagery out of the client JS bundle.
+      // Old download link (the static zip is gone; the plugin is now built with this app's URL).
+      { source: '/integrations/immortel-ask-ai.zip', destination: '/api/public/wordpress-plugin' },
       {
         source: '/landing',
         destination: '/landing.html',

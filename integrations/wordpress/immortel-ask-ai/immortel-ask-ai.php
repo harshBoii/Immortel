@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Immortel Ask AI
  * Description:       Adds the "Ask AI about your brand" footer (real ChatGPT / Perplexity / Gemini answers), lets Immortel publish JSON-LD and llms.txt, and logs real AI-crawler visits.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Immortel
@@ -16,13 +16,23 @@ const IMMORTEL_AA_OPT = 'immortel_ask_ai';
 const IMMORTEL_AA_BOTS_OPT = 'immortel_ask_ai_bot_visits';
 const IMMORTEL_AA_LLMS_OPT = 'immortel_ask_ai_llms_txt';
 const IMMORTEL_AA_SCHEMA_OPT = 'immortel_ask_ai_schema_urls';
+/** The Immortel app this copy was downloaded from (filled in at download time). */
+const IMMORTEL_AA_DEFAULT_URL = 'https://immortel.vercel.app';
 const IMMORTEL_AA_BOT_RE = '/(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|anthropic-ai|PerplexityBot|Perplexity-User|Google-Extended|Applebot-Extended|CCBot|Bytespider|meta-externalagent)/i';
+
+/** Empty, or the placeholder address 1.0.0 shipped with (it never existed), means "the app this copy came from". */
+function immortel_aa_app_url($url) {
+    $url = rtrim(trim((string) $url), '/');
+    return ($url === '' || $url === 'https://app.immortel.ai') ? IMMORTEL_AA_DEFAULT_URL : $url;
+}
 
 function immortel_aa_settings() {
     $o = get_option(IMMORTEL_AA_OPT, array());
-    return wp_parse_args(is_array($o) ? $o : array(), array(
-        'site_key' => '', 'app_url' => 'https://app.immortel.ai', 'enabled' => '1', 'anchor' => '', 'log_bots' => '1',
+    $s = wp_parse_args(is_array($o) ? $o : array(), array(
+        'site_key' => '', 'app_url' => IMMORTEL_AA_DEFAULT_URL, 'enabled' => '1', 'anchor' => '', 'log_bots' => '1',
     ));
+    $s['app_url'] = immortel_aa_app_url($s['app_url']);
+    return $s;
 }
 
 /* ── Footer script (works in classic and block themes via wp_footer) ───────────────────── */
@@ -95,7 +105,7 @@ add_action('rest_api_init', function () {
     $can = function () { return current_user_can('manage_options'); };
     register_rest_route('immortel/v1', '/status', array('methods' => 'GET', 'permission_callback' => $can, 'callback' => function () {
         $s = immortel_aa_settings();
-        return array('version' => '1.0.0', 'siteKey' => $s['site_key'] ? true : false, 'footer' => $s['enabled'] === '1');
+        return array('version' => '1.0.1', 'siteKey' => $s['site_key'] ? true : false, 'footer' => $s['enabled'] === '1');
     }));
     register_rest_route('immortel/v1', '/schema', array('methods' => 'POST', 'permission_callback' => $can, 'callback' => function (WP_REST_Request $r) {
         $jsonld = $r->get_param('jsonld');
@@ -133,7 +143,7 @@ add_action('admin_init', function () {
     register_setting('immortel_ask_ai', IMMORTEL_AA_OPT, array('sanitize_callback' => function ($in) {
         return array(
             'site_key' => preg_replace('/[^A-Za-z0-9_\-]/', '', (string) ($in['site_key'] ?? '')),
-            'app_url'  => esc_url_raw((string) ($in['app_url'] ?? 'https://app.immortel.ai')),
+            'app_url'  => immortel_aa_app_url(esc_url_raw((string) ($in['app_url'] ?? ''))),
             'enabled'  => !empty($in['enabled']) ? '1' : '0',
             'anchor'   => sanitize_text_field((string) ($in['anchor'] ?? '')),
             'log_bots' => !empty($in['log_bots']) ? '1' : '0',
@@ -153,7 +163,7 @@ function immortel_aa_settings_page() {
           <tr><th scope="row"><label for="ia-key">Site key</label></th><td><input id="ia-key" class="regular-text" name="<?php echo esc_attr(IMMORTEL_AA_OPT); ?>[site_key]" value="<?php echo esc_attr($s['site_key']); ?>" placeholder="pk_…" /></td></tr>
           <tr><th scope="row">Footer row</th><td><label><input type="checkbox" name="<?php echo esc_attr(IMMORTEL_AA_OPT); ?>[enabled]" value="1" <?php checked($s['enabled'], '1'); ?> /> Show on every page</label><p class="description">Or place the shortcode <code>[immortel_ask_ai]</code> (e.g. in your footer template part) to choose the exact spot.</p></td></tr>
           <tr><th scope="row"><label for="ia-anchor">Anchor (optional)</label></th><td><input id="ia-anchor" class="regular-text" name="<?php echo esc_attr(IMMORTEL_AA_OPT); ?>[anchor]" value="<?php echo esc_attr($s['anchor']); ?>" placeholder="#colophon" /></td></tr>
-          <tr><th scope="row"><label for="ia-url">Immortel URL</label></th><td><input id="ia-url" class="regular-text" name="<?php echo esc_attr(IMMORTEL_AA_OPT); ?>[app_url]" value="<?php echo esc_attr($s['app_url']); ?>" /></td></tr>
+          <tr><th scope="row"><label for="ia-url">Immortel URL</label></th><td><input id="ia-url" class="regular-text" name="<?php echo esc_attr(IMMORTEL_AA_OPT); ?>[app_url]" value="<?php echo esc_attr($s['app_url']); ?>" /><p class="description">Leave as is unless Immortel support tells you otherwise.</p></td></tr>
           <tr><th scope="row">AI-crawler log</th><td><label><input type="checkbox" name="<?php echo esc_attr(IMMORTEL_AA_OPT); ?>[log_bots]" value="1" <?php checked($s['log_bots'], '1'); ?> /> Record visits from GPTBot, ClaudeBot, PerplexityBot and others (no personal data)</label></td></tr>
         </table>
         <?php submit_button(); ?>

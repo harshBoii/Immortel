@@ -4,7 +4,7 @@ Tags: ai, chatgpt, aeo, geo, footer
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 
 Show real ChatGPT, Perplexity and Gemini answers about your brand in your footer, and let Immortel publish fixes (JSON-LD, llms.txt).
@@ -18,3 +18,7 @@ Show real ChatGPT, Perplexity and Gemini answers about your brand in your footer
 1. Upload and activate the plugin.
 2. Settings → Immortel Ask AI → paste your site key from Immortel → Ask AI → Widget setup.
 3. Optional: place [immortel_ask_ai] in your footer template part to choose the exact position.
+
+== Changelog ==
+= 1.0.1 =
+* Fix: the default Immortel URL now points at the app the plugin was downloaded from.

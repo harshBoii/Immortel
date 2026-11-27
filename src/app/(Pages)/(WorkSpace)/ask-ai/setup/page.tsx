@@ -3,10 +3,17 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { availableEngines } from "@/lib/visibility/engineService";
 import { newSiteKey, newToken } from "@/lib/askai/crypto";
+import { widgetAppUrl } from "@/lib/askai/appUrl";
 import { Page } from "@/app/components/visibility/ui";
 import { WidgetSetup } from "@/app/components/visibility/WidgetSetup";
 
 export const dynamic = "force-dynamic";
+
+const ENGINE_NAME: Record<string, string> = { CHATGPT: "ChatGPT", PERPLEXITY: "Perplexity", GEMINI: "Gemini", CLAUDE: "Claude" };
+const engineList = (ids: string[]) => {
+  const names = ids.map((e) => ENGINE_NAME[e] ?? e);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "AI engine";
+};
 
 export default async function SetupPage() {
   const session = await getSession();
@@ -22,9 +29,9 @@ export default async function SetupPage() {
     });
   }
   const footerQuestions = await prisma.prompt.findMany({ where: { companyId, isFooter: true, isActive: true }, select: { id: true, query: true }, take: 6 });
-  const appUrl = (process.env.NEXT_PUBLIC_APP_PRODUCTION_URL || process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+  const appUrl = widgetAppUrl();
   return (
-    <Page title="Ask AI · Widget setup" subtitle="A footer row on your site: visitors see real ChatGPT / Perplexity / Gemini answers about you, keep chatting, and you get qualified leads with a summary of every chat.">
+    <Page title="Ask AI · Widget setup" subtitle={`A footer row on your site: visitors see real ${engineList(available)} answers about you, keep chatting, and you get qualified leads with a summary of every chat.`}>
       <WidgetSetup site={JSON.parse(JSON.stringify(site))} appUrl={appUrl} footerQuestions={footerQuestions} available={available} />
     </Page>
   );

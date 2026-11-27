@@ -59,7 +59,7 @@ export function middleware(request: NextRequest) {
   const isHeygenWebhook = pathname.startsWith('/api/meta/heygen/webhook');
   const isUploadCreativePage = pathname === '/upload/creative';
   // Ask AI widget public API (site key + origin checked in each route) and the free crawler check.
-  const isPublicApi = pathname.startsWith('/api/public/');
+  const isPublicApi = pathname.startsWith('/api/public/') || pathname === '/integrations/immortel-ask-ai.zip'; // old plugin link → rewritten to /api/public/wordpress-plugin
   const isPublicTool = pathname.startsWith('/tools/');
 
   const isPublic =

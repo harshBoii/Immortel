@@ -20,6 +20,7 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
   const [site, setSite] = useState(initial);
   const [step, setStep] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [qual, setQual] = useState(JSON.stringify(site.qualification?.length ? site.qualification : [
     { key: "size", label: "Team size", options: ["Just me", "2–10", "11–50", "50+"], required: true },
     { key: "timeline", label: "Timeline", options: ["This month", "1–3 months", "Just exploring"], required: true },
@@ -28,7 +29,9 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
   const proposed = site.themeVersions.map((t, i) => ({ ...t, i })).reverse();
 
   async function save(data: Record<string, unknown>) {
-    const res = await fetch(`/api/ask-ai/sites/${site.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    setSaving(true);
+    setMsg("Saving…");
+    const res = await fetch(`/api/ask-ai/sites/${site.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).finally(() => setSaving(false));
     const d = await res.json();
     if (!res.ok) return setMsg(d.error ?? "Could not save"), false;
     setSite(d.site);
@@ -46,7 +49,7 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
         ))}
         <span className="ml-auto flex items-center gap-2 text-xs">
           <Badge tone={site.status === "LIVE" ? "good" : site.status === "PAUSED" ? "warn" : "neutral"}>{site.status.toLowerCase()}</Badge>
-          {site.status !== "LIVE" ? <button className={btnPrimary} onClick={() => save({ status: "LIVE" })}>Go live</button> : <button className={btn} onClick={() => save({ status: "PAUSED" })}>Pause</button>}
+          {site.status !== "LIVE" ? <button className={btnPrimary} disabled={saving} onClick={() => save({ status: "LIVE" })}>Go live</button> : <button className={btn} disabled={saving} onClick={() => save({ status: "PAUSED" })}>Pause</button>}
           <a className={btn} href={`/widget/preview.html?key=${site.siteKey}`} target="_blank" rel="noreferrer">Preview</a>
         </span>
       </div>
@@ -57,7 +60,7 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
           <p><b>Any site (WordPress, Framer, Webflow, custom):</b> paste this once in the site-wide footer / custom code area.</p>
           <pre className="overflow-x-auto rounded-lg bg-background/70 p-3 text-xs" data-testid="snippet">{snippet}</pre>
           <button className={btn} onClick={() => navigator.clipboard?.writeText(snippet)}>Copy</button>
-          <p><b>WordPress plugin:</b> <a className="underline" href="/integrations/immortel-ask-ai.zip">download</a>, install, then paste your site key <code className="rounded bg-background/70 px-1">{site.siteKey}</code> in Settings → Immortel Ask AI. Adds the footer block, JSON-LD, llms.txt and AI-bot visit logs.</p>
+          <p><b>WordPress plugin:</b> <a className="underline" href="/api/public/wordpress-plugin">download</a>, install, then paste your site key <code className="rounded bg-background/70 px-1">{site.siteKey}</code> in Settings → Immortel Ask AI. Adds the footer block, JSON-LD, llms.txt and AI-bot visit logs.</p>
           <p className="text-muted-foreground"><b>Framer:</b> add the snippet in Site settings → Custom code → End of &lt;body&gt;. <b>Webflow:</b> Site settings → Custom code → Footer code. Native apps for both are on the roadmap.</p>
           <p className="text-xs">Allowed domains: <input className={`${input} mt-1`} defaultValue={site.domains.join(", ")} onBlur={(e) => save({ domains: e.target.value.split(",").map((d) => d.trim()).filter(Boolean) })} aria-label="Allowed domains" /></p>
           <p className="text-xs">{site.lastSeenAt ? <Badge tone="good">✓ Row seen on {site.lastSeenUrl ?? "your site"} · {new Date(site.lastSeenAt).toLocaleString("en-IN")}</Badge> : <Badge tone="warn">Not seen on your site yet</Badge>}</p>
