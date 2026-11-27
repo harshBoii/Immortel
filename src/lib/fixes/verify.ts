@@ -14,7 +14,7 @@ export { classifyVerification };
 
 async function windowCounts(companyId: string, promptIds: string[] | { notIn: string[] }, from: Date, to: Date): Promise<RateWindow> {
   const where = {
-    companyId, origin: "SCHEDULED" as const, status: "OK", executedAt: { gte: from, lt: to },
+    companyId, origin: "SCHEDULED" as const, runBatchId: { not: null }, status: "OK", executedAt: { gte: from, lt: to },
     promptId: Array.isArray(promptIds) ? { in: promptIds } : { notIn: promptIds.notIn },
   };
   const [n, named] = await Promise.all([prisma.promptExecution.count({ where }), prisma.promptExecution.count({ where: { ...where, brandMentioned: true } })]);

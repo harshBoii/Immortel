@@ -47,7 +47,7 @@ type PageResult = {
 
 export async function persistAuditResult(payload: {
   auditId: string; status: "DONE" | "FAILED"; error?: string; results?: PageResult[]; perBot?: unknown; robots?: unknown;
-  siteIssues?: unknown; pages?: string[]; hasLlmsTxt?: boolean;
+  siteIssues?: unknown; pages?: string[]; hasLlmsTxt?: boolean | null;
 }) {
   const audit = await prisma.crawlerAudit.findUnique({ where: { id: payload.auditId } });
   if (!audit) throw new Error("Unknown audit");
@@ -73,15 +73,15 @@ export async function persistAuditResult(payload: {
     },
   });
   if (audit.companyId) {
-    const { crawlerFixes, upsertFix } = await import("@/lib/fixes/generate");
-    for (const f of await crawlerFixes(audit.companyId)) await upsertFix(audit.companyId, f);
+    const { syncCrawlerFixes } = await import("@/lib/fixes/generate");
+    await syncCrawlerFixes(audit.companyId);
   }
   return updated;
 }
 
 /** Headline for the free audit: the worst page for GPTBot. */
 export function headline(pages: Array<{ url: string; bot: string; verdict: string; readableRatio: number; blockedBy: string | null; robotsAllowed: boolean; missingFacts: string[] }>) {
-  const gpt = pages.filter((p) => p.bot === "GPTBot");
+  const gpt = pages.filter((p) => p.bot === "GPTBot" && p.verdict !== "UNKNOWN"); // UNKNOWN = the site rate-limited our checker
   const worst = [...gpt].sort((a, b) => a.readableRatio - b.readableRatio)[0];
   const blockedBots = [...new Set(pages.filter((p) => p.blockedBy || !p.robotsAllowed).map((p) => p.bot))];
   return { worst, blockedBots, failing: gpt.filter((p) => p.verdict === "FAIL").length, checked: gpt.length };

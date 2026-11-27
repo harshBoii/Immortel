@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, btnPrimary, input } from "./ui";
+import { SkeletonRows } from "@/app/components/common/Skeleton";
 
 export type CrawlerPage = {
   id: string; url: string; bot: string; robotsAllowed: boolean; robotsRule: string | null; robotsLine: number | null; httpStatus: number | null;
@@ -11,8 +12,9 @@ export type CrawlerPage = {
 export type CrawlerAuditT = { id: string; domain: string; status: string; error?: string | null; createdAt: string; siteIssues?: Array<{ code: string; detail: string }> | null; pages?: CrawlerPage[] };
 
 const BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "PerplexityBot"];
-const tone = (v: string) => (v === "PASS" ? "good" : v === "WARN" ? "warn" : "bad") as "good" | "warn" | "bad";
-const path = (u: string) => { try { return new URL(u).pathname || "/"; } catch { return u; } };
+const tone = (v: string) => (v === "PASS" ? "good" : v === "WARN" ? "warn" : v === "UNKNOWN" ? "neutral" : "bad") as "good" | "warn" | "bad" | "neutral";
+const verdictLabel = (v: string) => (v === "UNKNOWN" ? "inconclusive" : v.toLowerCase());
+const path = (u: string) => { try { const x = new URL(u); return (x.pathname || "/") + x.search; } catch { return u; } };
 
 /** Bot × page grid and a side-by-side Bot view / Human view for the selected page. */
 export function CrawlerReport({ audit }: { audit: CrawlerAuditT }) {
@@ -37,7 +39,7 @@ export function CrawlerReport({ audit }: { audit: CrawlerAuditT }) {
                   const p = pages.find((x) => x.url === u && x.bot === b);
                   return <td key={b} className="px-1 py-1 text-center">{p ? (
                     <button onClick={() => setSel(p)} className="w-full" data-testid="crawler-cell" title={p.issues.map((i) => i.detail).join("\n")}>
-                      <Badge tone={tone(p.verdict)}>{p.verdict === "PASS" ? "✓" : p.verdict === "WARN" ? "!" : "✗"} {p.blockedBy ? p.blockedBy : !p.robotsAllowed ? "robots" : `${Math.round(p.readableRatio * 100)}%`}</Badge>
+                      <Badge tone={tone(p.verdict)}>{p.verdict === "UNKNOWN" ? "? rate-limited" : <>{p.verdict === "PASS" ? "✓" : p.verdict === "WARN" ? "!" : "✗"} {p.blockedBy ? p.blockedBy : !p.robotsAllowed ? "robots" : `${Math.round(p.readableRatio * 100)}%`}</>}</Badge>
                     </button>
                   ) : "—"}</td>;
                 })}
@@ -49,7 +51,7 @@ export function CrawlerReport({ audit }: { audit: CrawlerAuditT }) {
       {sel ? (
         <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-4" data-testid="bot-view">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-sm">{path(sel.url)}</span><Badge>{sel.bot}</Badge><Badge tone={tone(sel.verdict)}>{sel.verdict.toLowerCase()}</Badge>
+            <span className="font-mono text-sm">{path(sel.url)}</span><Badge>{sel.bot}</Badge><Badge tone={tone(sel.verdict)}>{verdictLabel(sel.verdict)}</Badge>
             <span className="text-xs text-muted-foreground">{Math.round(sel.readableRatio * 100)}% of the text is readable without JavaScript · HTTP {sel.httpStatus ?? "—"}</span>
           </div>
           {sel.issues.length ? <ul className="mt-2 space-y-0.5 text-xs">{sel.issues.map((i, k) => <li key={k}><b>{i.code.replace(/_/g, " ").toLowerCase()}:</b> {i.detail}</li>)}</ul> : null}
@@ -98,7 +100,12 @@ export function CrawlerClient({ initial, defaultDomain }: { initial: CrawlerAudi
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {audit?.status === "FAILED" ? <p className="text-sm text-red-600">The check failed: {audit.error}</p> : null}
-      {running ? <p className="text-sm text-muted-foreground">Fetching pages as GPTBot, ClaudeBot and PerplexityBot and rendering them in a browser. This takes about a minute.</p> : null}
+      {running ? (
+        <>
+          <p className="text-sm text-muted-foreground" role="status">Fetching pages as GPTBot, ClaudeBot and PerplexityBot and rendering them in a browser. This takes about a minute.</p>
+          <SkeletonRows rows={5} cols={4} />
+        </>
+      ) : null}
       {audit?.siteIssues?.length ? <div className="flex flex-wrap gap-1.5">{audit.siteIssues.map((i) => <Badge key={i.code} tone="warn">{i.detail}</Badge>)}</div> : null}
       {audit?.status === "DONE" ? <CrawlerReport audit={audit} /> : null}
     </div>

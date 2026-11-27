@@ -9,6 +9,7 @@ import { WINDOW_DAYS, pct } from "@/lib/visibility/metrics";
 import { loadSourceMap } from "@/lib/sources/refresh";
 import { evidenceConfidence, fixPriority, type Effort } from "./priority";
 import { stripMarkdown } from "@/lib/markdown/mini";
+import { JUNK_PATH, blockedForEveryone, inconclusive, pathOf } from "@/lib/crawler/present";
 
 type Evidence = { kind: string; refId: string; label?: string; quote?: string };
 type FixDraft = {
@@ -23,15 +24,22 @@ const h = (s: string) => crypto.createHash("sha1").update(s).digest("hex").slice
 export async function upsertFix(companyId: string, f: FixDraft) {
   const priority = fixPriority(f.impact, f.confidence, f.effort);
   const existing = await prisma.fix.findUnique({ where: { companyId_dedupeKey: { companyId, dedupeKey: f.dedupeKey } } });
-  if (existing && !["DRAFT", "IN_REVIEW"].includes(existing.status)) return existing;
+  // A draft the system retired (evidence went away) comes back when the evidence does. Anything a person
+  // dismissed, approved or published is never resurrected.
+  const revive = existing?.status === "DISMISSED" && Boolean((existing.payload as { autoRetired?: boolean } | null)?.autoRetired);
+  if (existing && !revive && !["DRAFT", "IN_REVIEW"].includes(existing.status)) return existing;
   const data = {
     type: f.type, title: f.title.slice(0, 500), impact: f.impact, confidence: f.confidence, effort: f.effort, priority,
     why: f.why, expectedEffect: f.expectedEffect ?? null, targetUrl: f.targetUrl ?? null, publishTarget: f.publishTarget,
     payload: (f.payload ?? {}) as object,
   };
   const fix = existing
-    ? await prisma.fix.update({ where: { id: existing.id }, data: { ...data, payload: { ...(existing.payload as object), ...data.payload } } })
+    ? await prisma.fix.update({
+        where: { id: existing.id },
+        data: { ...data, ...(revive ? { status: "DRAFT" } : {}), payload: { ...(existing.payload as object), ...data.payload, autoRetired: false } },
+      })
     : await prisma.fix.create({ data: { companyId, dedupeKey: f.dedupeKey, status: "DRAFT", ...data } });
+  if (revive) await prisma.fixEvent.create({ data: { fixId: fix.id, actor: "system", fromStatus: "DISMISSED", toStatus: "DRAFT", note: "Evidence found again" } });
   await prisma.fixEvidence.deleteMany({ where: { fixId: fix.id } });
   if (f.evidence.length) {
     await prisma.fixEvidence.createMany({
@@ -51,15 +59,39 @@ function snippet(raw: string, needle?: string, len = 220): string {
 }
 
 // ── Crawler ─────────────────────────────────────────────────────────────────
-export async function crawlerFixes(companyId: string): Promise<FixDraft[]> {
-  const audit = await prisma.crawlerAudit.findFirst({
-    where: { companyId, status: "DONE" }, orderBy: { createdAt: "desc" }, include: { pages: true },
+type CrawlerBasis = { full: boolean; pages: Set<string>; bots: Set<string> } | null;
+
+/**
+ * Crawler fixes from the newest *conclusive* audit. A check the site rate-limited (HTTP 429 / Cloudflare 1015)
+ * says nothing about how the AI bots are treated, so it never produces "blocked" fixes. `basis: false` means
+ * there is no conclusive audit — callers must not retire existing crawler fixes on that.
+ */
+export async function crawlerFixesWithBasis(companyId: string): Promise<{ drafts: FixDraft[]; basis: CrawlerBasis }> {
+  const recent = await prisma.crawlerAudit.findMany({
+    where: { companyId, status: "DONE" }, orderBy: { createdAt: "desc" }, take: 5, include: { pages: true },
   });
-  if (!audit) return [];
+  // Newest audit with any conclusive results. If the site rate-limited part of it, only the pages and bots it
+  // actually read count (and site-level findings like "no llms.txt" are not trusted).
+  const audit = recent.find((a) => a.pages.some((p) => !inconclusive(p)));
+  if (!audit) return { drafts: [], basis: null };
+  const site = (audit.siteIssues as Array<{ code: string }> | null) ?? [];
+  const full = !site.some((s) => s.code === "RATE_LIMITED") && !audit.pages.some(inconclusive);
+  const ok = audit.pages.filter((p) => !inconclusive(p));
+  return {
+    drafts: crawlerDrafts(audit, full),
+    basis: { full, pages: new Set(ok.map((p) => p.url)), bots: new Set(ok.map((p) => p.bot)) },
+  };
+}
+
+export async function crawlerFixes(companyId: string): Promise<FixDraft[]> {
+  return (await crawlerFixesWithBasis(companyId)).drafts;
+}
+
+function crawlerDrafts(audit: Awaited<ReturnType<typeof prisma.crawlerAudit.findMany<{ include: { pages: true } }>>>[number], full: boolean): FixDraft[] {
   const out: FixDraft[] = [];
   const bots = [...new Set(audit.pages.map((p) => p.bot))];
   for (const bot of bots) {
-    const rows = audit.pages.filter((p) => p.bot === bot);
+    const rows = audit.pages.filter((p) => p.bot === bot && !inconclusive(p) && !JUNK_PATH.test(pathOf(p.url)));
     const robots = rows.filter((p) => !p.robotsAllowed);
     if (robots.length) {
       out.push({
@@ -71,7 +103,7 @@ export async function crawlerFixes(companyId: string): Promise<FixDraft[]> {
         evidence: robots.slice(0, 10).map((p) => ({ kind: "CRAWLER_PAGE", refId: p.id, label: `${p.url} · ${bot}`, quote: p.robotsRule ?? undefined })),
       });
     }
-    const blocked = rows.filter((p) => p.blockedBy);
+    const blocked = rows.filter((p) => p.blockedBy && !blockedForEveryone(p));
     if (blocked.length) {
       out.push({
         type: "CRAWLER_ACCESS", title: `${bot} is blocked by your server/CDN (${blocked[0].blockedBy})`, dedupeKey: `crawler:cdn:${bot}`,
@@ -84,7 +116,7 @@ export async function crawlerFixes(companyId: string): Promise<FixDraft[]> {
     }
   }
   const byUrl = new Map<string, typeof audit.pages>();
-  for (const p of audit.pages) byUrl.set(p.url, [...(byUrl.get(p.url) ?? []), p]);
+  for (const p of audit.pages.filter((r) => !inconclusive(r) && !JUNK_PATH.test(pathOf(r.url)))) byUrl.set(p.url, [...(byUrl.get(p.url) ?? []), p]);
   for (const [url, rows] of byUrl) {
     const gpt = rows.find((r) => r.bot === "GPTBot") ?? rows[0];
     const issues = (gpt.issues as Array<{ code: string; detail: string }>) ?? [];
@@ -101,7 +133,8 @@ export async function crawlerFixes(companyId: string): Promise<FixDraft[]> {
         evidence: [{ kind: "CRAWLER_PAGE", refId: gpt.id, label: `${url} · ${gpt.bot}`, quote: (gpt.missingSections as string[] | null)?.[0] }],
       });
     }
-    const key = /pricing|plans|product|features|faq|\/$/.test(new URL(url).pathname + "/") ;
+    // Structured data matters on the homepage and the pages engines quote facts from — not /terms or /careers.
+    const key = pathOf(url) === "/" || /pricing|plans|product|features|faq/i.test(pathOf(url));
     if (codes.has("NO_JSONLD") && key) {
       out.push({
         type: "STRUCTURED_DATA", title: `Add structured data to ${new URL(url).pathname || "/"}`, dedupeKey: `schema:${h(url)}`,
@@ -113,7 +146,7 @@ export async function crawlerFixes(companyId: string): Promise<FixDraft[]> {
     }
   }
   const site = (audit.siteIssues as Array<{ code: string }> | null) ?? [];
-  if (site.some((s) => s.code === "NO_LLMS_TXT")) {
+  if (full && site.some((s) => s.code === "NO_LLMS_TXT")) {
     out.push({
       type: "ENTITY", title: "Publish /llms.txt with your key facts", dedupeKey: "entity:llms",
       impact: 0.2, confidence: 0.6, effort: "S", why: "No /llms.txt found. A short, factual summary helps some AI tools understand your brand.",
@@ -127,7 +160,7 @@ export async function crawlerFixes(companyId: string): Promise<FixDraft[]> {
 export async function contentFixes(companyId: string): Promise<FixDraft[]> {
   const since = new Date(Date.now() - WINDOW_DAYS * 86400_000);
   const execs = await prisma.promptExecution.findMany({
-    where: { companyId, origin: "SCHEDULED", status: "OK", executedAt: { gte: since } },
+    where: { companyId, origin: "SCHEDULED", runBatchId: { not: null }, status: "OK", executedAt: { gte: since } },
     select: {
       id: true, promptId: true, engine: true, response: true, brandMentioned: true, ownCited: true, executedAt: true,
       prompt: { select: { query: true, revenue: { select: { estimatedRevenue: true } } } },
@@ -152,7 +185,7 @@ export async function contentFixes(companyId: string): Promise<FixDraft[]> {
     const query = rows[0].prompt.query;
     const sample = rows.filter((r) => !r.brandMentioned).slice(0, 3);
     out.push({
-      type: "MISSING_CONTENT", title: `Answer block / FAQ for "${query.slice(0, 120)}"`, dedupeKey: `content:prompt:${promptId}`,
+      type: "MISSING_CONTENT", title: `Citable answer for "${query.slice(0, 120)}"`, dedupeKey: `content:prompt:${promptId}`,
       impact: Math.min(1, 0.4 + 0.6 * (1 - rate) * (0.5 + 0.5 * value)), confidence: evidenceConfidence(n, absentEngines.length, engines.length),
       effort: "S",
       why: `You're named in ${named} of ${n} answers (${pct(rate)}) for this prompt.${topRivals.length ? ` Engines name ${topRivals.map(([r, c]) => `${r} (${c}×)`).join(", ")} instead.` : ""}`,
@@ -262,10 +295,85 @@ export async function bountyFixes(companyId: string): Promise<FixDraft[]> {
 }
 
 export async function generateFixesForCompany(companyId: string) {
-  const all = (await Promise.all([crawlerFixes, contentFixes, visitorFixes, factFixes, earnedMediaFixes, bountyFixes].map((g) => g(companyId).catch((e) => {
-    console.error("[fixes] generator failed", e);
-    return [] as FixDraft[];
-  })))).flat();
+  const run = async (g: (id: string) => Promise<FixDraft[]>) => {
+    try {
+      return { ok: true, drafts: await g(companyId) };
+    } catch (e) {
+      console.error("[fixes] generator failed", e);
+      return { ok: false, drafts: [] as FixDraft[] };
+    }
+  };
+  const crawlerRes = await crawlerFixesWithBasis(companyId).catch(() => null);
+  const crawler = { ok: false, drafts: crawlerRes?.drafts ?? [] };
+  const [content, visitor, bounty, facts, earned] = await Promise.all([contentFixes, visitorFixes, bountyFixes, factFixes, earnedMediaFixes].map(run));
+  const all = [crawler, content, visitor, bounty, facts, earned].flatMap((r) => r.drafts);
   for (const f of all) await upsertFix(companyId, f);
+  const keep = new Set(all.map((f) => f.dedupeKey));
+  // Retire stale drafts only for generator families that ran successfully (a failure must not wipe fixes).
+  const families: Array<[boolean, (k: string) => boolean]> = [
+    [crawler.ok, CRAWLER_FAMILY],
+    [content.ok && visitor.ok && bounty.ok, (k) => k.startsWith("content:")],
+    [facts.ok, (k) => k.startsWith("fact:")],
+    [earned.ok, (k) => k.startsWith("earned:")],
+  ];
+  for (const [ok, match] of families) if (ok) await retireStale(companyId, match, keep);
+  if (crawlerRes) await retireCrawlerDrafts(companyId, keep, crawlerRes.basis);
   return all.length;
+}
+
+const CRAWLER_FAMILY = (k: string) => k.startsWith("crawler:") || k.startsWith("schema:") || k === "entity:llms";
+
+/** After a crawler check: refresh crawler fixes and retire the ones the new (conclusive) check no longer supports. */
+export async function syncCrawlerFixes(companyId: string) {
+  const { drafts, basis } = await crawlerFixesWithBasis(companyId);
+  for (const f of drafts) await upsertFix(companyId, f);
+  await retireCrawlerDrafts(companyId, new Set(drafts.map((f) => f.dedupeKey)), basis);
+}
+
+/**
+ * Retire crawler drafts nobody has touched when:
+ *  - all their evidence is inconclusive (the site rate-limited our checker) — those were never real findings;
+ *  - or the newest conclusive check read that page / that bot and no longer finds the problem;
+ *  - or (llms.txt) a fully conclusive check no longer reports it.
+ */
+async function retireCrawlerDrafts(companyId: string, keep: Set<string>, basis: CrawlerBasis) {
+  const drafts = await prisma.fix.findMany({
+    where: { companyId, status: "DRAFT" },
+    select: { id: true, dedupeKey: true, targetUrl: true, payload: true, events: { select: { actor: true } }, evidence: { select: { kind: true, refId: true } } },
+  });
+  for (const f of drafts) {
+    if (!CRAWLER_FAMILY(f.dedupeKey) || keep.has(f.dedupeKey) || f.events.some((e) => e.actor !== "system")) continue;
+    const refs = f.evidence.filter((e) => e.kind === "CRAWLER_PAGE").map((e) => e.refId);
+    const [rows, audits] = await Promise.all([
+      prisma.crawlerPageResult.findMany({ where: { id: { in: refs } }, select: { httpStatus: true, verdict: true, issues: true } }),
+      prisma.crawlerAudit.findMany({ where: { id: { in: refs } }, select: { siteIssues: true, pages: { select: { httpStatus: true, verdict: true, issues: true } } } }),
+    ]);
+    const auditInconclusive = (a: (typeof audits)[number]) =>
+      ((a.siteIssues as Array<{ code: string }> | null) ?? []).some((s) => s.code === "RATE_LIMITED") || a.pages.some(inconclusive);
+    const evidenceInconclusive = refs.length > 0 && rows.every(inconclusive) && audits.every(auditInconclusive);
+    const bot = /^crawler:(?:robots|cdn):(.+)$/.exec(f.dedupeKey)?.[1];
+    const recheckedOk = Boolean(basis) && (
+      (f.dedupeKey === "entity:llms" && basis!.full) ||
+      (bot ? basis!.bots.has(bot) : f.targetUrl ? basis!.pages.has(f.targetUrl) : false)
+    );
+    if (!evidenceInconclusive && !recheckedOk) continue;
+    await prisma.fix.update({ where: { id: f.id }, data: { status: "DISMISSED", payload: { ...(f.payload as object), autoRetired: true } } });
+    await prisma.fixEvent.create({
+      data: { fixId: f.id, actor: "system", fromStatus: "DRAFT", toStatus: "DISMISSED",
+        note: evidenceInconclusive ? "Not a real finding: the site was rate-limiting our checker" : "Evidence no longer holds (re-checked)" },
+    });
+  }
+}
+
+/** Drafts nobody has touched whose evidence is gone are dismissed with a note (and revived if it returns). */
+async function retireStale(companyId: string, inFamily: (k: string) => boolean, keep: Set<string>) {
+  const drafts = await prisma.fix.findMany({
+    where: { companyId, status: "DRAFT" },
+    select: { id: true, dedupeKey: true, payload: true, events: { select: { actor: true } } },
+  });
+  for (const f of drafts) {
+    if (!inFamily(f.dedupeKey) || keep.has(f.dedupeKey) || f.events.some((e) => e.actor !== "system")) continue;
+    await prisma.fix.update({ where: { id: f.id }, data: { status: "DISMISSED", payload: { ...(f.payload as object), autoRetired: true } } });
+    await prisma.fixEvent.create({ data: { fixId: f.id, actor: "system", fromStatus: "DRAFT", toStatus: "DISMISSED", note: "Evidence no longer holds (re-checked)" } });
+  }
 }

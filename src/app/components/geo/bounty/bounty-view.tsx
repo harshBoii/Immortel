@@ -117,7 +117,8 @@ export function BountyView({ initialNiches, summary }: BountyViewProps) {
     return sorted;
   }, [initialNiches, filter, search, topicRevenueFilter, sort]);
 
-  const bountyMetrics: BountyMetricCard[] = summary
+  // No scan yet → no numbers (zeros would read as "measured, nothing found").
+  const bountyMetrics: BountyMetricCard[] = summary && initialNiches.length > 0
     ? [
         {
           label: "prompts cited",

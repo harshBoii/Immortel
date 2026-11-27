@@ -12,7 +12,7 @@ export default async function AnswersPage() {
   if (!session?.companyId) redirect("/login");
   const m = await answersMatrix(session.companyId);
   return (
-    <Page title="Answers" subtitle={`Every prompt × engine from scheduled runs in the last ${WINDOW_DAYS} days. Click a cell to see each answer, its sources and claims.`}>
+    <Page title="Mentions & citations" subtitle={`How ChatGPT, Claude and other AI engines answered your tracked prompts (not your Ask AI widget): every prompt × engine from scheduled runs in the last ${WINDOW_DAYS} days. Click a cell to see each answer, its sources and claims.`}>
       {!m.engines.length ? (
         <Empty title="No answers yet" action={<LinkButton href="/visibility" primary>Go to Overview → Run now</LinkButton>} />
       ) : (

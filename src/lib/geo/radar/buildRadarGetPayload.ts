@@ -95,7 +95,7 @@ export async function buildRadarGetPayload(
       select: { estimatedRevenue: true },
     }),
     prisma.citation.findMany({
-      where: cw,
+      where: { ...cw, execution: { runBatchId: null } }, // legacy radar answers only
       select: { execution: { select: { promptId: true } } },
     }),
     prisma.promptRivalConsensus.findMany({
@@ -209,8 +209,10 @@ export async function buildRadarGetPayload(
 
   const citationIntel: PromptCitationStats[] = [];
   if (mergedPromptIds.length > 0) {
+    // Legacy (simulated) radar executions only — AI Visibility's real engine runs (with a run batch) are
+    // reported in AI Visibility and must not be mixed into this method's numbers.
     const execsRaw = await prisma.promptExecution.findMany({
-      where: { promptId: { in: mergedPromptIds } },
+      where: { promptId: { in: mergedPromptIds }, runBatchId: null },
       include: {
         citations: {
           select: { companyId: true, rank: true, context: true },

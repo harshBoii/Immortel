@@ -62,8 +62,10 @@ export function FreeCrawlerCheck() {
         {data?.audit?.status === "FAILED" ? <p className="mt-6 text-sm text-red-600">We couldn&apos;t check this site: {data.audit.error}</p> : null}
         {data?.audit?.status === "DONE" && h ? (
           <div className="mt-8 space-y-6">
-            <div className={`rounded-2xl border p-5 ${h.failing ? "border-red-500/40 bg-red-500/5" : "border-emerald-500/40 bg-emerald-500/5"}`} data-testid="free-headline">
-              {h.worst && h.worst.readableRatio < 0.3 ? (
+            <div className={`rounded-2xl border p-5 ${!h.checked ? "border-amber-500/40 bg-amber-500/5" : h.failing ? "border-red-500/40 bg-red-500/5" : "border-emerald-500/40 bg-emerald-500/5"}`} data-testid="free-headline">
+              {!h.checked ? (
+                <p className="text-lg font-semibold">This site rate-limited our checker, so the results are inconclusive. That&apos;s about our checker, not GPTBot. Try again in an hour.</p>
+              ) : h.worst && h.worst.readableRatio < 0.3 ? (
                 <p className="text-lg font-semibold">GPTBot sees {Math.round(h.worst.readableRatio * 100)}% of <span className="font-mono">{new URL(h.worst.url).pathname}</span>.{h.worst.missingFacts.length ? ` ${h.worst.missingFacts.join(", ")} only appears after JavaScript.` : ""}</p>
               ) : <p className="text-lg font-semibold">{h.failing} of {h.checked} pages have problems for GPTBot.</p>}
               {h.blockedBots.length ? <p className="mt-1 text-sm">Blocked: {h.blockedBots.join(", ")}</p> : null}

@@ -76,8 +76,8 @@ export async function footerAnswers(site: Site, promptId: string): Promise<{ que
         orderBy: { executedAt: "desc" },
         select: { id: true, model: true, response: true, executedAt: true, status: true, sources: { select: { url: true, title: true, domain: true }, orderBy: { position: "asc" } } },
       }),
-      prisma.promptExecution.count({ where: { promptId: prompt.id, engine, origin: "SCHEDULED", status: "OK", executedAt: { gte: since } } }),
-      prisma.promptExecution.count({ where: { promptId: prompt.id, engine, origin: "SCHEDULED", status: "OK", executedAt: { gte: since }, brandMentioned: true } }),
+      prisma.promptExecution.count({ where: { promptId: prompt.id, engine, origin: "SCHEDULED", runBatchId: { not: null }, status: "OK", executedAt: { gte: since } } }),
+      prisma.promptExecution.count({ where: { promptId: prompt.id, engine, origin: "SCHEDULED", runBatchId: { not: null }, status: "OK", executedAt: { gte: since }, brandMentioned: true } }),
     ]);
     const stats = { named, runs };
     if (latest && latest.executedAt >= freshAfter) return card(engine, latest, { cached: true, stale: false, stats, question });

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge, btn, btnPrimary, input } from "./ui";
 import { stripMarkdown } from "@/lib/markdown/mini";
+import { LoadingRegion, Skeleton, SkeletonText } from "@/app/components/common/Skeleton";
 
 type FixRow = { id: string; title: string; type: string; status: string; priority: number; impact: number; confidence: number; effort: string; publishTarget: string; createdAt: string; _count: { evidence: number } };
 type FixDetail = FixRow & {
@@ -31,7 +32,9 @@ function EvidenceLink({ e }: { e: FixDetail["evidence"][number] }) {
 }
 
 export function FixQueue({ initialId }: { initialId?: string }) {
-  const [rows, setRows] = useState<FixRow[]>([]);
+  const [rows, setRows] = useState<FixRow[] | null>(null); // null = first load
+  const [listLoading, setListLoading] = useState(true);
+  const [opening, setOpening] = useState<string | null>(null);
   const [filter, setFilter] = useState({ status: "open", type: "" });
   const [sel, setSel] = useState<FixDetail | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -40,14 +43,24 @@ export function FixQueue({ initialId }: { initialId?: string }) {
 
   const load = useCallback(async () => {
     const q = new URLSearchParams({ ...(filter.status ? { status: filter.status } : {}), ...(filter.type ? { type: filter.type } : {}) });
-    const d = await fetch(`/api/visibility/fixes?${q}`).then((r) => r.json());
-    setRows(d.fixes ?? []);
+    setListLoading(true);
+    try {
+      const d = await fetch(`/api/visibility/fixes?${q}`).then((r) => r.json());
+      setRows(d.fixes ?? []);
+    } finally {
+      setListLoading(false);
+    }
   }, [filter]);
   const open = useCallback(async (id: string) => {
-    const d = await fetch(`/api/visibility/fixes/${id}`).then((r) => r.json());
-    setSel(d.fix);
-    setJsonld(d.fix?.payload?.jsonld ? JSON.stringify(d.fix.payload.jsonld, null, 2) : "");
-    setMsg(null);
+    setOpening(id);
+    try {
+      const d = await fetch(`/api/visibility/fixes/${id}`).then((r) => r.json());
+      setSel(d.fix);
+      setJsonld(d.fix?.payload?.jsonld ? JSON.stringify(d.fix.payload.jsonld, null, 2) : "");
+      setMsg(null);
+    } finally {
+      setOpening(null);
+    }
   }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (initialId) open(initialId); }, [initialId, open]);
@@ -86,8 +99,19 @@ export function FixQueue({ initialId }: { initialId?: string }) {
           </select>
           <button className={btn} onClick={regenerate} disabled={busy === "generate"}>{busy === "generate" ? "Checking…" : "Re-check evidence"}</button>
         </div>
-        {!rows.length ? <p className="rounded-xl border border-dashed border-[var(--glass-border)] p-6 text-center text-sm text-muted-foreground">No fixes here. Fixes are generated from runs, the crawler check, wrong facts and visitor chats.</p> : (
-          <ol className="space-y-2">
+        {rows === null || (listLoading && !rows.length) ? (
+          <LoadingRegion label="Loading fixes" className="space-y-2">
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-3">
+                <Skeleton className="h-4 w-3/4" />
+                <div className="mt-2 flex gap-1.5"><Skeleton className="h-4 w-16 rounded-full" /><Skeleton className="h-4 w-14 rounded-full" /><Skeleton className="h-3 w-28" /></div>
+              </div>
+            ))}
+          </LoadingRegion>
+        ) : !rows.length ? (
+          <p className="rounded-xl border border-dashed border-[var(--glass-border)] p-6 text-center text-sm text-muted-foreground">No fixes here. Fixes are generated from runs, the crawler check, wrong facts and visitor chats.</p>
+        ) : (
+          <ol className={`space-y-2 transition-opacity ${listLoading ? "opacity-60" : ""}`} aria-busy={listLoading || undefined}>
             {rows.map((r, i) => (
               <li key={r.id}>
                 <button onClick={() => open(r.id)} className={`w-full rounded-xl border p-3 text-left transition ${sel?.id === r.id ? "border-primary bg-primary/5" : "border-[var(--glass-border)] bg-[var(--glass)] hover:bg-[var(--glass-hover)]"}`} data-testid="fix-row">
@@ -112,7 +136,14 @@ export function FixQueue({ initialId }: { initialId?: string }) {
         )}
       </div>
       <div className="lg:col-span-2">
-        {!sel ? <p className="rounded-xl border border-dashed border-[var(--glass-border)] p-6 text-center text-sm text-muted-foreground">Select a fix to see why, the evidence behind it, and what to do.</p> : (
+        {opening && opening !== sel?.id ? (
+          <LoadingRegion label="Loading fix" className="sticky top-4 space-y-4 rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-4">
+            <div className="flex gap-1.5"><Skeleton className="h-4 w-16 rounded-full" /><Skeleton className="h-4 w-14 rounded-full" /></div>
+            <Skeleton className="h-5 w-4/5" />
+            <SkeletonText lines={3} />
+            <SkeletonText lines={4} />
+          </LoadingRegion>
+        ) : !sel ? <p className="rounded-xl border border-dashed border-[var(--glass-border)] p-6 text-center text-sm text-muted-foreground">Select a fix to see why, the evidence behind it, and what to do.</p> : (
           <div className="sticky top-4 space-y-3 rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-4" data-testid="fix-detail">
             <div>
               <div className="flex flex-wrap gap-1.5"><Badge>{TYPE_LABEL[sel.type]}</Badge><Badge tone={STATUS_TONE[sel.status]}>{sel.status.replace("_", " ").toLowerCase()}</Badge></div>

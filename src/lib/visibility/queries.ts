@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { availableEngines } from "./engineService";
 import { loadSubjects } from "./subjects";
 import { ENGINE_LABEL, WINDOW_DAYS, dataLevel, type Engine } from "./metrics";
+import { pickReadableAudit, presentAudit } from "@/lib/crawler/present";
 
 export type MetricRow = Awaited<ReturnType<typeof latestMetrics>>["rows"][number];
 
@@ -26,7 +27,7 @@ export async function overview(companyId: string) {
     prisma.runBatch.findFirst({ where: { companyId, status: "RUNNING" }, orderBy: { createdAt: "desc" } }),
     prisma.fix.findMany({ where: { companyId, status: { in: ["DRAFT", "IN_REVIEW", "APPROVED"] } }, orderBy: { priority: "desc" }, take: 5, select: { id: true, title: true, type: true, priority: true, status: true } }),
     prisma.answerClaim.groupBy({ by: ["factKey"], where: { companyId, verdict: { in: ["CONTRADICTS", "OUTDATED"] }, createdAt: { gte: new Date(Date.now() - WINDOW_DAYS * 86400_000) } }, _count: true }),
-    prisma.crawlerAudit.findFirst({ where: { companyId, status: "DONE" }, orderBy: { createdAt: "desc" }, include: { pages: { where: { bot: "GPTBot", verdict: "FAIL" }, select: { url: true, readableRatio: true } } } }),
+    readableCrawlerFails(companyId),
     availableEngines(),
     askAiWeek(companyId),
     prisma.methodChange.findFirst({ orderBy: { formulaVersion: "desc" } }),
@@ -69,7 +70,7 @@ export async function answersMatrix(companyId: string) {
   const [prompts, execs, subjects] = await Promise.all([
     prisma.prompt.findMany({ where: { companyId, isActive: true }, select: { id: true, query: true, isFooter: true, promptSet: { select: { name: true } } }, orderBy: [{ isFooter: "desc" }, { createdAt: "asc" }] }),
     prisma.promptExecution.findMany({
-      where: { companyId, origin: "SCHEDULED", executedAt: { gte: since } },
+      where: { companyId, origin: "SCHEDULED", runBatchId: { not: null }, executedAt: { gte: since } },
       select: { promptId: true, engine: true, status: true, brandMentioned: true, runBatchId: true, citations: { where: { context: "self" }, select: { rank: true } }, _count: { select: { sources: true } } },
     }),
     loadSubjects(companyId),
@@ -160,3 +161,14 @@ export function engineLabel(e: string | null) {
 }
 
 export { dataLevel };
+
+/** GPTBot pages that fail in the check the crawler page shows (never a rate-limited, inconclusive check). */
+async function readableCrawlerFails(companyId: string) {
+  const audits = await prisma.crawlerAudit.findMany({
+    where: { companyId, status: "DONE" }, orderBy: { createdAt: "desc" }, take: 5,
+    include: { pages: { where: { bot: "GPTBot" }, select: { url: true, readableRatio: true, verdict: true, httpStatus: true, issues: true, blockedBy: true, renderedChars: true, renderedExcerpt: true } } },
+  });
+  const { shown } = pickReadableAudit(audits);
+  if (!shown) return null;
+  return { pages: presentAudit(shown).pages.filter((p) => p.verdict === "FAIL").map((p) => ({ url: p.url, readableRatio: p.readableRatio })) };
+}

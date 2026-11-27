@@ -42,7 +42,7 @@ export default async function AccuracyPage() {
                   </tr>
                 );
               }) : (
-                <tr key={f.id}><td className="px-2 py-2 font-medium">{f.label}</td><td className="px-2 py-2">{f.value}</td><td className="px-2 py-2 text-muted-foreground" colSpan={4}>{claims.length ? <><Badge tone="good">correct</Badge> in {claims.length} answer{claims.length === 1 ? "" : "s"} that mention it</> : "Not mentioned in answers yet"}</td></tr>
+                <tr key={f.id}><td className="px-2 py-2 font-medium">{f.label}</td><td className="px-2 py-2">{f.value}</td><td className="px-2 py-2 text-muted-foreground" colSpan={4}>{claims.length ? <><Badge tone="good">correct</Badge> in {claims.length} answer{claims.length === 1 ? " that mentions" : "s that mention"} it</> : "Not mentioned in answers yet"}</td></tr>
               ))}
             </Table>
           </Card>

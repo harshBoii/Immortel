@@ -11,7 +11,7 @@ export function LegacyMethodBanner({ lastRunAt }: { lastRunAt?: Date | string | 
       <span className="font-semibold">Legacy method · simulated.</span>{" "}
       These numbers come from an LLM summary of web search results (one run per prompt), not
       from real engine answers{when ? ` · last run ${when}` : ""}. Empty values mean “not enough
-      data”. For real ChatGPT / Perplexity / Gemini answers with sample sizes and ranges, open{" "}
+      data”. For real answers from AI engines&apos; official APIs, with sample sizes and ranges, open{" "}
       <Link href="/visibility" className="underline font-medium">
         AI Visibility
       </Link>

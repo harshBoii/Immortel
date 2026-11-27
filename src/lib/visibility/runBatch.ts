@@ -196,7 +196,7 @@ export async function loadAnswersForMetrics(companyId: string, windowEnd = new D
   const windowStart = new Date(windowEnd.getTime() - WINDOW_DAYS * 86400_000);
   const execs = await prisma.promptExecution.findMany({
     where: {
-      companyId, origin: "SCHEDULED", status: "OK", executedAt: { gte: windowStart, lte: windowEnd },
+      companyId, origin: "SCHEDULED", runBatchId: { not: null }, status: "OK", executedAt: { gte: windowStart, lte: windowEnd },
       ...(promptSetId ? { prompt: { promptSetId } } : {}),
     },
     select: {

@@ -7,17 +7,31 @@ import { appBaseUrl, enginePost } from "@/lib/visibility/engineService";
 import { loadSubjects } from "@/lib/visibility/subjects";
 import { WINDOW_DAYS } from "@/lib/visibility/metrics";
 import { pitchScore, registrable } from "./score";
+import { decodeEntities } from "@/lib/text/htmlEntities";
 
 export { pitchScore, registrable };
 
 export type SourceKind =
   | "REVIEW" | "FORUM" | "VIDEO" | "REFERENCE" | "EDITORIAL" | "DIRECTORY" | "SOCIAL" | "GOVERNMENT"
-  | "MARKETPLACE" | "BLOG" | "LISTICLE" | "COMPARISON" | "OWN" | "COMPETITOR" | "OTHER";
+  | "MARKETPLACE" | "BLOG" | "LISTICLE" | "COMPARISON" | "VENDOR" | "OWN" | "COMPETITOR" | "OTHER";
+
+/**
+ * Pitch targets are only news/editorial articles from the curated domain list ("domain"): there, "this page
+ * doesn't mention you" means a writer to pitch. Not review sites/directories/marketplaces — the cited page is
+ * often another product's listing, and you may already have your own listing on that site, which a per-page
+ * check can't see. URL-path guesses and model labels can't tell an independent "best of" article from a rival
+ * vendor's own page, so those are never recommended either.
+ */
+const PITCHABLE = new Set<SourceKind>(["EDITORIAL"]);
+/** Current classification labels; anything else (older "rules"/"llm" rows) is re-classified. */
+const CURRENT_LABELS = ["domain", "path", "llm2"];
 
 export type SourceRow = {
   normalizedUrl: string;
   domain: string;
   title: string | null;
+  /** True when `kind` is known reliably (own site, a tracked competitor, or the curated domain list). */
+  kindReliable: boolean;
   kind: SourceKind;
   cited: number;
   engines: string[];
@@ -40,7 +54,7 @@ export async function loadSourceMap(companyId: string, opts: { engine?: string; 
   const rows = await prisma.answerSource.findMany({
     where: {
       companyId,
-      execution: { origin: "SCHEDULED", executedAt: { gte: since }, ...(opts.engine ? { engine: opts.engine as never } : {}) },
+      execution: { origin: "SCHEDULED", runBatchId: { not: null }, status: "OK", executedAt: { gte: since }, ...(opts.engine ? { engine: opts.engine as never } : {}) },
     },
     select: {
       normalizedUrl: true, domain: true, title: true, isOwn: true, competitorName: true, executionId: true,
@@ -65,6 +79,7 @@ export async function loadSourceMap(companyId: string, opts: { engine?: string; 
   ]);
   const knownBy = new Map(known.map((k) => [k.normalizedUrl, k]));
   const kindBy = new Map(domains.map((d) => [d.domain, d.kind as SourceKind]));
+  const howBy = new Map(domains.map((d) => [d.domain, d.classifiedBy]));
   const maxValue = Math.max(1, ...[...agg.values()].flatMap((a) => [...a.prompts.values()]));
   const out: SourceRow[] = [...agg.entries()].map(([url, a]) => {
     const k = knownBy.get(url);
@@ -73,12 +88,13 @@ export async function loadSourceMap(companyId: string, opts: { engine?: string; 
     const promptValue = [...a.prompts.values()].reduce((s, v) => s + 1 + v / maxValue, 0);
     const brandAbsent = !a.isOwn && !a.competitorName && k?.brandPresent === false;
     return {
-      normalizedUrl: url, domain: a.domain, title: k?.title ?? a.title, kind, cited: a.answers.size,
+      normalizedUrl: url, domain: a.domain, title: decodeEntities(k?.title ?? a.title), kind, cited: a.answers.size,
+      kindReliable: a.isOwn || Boolean(a.competitorName) || howBy.get(registrable(a.domain)) === "domain",
       engines: [...a.engines].sort(), prompts: a.prompts.size, promptValue: Math.round(promptValue * 100) / 100,
       isOwn: a.isOwn, competitorName: a.competitorName, brandPresent: a.isOwn ? true : k?.brandPresent ?? null,
       competitorsPresent: k?.competitorsPresent ?? [], lastCheckedAt: k?.lastCheckedAt ?? null,
       pitchStatus: k?.pitchStatus ?? "not_started", contactNote: k?.contactNote ?? null, wrongFactKeys: k?.wrongFactKeys ?? [],
-      pitchScore: brandAbsent ? pitchScore(a.answers.size, a.engines.size, promptValue) : 0,
+      pitchScore: brandAbsent && PITCHABLE.has(kind) && howBy.get(registrable(a.domain)) === "domain" ? pitchScore(a.answers.size, a.engines.size, promptValue) : 0,
     };
   });
   const filtered = opts.kind ? out.filter((r) => r.kind === opts.kind) : out;
@@ -99,7 +115,10 @@ export async function refreshCompanySources(companyId: string) {
   }
   // Classify unknown domains (rules + LLM fallback in the engine service).
   const doms = [...new Set(third.map((s) => registrable(s.domain)))];
-  const known = new Set((await prisma.sourceDomain.findMany({ where: { domain: { in: doms } }, select: { domain: true } })).map((d) => d.domain));
+  const known = new Set((await prisma.sourceDomain.findMany({
+    where: { domain: { in: doms }, classifiedBy: { in: CURRENT_LABELS } },
+    select: { domain: true },
+  })).map((d) => d.domain));
   const unknown = third.filter((s) => !known.has(registrable(s.domain)));
   const firstByDomain = new Map<string, SourceRow>();
   for (const s of unknown) if (!firstByDomain.has(registrable(s.domain))) firstByDomain.set(registrable(s.domain), s);

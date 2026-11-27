@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Globe, ShoppingBag, Store, Clock, Settings, CreditCard, Gauge, ListChecks, MessagesSquare, MessageCircle, Swords, Link2, AlertTriangle, Bot, ListOrdered, FileBarChart, Users, Wrench, BookOpen, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Bell, Globe, ShoppingBag, Store, Clock, Settings, CreditCard, Gauge, ListChecks, MessagesSquare, Medal, MessageCircle, Swords, Link2, AlertTriangle, Bot, ListOrdered, FileBarChart, Users, Wrench, BookOpen, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { ThemePicker } from './ThemePicker';
 import { useCurrentContext } from './useCurrentContext';
+import { Skeleton } from './Skeleton';
+import { useNavigationPending } from './NavigationPending';
+import { LinkPendingSpinner } from './LinkPendingSpinner';
 
 
 /* ============================================
@@ -134,6 +137,18 @@ const MAIN_SECTIONS: MainSection[] = [
 
 
 /* ============================================
+   NAVIGATION PENDING INDICATORS
+   — shown only if a navigation takes longer than ~120ms, so fast switches don't flicker
+============================================ */
+const PendingRing = () => (
+  <span aria-hidden className="pointer-events-none absolute inset-0 opacity-0 animate-[nav-pending-in_150ms_ease-out_120ms_forwards]">
+    <span className="block h-full w-full rounded-xl border-2 border-[var(--sibling-primary)]/20 border-t-[var(--sibling-primary)] motion-safe:animate-spin" />
+  </span>
+);
+
+
+
+/* ============================================
    PRIMARY SIDEBAR ICON
    — No active indicator marker, just bg tint + color shift
 ============================================ */
@@ -141,18 +156,27 @@ const PrimarySidebarIcon = ({
   icon: Icon,
   label,
   isActive,
+  pending = false,
   onClick,
+  onIntent,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   isActive: boolean;
+  /** Navigation to this section is in flight. */
+  pending?: boolean;
   onClick: () => void;
+  /** Hover/focus: warm the route so the click lands on its loading state instantly. */
+  onIntent?: () => void;
 }) => (
   <div className="w-full flex flex-col items-center select-none">
     <button
       type="button"
       onClick={onClick}
+      onMouseEnter={onIntent}
+      onFocus={onIntent}
       title={label}
+      aria-busy={pending || undefined}
       className={`
         relative flex items-center justify-center w-10 h-10 rounded-xl
         transition-all duration-200
@@ -163,6 +187,7 @@ const PrimarySidebarIcon = ({
       `}
     >
       <Icon className="w-[18px] h-[18px]" />
+      {pending ? <PendingRing /> : null}
     </button>
     <span
       className={`mt-0.5 text-[9px] leading-none text-center transition-colors duration-200 ${
@@ -206,13 +231,19 @@ const SecondaryNavItem = ({
   icon: Icon,
   label,
   href,
+  exact = false,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   href: string;
+  /** Section root (e.g. /visibility): active only on that exact URL, not on its sub-pages. */
+  exact?: boolean;
 }) => {
   const pathname = usePathname();
-  const isActive = pathname === href || (href !== '/' && pathname?.startsWith(href));
+  // While a navigation is in flight, highlight where the user is going, not where they were.
+  const { pendingPath } = useNavigationPending();
+  const current = pendingPath ?? pathname;
+  const isActive = current === href || (!exact && href !== '/' && !!current?.startsWith(href + '/'));
 
   return (
     <Link
@@ -234,6 +265,7 @@ const SecondaryNavItem = ({
         <Icon className={`w-3.5 h-3.5 flex-shrink-0 transition-colors ${isActive ? 'text-[var(--sibling-primary)]' : ''}`} />
       )}
       <span className="flex-1 truncate">{label}</span>
+      <LinkPendingSpinner />
     </Link>
   );
 };
@@ -313,7 +345,7 @@ function buildDealCopy(p: NotificationPrompt): { hook: string; insight: string }
 ============================================ */
 const NotificationsPanel = () => {
   const [items, setItems] = useState<NotificationPrompt[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -346,6 +378,19 @@ const NotificationsPanel = () => {
       </div>
 
       <div className="space-y-2">
+        {items.length === 0 && loading && (
+          <div role="status" aria-busy="true" className="space-y-2">
+            <span className="sr-only">Loading notifications…</span>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rounded-xl border border-[var(--glass-border)] p-2.5 space-y-2">
+                <Skeleton className="h-2.5 w-3/4" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-2.5 w-1/2" />
+              </div>
+            ))}
+          </div>
+        )}
+
         {items.length === 0 && !loading && (
           <div className="flex flex-col items-center gap-2 py-6 rounded-xl border border-dashed border-[var(--glass-border)] text-center">
             <Bell className="h-4 w-4 text-muted-foreground/20" />
@@ -413,7 +458,7 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
       return (
         <>
           <SectionLabel label="Ingestion" />
-          <SecondaryNavItem icon={IconUpload}  label="Upload"  href="/ingestion" />
+          <SecondaryNavItem icon={IconUpload}  label="Upload"  href="/ingestion" exact />
           <SecondaryNavItem icon={IconHistory} label="History" href="/ingestion/history" />
         </>
       );
@@ -422,9 +467,9 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
       return (
         <>
           <SectionLabel label="AI Visibility" />
-          <SecondaryNavItem icon={Gauge}          label="Overview"             href="/visibility" />
+          <SecondaryNavItem icon={Gauge}          label="Overview"             href="/visibility" exact />
           <SecondaryNavItem icon={ListChecks}     label="Fix queue"            href="/visibility/fixes" />
-          <SecondaryNavItem icon={MessagesSquare} label="Answers"              href="/visibility/answers" />
+          <SecondaryNavItem icon={Medal}          label="Mentions & citations" href="/visibility/answers" />
           <SecondaryNavItem icon={Swords}         label="Competitors"          href="/visibility/competitors" />
           <SecondaryNavItem icon={Link2}          label="Sources & pitch list" href="/visibility/sources" />
           <SecondaryNavItem icon={AlertTriangle}  label="Accuracy"             href="/visibility/accuracy" />
@@ -473,7 +518,7 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
           <SectionLabel label="Billing" />
           <SecondaryNavItem icon={CreditCard} label="Plan & usage" href="/workspace/plan" />
           <SectionLabel label="Connection" />
-          <SecondaryNavItem icon={Globe}  label="Connectors" href="/connection" />
+          <SecondaryNavItem icon={Globe}  label="Connectors" href="/connection" exact />
           <SectionLabel label="Integration Tutorials" />
           <SecondaryNavItem icon={Store} label="MCP"         href="/connection/mcp" />
           <SectionLabel label="Enrichment Services" />
@@ -481,7 +526,7 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
           <SectionLabel label="Shop Data" />
           <SecondaryNavItem icon={ShoppingBag}         label="WooCommerce" href="/shop/woocommerce-products" />
           <SecondaryNavItem icon={IconLayoutDashboard} label="Shopify"     href="/shop/products" />
-          <SecondaryNavItem icon={Globe}               label="WordPress"   href="/shop/wordpress-products" />
+          <SecondaryNavItem icon={Globe}               label="WordPress"   href="/connection/wordpress" />
         </>
       );
 
@@ -496,13 +541,27 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
 };
 
 
+/** Which primary section owns a URL (derived, so the right section is lit on first paint). */
+function sectionForPath(pathname: string | null): string {
+  const p = pathname ?? '';
+  if (p === '/' || p.startsWith('/hq')) return 'home';
+  if (p.startsWith('/ingestion')) return 'ingestion';
+  if (/^\/visibility\/(facts|connections|methodology)/.test(p)) return 'setup';
+  if (p.startsWith('/visibility')) return 'visibility';
+  if (p.startsWith('/ask-ai')) return 'askai';
+  if (p.startsWith('/geo')) return 'geo';
+  if (/^\/(workspace|connection|jobs|shop)/.test(p)) return 'Workspace';
+  return 'home';
+}
+
 /* ============================================
    MAIN APP SIDEBAR
 ============================================ */
 export default function AppSidebar() {
   const pathname  = usePathname();
   const router    = useRouter();
-  const [activeSection,    setActiveSection]    = useState('home');
+  // The section follows the URL — or the destination, while a navigation is in flight.
+  const { pendingPath, begin: beginNavigation } = useNavigationPending();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const {
     company, shopify, hqEligible,
@@ -536,10 +595,15 @@ export default function AppSidebar() {
     }
   };
 
+  // Section switches run in a transition so the icon can show progress while the route loads.
+  const [navPending, startNav] = useTransition();
+  const [pendingSection, setPendingSection] = useState<string | null>(null);
   const handleSectionClick = (sectionId: string) => {
-    setActiveSection(sectionId);
-    router.push(getFirstRoute(sectionId));
+    beginNavigation(getFirstRoute(sectionId));
+    setPendingSection(sectionId);
+    startNav(() => router.push(getFirstRoute(sectionId)));
   };
+  const prefetchSection = (sectionId: string) => router.prefetch(getFirstRoute(sectionId));
 
   const handleLogout = async () => {
     try {
@@ -552,19 +616,7 @@ export default function AppSidebar() {
     }
   };
 
-  useEffect(() => {
-    if      (pathname === '/' || pathname?.startsWith('/hq')) setActiveSection('home');
-    else if (pathname?.startsWith('/ingestion'))              setActiveSection('ingestion');
-    else if (/^\/visibility\/(facts|connections|methodology)/.test(pathname ?? '')) setActiveSection('setup');
-    else if (pathname?.startsWith('/visibility'))             setActiveSection('visibility');
-    else if (pathname?.startsWith('/ask-ai'))                 setActiveSection('askai');
-    else if (pathname?.startsWith('/geo'))                    setActiveSection('geo');
-    else if (pathname?.startsWith('/workspace'))              setActiveSection('Workspace');
-    else if (pathname?.startsWith('/connection'))             setActiveSection('Workspace');
-    else if (pathname?.startsWith('/jobs'))                   setActiveSection('Workspace');
-    else if (pathname?.startsWith('/shop'))                   setActiveSection('Workspace');
-    else                                                      setActiveSection('home');
-  }, [pathname]);
+  const activeSection = sectionForPath(pendingPath ?? pathname);
 
   const currentSection = MAIN_SECTIONS.find((s) => s.id === activeSection);
   const showSecondary  = !sidebarCollapsed && currentSection?.hasSecondary;
@@ -648,7 +700,9 @@ export default function AppSidebar() {
               icon={section.icon}
               label={section.label}
               isActive={activeSection === section.id}
+              pending={navPending && pendingSection === section.id}
               onClick={() => handleSectionClick(section.id)}
+              onIntent={() => prefetchSection(section.id)}
             />
           ))}
         </nav>
@@ -665,14 +719,18 @@ export default function AppSidebar() {
           <button
             type="button"
             onClick={() => handleSectionClick('Workspace')}
+            onMouseEnter={() => prefetchSection('Workspace')}
+            onFocus={() => prefetchSection('Workspace')}
             title="Workspace"
-            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 ${
+            aria-busy={(navPending && pendingSection === 'Workspace') || undefined}
+            className={`relative w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 ${
               activeSection === 'Workspace'
                 ? 'bg-[var(--sibling-primary)]/10 text-[var(--sibling-primary)]'
                 : 'text-muted-foreground/60 hover:text-foreground hover:bg-[var(--glass-hover)]'
             }`}
           >
             <Settings className="w-[18px] h-[18px]" />
+            {navPending && pendingSection === 'Workspace' ? <PendingRing /> : null}
           </button>
           <span
             className={`text-[9px] leading-none mb-1 transition-colors duration-200 ${
