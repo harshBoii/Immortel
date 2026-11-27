@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense, useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCurrentContext } from '@/app/components/common/useCurrentContext';
+import { PageSkeleton, SkeletonRows } from '@/app/components/common/Skeleton';
 import { TabNav, type MetaTabId } from './components/TabNav';
 import { ProfileTab } from './components/ProfileTab';
 import { CreativesTab } from './components/CreativesTab';
@@ -32,7 +33,7 @@ function isTab(s: string | null): s is MetaTabId {
 }
 
 function MetaAdManagementInner() {
-  const { meta } = useCurrentContext();
+  const { meta, loading: contextLoading } = useCurrentContext();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -58,7 +59,7 @@ function MetaAdManagementInner() {
         </p>
       </div>
 
-      {!meta && (
+      {!meta && !contextLoading && (
         <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
           Connect your Meta ad account to use these tools.{' '}
           <Link
@@ -72,6 +73,7 @@ function MetaAdManagementInner() {
 
       <TabNav active={activeTab} onChange={setTab} />
 
+      {contextLoading ? <SkeletonRows rows={5} cols={3} className="mt-2" /> : <>
       {activeTab === 'profile' && <ProfileTab />}
       {activeTab === 'creatives' && <CreativesTab />}
       {activeTab === 'campaigns' && <CampaignsTab />}
@@ -81,6 +83,7 @@ function MetaAdManagementInner() {
       {activeTab === 'ad_generation' && <AdGenerationTab />}
       {activeTab === 'ad_jobs' && <AdJobsTab />}
       {activeTab === 'analysis' && <AnalysisTab />}
+      </>}
     </div>
   );
 }
@@ -88,9 +91,7 @@ function MetaAdManagementInner() {
 export default function MetaAdManagementPage() {
   return (
     <Suspense
-      fallback={
-        <div className="mx-auto max-w-5xl px-4 py-12 text-sm text-muted-foreground">Loading…</div>
-      }
+      fallback={<PageSkeleton variant="table" />}
     >
       <MetaAdManagementInner />
     </Suspense>

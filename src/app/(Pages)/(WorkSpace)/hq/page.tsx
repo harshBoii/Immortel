@@ -1,12 +1,11 @@
 import { Suspense } from "react";
 import HqDashboardClient from "./HqDashboardClient";
+import { PageSkeleton } from "@/app/components/common/Skeleton";
 
 export default function HeadquartersPage() {
   return (
     <Suspense
-      fallback={
-        <div className="p-8 text-muted-foreground text-sm">Loading headquarters…</div>
-      }
+      fallback={<PageSkeleton variant="overview" label="Loading headquarters" />}
     >
       <HqDashboardClient />
     </Suspense>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
 import { Badge } from "./ui";
+import { LoadingRegion, Skeleton, SkeletonText } from "@/app/components/common/Skeleton";
 
 type Sample = {
   id: string; engine: string; model: string; response: string; executedAt: string; sampleIndex: number | null; webSearch: boolean | null;
@@ -18,8 +19,14 @@ const LABEL: Record<string, string> = { CHATGPT: "ChatGPT", PERPLEXITY: "Perplex
 /** Evidence drawer: every sample behind a prompt × engine cell, with sources and claims. */
 export function AnswerDrawer({ promptId, engine, onClose }: { promptId: string; engine?: string; onClose: () => void }) {
   const [samples, setSamples] = useState<Sample[] | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    fetch(`/api/visibility/answers?promptId=${encodeURIComponent(promptId)}${engine ? `&engine=${engine}` : ""}`).then((r) => r.json()).then((d) => setSamples(d.samples));
+    let live = true;
+    fetch(`/api/visibility/answers?promptId=${encodeURIComponent(promptId)}${engine ? `&engine=${engine}` : ""}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => { if (live) { setSamples(d.samples ?? []); setFailed(false); } })
+      .catch(() => { if (live) { setSamples([]); setFailed(true); } });
+    return () => { live = false; };
   }, [promptId, engine]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -32,11 +39,21 @@ export function AnswerDrawer({ promptId, engine, onClose }: { promptId: string; 
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs text-muted-foreground">{engine ? LABEL[engine] : "All engines"} · scheduled answers via API</p>
-            <h3 className="text-lg font-semibold text-foreground">{samples?.[0]?.prompt.query ?? "Loading…"}</h3>
+            {samples === null ? <Skeleton className="mt-1.5 h-6 w-72 max-w-full" /> : <h3 className="text-lg font-semibold text-foreground">{samples[0]?.prompt.query ?? "Answers"}</h3>}
           </div>
           <button onClick={onClose} className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-foreground/5" aria-label="Close">✕</button>
         </div>
-        {!samples ? <p className="text-sm text-muted-foreground">Loading answers…</p> : !samples.length ? <p className="text-sm text-muted-foreground">No answers yet for this prompt.</p> : (
+        {!samples ? (
+          <LoadingRegion label="Loading answers" className="space-y-4">
+            {[0, 1].map((i) => (
+              <div key={i} className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-4">
+                <div className="mb-3 flex gap-2"><Skeleton className="h-5 w-24 rounded-full" /><Skeleton className="h-4 w-40" /><Skeleton className="h-5 w-24 rounded-full" /></div>
+                <SkeletonText lines={6} />
+                <div className="mt-4 space-y-1.5"><Skeleton className="h-3 w-2/3" /><Skeleton className="h-3 w-1/2" /></div>
+              </div>
+            ))}
+          </LoadingRegion>
+        ) : failed ? <p className="text-sm text-red-600">Couldn&apos;t load answers. Close and try again.</p> : !samples.length ? <p className="text-sm text-muted-foreground">No answers yet for this prompt.</p> : (
           <div className="space-y-4">
             {samples.map((s) => {
               const names = s.citations.map((c) => ({ name: c.mentionedName, self: c.context === "self" }));

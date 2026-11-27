@@ -2266,3 +2266,8 @@ html.monochrome:not(.dark) .glass-card.login-card-alien:hover {
   transform: none;
 }
 
+
+/* Sidebar navigation pending indicator: fade in after a short delay so quick switches don't flicker. */
+@keyframes nav-pending-in {
+  to { opacity: 1; }
+}

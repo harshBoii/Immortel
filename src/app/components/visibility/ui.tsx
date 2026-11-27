@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LinkPendingSpinner } from "@/app/components/common/LinkPendingSpinner";
 
 /** Shared primitives for AI Visibility + Ask AI screens (Immortel glass tokens). */
 
@@ -42,7 +43,8 @@ export function HonestLabel({ n, range, engine, model, webSearch, from, to, note
     `n = ${n.toLocaleString()} answers`,
     range ? `range ${range}` : null,
     engine ? `${engine}${model ? ` (${model}${webSearch ? ", web search on" : ""})` : ""}` : null,
-    from || to ? `runs ${[d(from), d(to)].filter(Boolean).join("–")}` : null,
+    // The metric window (last 28 days), not the dates runs happened on.
+    from || to ? `window ${[d(from), d(to)].filter(Boolean).join("–")}` : null,
     "via API",
     note ?? null,
   ].filter(Boolean);
@@ -96,6 +98,7 @@ export function LinkButton({ href, children, primary = false }: { href: string; 
   return (
     <Link href={href} className={primary ? btnPrimary : btn}>
       {children}
+      <LinkPendingSpinner />
     </Link>
   );
 }

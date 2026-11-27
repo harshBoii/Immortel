@@ -5,6 +5,7 @@ import { useCurrentContext } from '@/app/components/common/useCurrentContext';
 import { ShopProductsStats } from '@/app/components/shop/ShopProductsStats';
 import { ShopProductsCharts } from '@/app/components/shop/ShopProductsCharts';
 import { ShopProductsTable } from '@/app/components/shop/ShopProductsTable';
+import { LoadingRegion, SkeletonRows } from '@/app/components/common/Skeleton';
 
 type ProductNode = {
   id: string;
@@ -216,9 +217,9 @@ export default function WooCommerceProductsPage() {
       </div>
 
       {loading && (
-        <div className="mt-6 text-sm text-muted-foreground">
-          Loading WooCommerce products from the database…
-        </div>
+        <LoadingRegion label="Loading WooCommerce products" className="mt-6">
+          <SkeletonRows rows={6} cols={4} />
+        </LoadingRegion>
       )}
 
       {error && !loading && (

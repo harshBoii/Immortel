@@ -17,7 +17,15 @@ type ModalTarget = 'mcp' | 'shopify' | 'woocommerce' | 'wordpress' | 'meta' | nu
 
 // ── Integration status dot ─────────────────────────────────────────────────────
 
-function StatusDot({ connected }: { connected: boolean }) {
+function StatusDot({ connected, checking = false }: { connected: boolean; checking?: boolean }) {
+  if (checking) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground/60" role="status">
+        <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30 motion-safe:animate-pulse" />
+        Checking…
+      </span>
+    );
+  }
   return (
     <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
       connected ? 'text-emerald-500' : 'text-muted-foreground/60'
@@ -726,7 +734,7 @@ function MCPIcon({ className }: { className?: string }) {
 
 export default function ConnectionPageClient() {
   const [activeModal, setActiveModal] = useState<ModalTarget>(null);
-  const { shopify, woocommerce, wordpressIntegration, meta } = useCurrentContext();
+  const { shopify, woocommerce, wordpressIntegration, meta, loading: contextLoading } = useCurrentContext();
 
   // ── All 6 cards ──
   const activeCards = [
@@ -830,7 +838,7 @@ export default function ConnectionPageClient() {
                       {statusLabel}
                     </span>
                   ) : (
-                    <StatusDot connected={connected} />
+                    <StatusDot connected={connected} checking={contextLoading} />
                   )}
 
                   {/* Only render on MCP card */}
@@ -856,7 +864,7 @@ export default function ConnectionPageClient() {
                 </div>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sibling-primary)] mt-4">
-                {cta}
+                {contextLoading && key !== 'mcp' ? 'Open' : cta}
                 <ExternalLink className="w-3 h-3 opacity-60" />
               </div>
             </button>

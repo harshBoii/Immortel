@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCurrentContext } from '@/app/components/common/useCurrentContext';
+import { SkeletonCard } from '@/app/components/common/Skeleton';
 
 type ProfileJson = {
   meta?: { adAccountId: string; fbPageId: string; lastRefreshed: string | null };
@@ -81,7 +82,7 @@ export function ProfileTab() {
   }
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading profile…</p>;
+    return <SkeletonCard lines={5} className="max-w-xl" />;
   }
 
   return (

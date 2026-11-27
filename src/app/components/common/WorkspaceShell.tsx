@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import AppSidebar from "@/app/components/common/AppSidebar";
 import HqAppSidebar from "@/app/components/common/HqAppSidebar";
 import { ShopifyOAuthReturnSync } from "@/app/components/common/ShopifyOAuthReturnSync";
+import { NavigationPendingProvider, WorkspaceMain } from "@/app/components/common/NavigationPending";
 import { Suspense } from "react";
 
 export default function WorkspaceShell({
@@ -15,12 +16,14 @@ export default function WorkspaceShell({
   const isHq = pathname === "/hq" || pathname?.startsWith("/hq/");
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      <Suspense fallback={null}>
-        <ShopifyOAuthReturnSync />
-      </Suspense>
-      {isHq ? <HqAppSidebar /> : <AppSidebar />}
-      <main className="flex-1 overflow-auto min-w-0">{children}</main>
-    </div>
+    <NavigationPendingProvider>
+      <div className="flex min-h-screen bg-background text-foreground">
+        <Suspense fallback={null}>
+          <ShopifyOAuthReturnSync />
+        </Suspense>
+        {isHq ? <HqAppSidebar /> : <AppSidebar />}
+        <WorkspaceMain>{children}</WorkspaceMain>
+      </div>
+    </NavigationPendingProvider>
   );
 }

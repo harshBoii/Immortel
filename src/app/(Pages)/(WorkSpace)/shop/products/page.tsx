@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { ShopProductsStats } from '@/app/components/shop/ShopProductsStats';
 import { ShopProductsCharts } from '@/app/components/shop/ShopProductsCharts';
 import { ShopProductsTable } from '@/app/components/shop/ShopProductsTable';
+import { LoadingRegion, SkeletonRows } from '@/app/components/common/Skeleton';
+import { useCurrentContext } from '@/app/components/common/useCurrentContext';
 
 type ProductNode = {
   id: string;
@@ -32,6 +34,7 @@ type ApiResponse =
 
 export default function ShopProductsPage() {
   const [products, setProducts] = useState<ProductNode[]>([]);
+  const { shopify, loading: contextLoading } = useCurrentContext();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -201,9 +204,9 @@ export default function ShopProductsPage() {
       </div>
 
       {loading && (
-        <div className="mt-6 text-sm text-muted-foreground">
-          Loading products from Shopify…
-        </div>
+        <LoadingRegion label="Loading products from Shopify" className="mt-6">
+          <SkeletonRows rows={6} cols={4} />
+        </LoadingRegion>
       )}
 
       {error && !loading && (
@@ -212,9 +215,9 @@ export default function ShopProductsPage() {
         </div>
       )}
 
-      {!loading && !error && products.length === 0 && (
+      {!loading && !error && products.length === 0 && !contextLoading && (
         <div className="mt-6 text-sm text-muted-foreground">
-          No products found in your connected Shopify store yet.
+          {shopify ? 'No products found in your connected Shopify store yet.' : 'No Shopify store connected. Connect one under Connections → Shopify.'}
         </div>
       )}
 

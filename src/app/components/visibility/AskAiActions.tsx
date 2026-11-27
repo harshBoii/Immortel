@@ -49,7 +49,7 @@ export function ChatActions({ sessionId, canCall }: { sessionId: string; canCall
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <button className={btnPrimary} onClick={call} disabled={!canCall || !!busy} title={canCall ? "" : "Visitor hasn't shared a phone number"}>Call with Immortel AI</button>
+      <button className={btnPrimary} onClick={call} disabled={!canCall || !!busy} title={canCall ? "" : "Visitor hasn't shared a phone number"}>{busy === "call" ? "Starting call…" : "Call with Immortel AI"}</button>
       <button className={btn} onClick={summarize} disabled={!!busy}>{busy === "sum" ? "Summarising…" : "Re-summarise"}</button>
       <a className={btn} href={`/api/ask-ai/export?kind=chats`}>Export</a>
       <button className={btn} onClick={del}>Delete</button>

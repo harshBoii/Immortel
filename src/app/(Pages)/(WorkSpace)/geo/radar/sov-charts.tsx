@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ViewMoreDropdown } from "@/app/components/common/UI/ViewMoreDropdown";
+import { Skeleton } from "@/app/components/common/Skeleton";
 import {
   Bar,
   BarChart,
@@ -386,7 +387,8 @@ export function RadarCompareCharts({
   const [basePromptsByModel, setBasePromptsByModel] = useState<PromptByModel[]>(
     base.promptsByModel ?? []
   );
-  const [basePromptsLoading, setBasePromptsLoading] = useState(false);
+  // Start in the loading state when the server didn't send the data, so the chart never flashes "no data".
+  const [basePromptsLoading, setBasePromptsLoading] = useState(!(base.promptsByModel ?? []).length);
 
   useEffect(() => {
     let cancelled = false;
@@ -564,11 +566,15 @@ export function RadarCompareCharts({
             Prompt distribution across LLMs{basePromptTotal ? ` · ${basePromptTotal} prompts tracked` : ""}
           </p>
           <div className="mt-2 min-h-[260px] w-full min-w-0">
-            <ModelPromptPieChart data={basePromptsByModel ?? []} />
+            {basePromptsLoading ? (
+              <div className="flex h-[260px] items-center justify-center" role="status">
+                <Skeleton className="h-44 w-44 rounded-full" />
+                <span className="sr-only">Loading prompt metrics…</span>
+              </div>
+            ) : (
+              <ModelPromptPieChart data={basePromptsByModel ?? []} />
+            )}
           </div>
-          {basePromptsLoading ? (
-            <p className="mt-1 text-[11px] text-muted-foreground">Loading prompt metrics…</p>
-          ) : null}
           {compare && (compare.promptsByModel ?? []).length > 0 ? (
             <div className="mt-4 border-t border-[var(--glass-border)] pt-4">
               <p className="text-xs text-muted-foreground mb-2">{compare.label} prompts by model</p>
