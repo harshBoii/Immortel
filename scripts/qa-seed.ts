@@ -1,6 +1,8 @@
 /**
  * QA seed for AI Visibility + Ask AI end-to-end tests. Creates (or reuses) ONE isolated test company
- * "QA · Vyapar (Immortel test)" with rivals, prompts, brand facts and an Ask AI site. Touches no other company.
+ * "E2E fixture · not real data" with rivals, prompts, brand facts and an Ask AI site. Touches no other company.
+ * Its brand facts are test values for automated tests only. For real data, provision a real account
+ * (scripts/provision-company.ts) and set it up in the app like a customer.
  *
  *   npx tsx scripts/qa-seed.ts            → prints JSON {companyId, siteKey, setupToken, cookie}
  *   npx tsx scripts/qa-seed.ts --cleanup  → deletes the QA company and its rival rows
@@ -9,6 +11,8 @@ import "dotenv/config";
 import { prisma } from "../src/lib/prisma";
 import { createAuthCookie } from "../src/lib/auth";
 import { newSiteKey, newToken } from "../src/lib/askai/crypto";
+import { dayKey, resetCounter } from "../src/lib/askai/counters";
+import { clientIpHash } from "../src/lib/askai/publicGuard";
 
 const SLUG = "qa-vyapar-immortel-test";
 
@@ -30,7 +34,7 @@ async function seed() {
   if (!company) {
     company = await prisma.company.create({
       data: {
-        name: "QA · Vyapar (Immortel test)", slug: SLUG, website: "https://vyaparapp.in", domain: "vyaparapp.in", isExternal: false,
+        name: "E2E fixture · not real data", slug: SLUG, website: "https://vyaparapp.in", domain: "vyaparapp.in", isExternal: false,
         description: "Test company for Immortel QA (AI Visibility + Ask AI). Safe to delete.",
         brandEntity: {
           create: {
@@ -82,6 +86,10 @@ async function seed() {
       },
     });
   }
+  // The free public crawler check allows 3 checks per domain per day; reset it for the local fixture site only,
+  // so repeated E2E runs don't hit the limit. (Never touches other domains' or visitors' counters.)
+  const localIps = ["unknown", "127.0.0.1", "::1", "::ffff:127.0.0.1"].map((ip) => clientIpHash(new Request("http://localhost/", ip === "unknown" ? {} : { headers: { "x-forwarded-for": ip } })));
+  for (const key of [`free-audit-domain:127.0.0.1:4100:${dayKey()}`, ...localIps.map((h) => `free-audit-ip:${h}:${dayKey()}`)]) await resetCounter(key);
   console.log(JSON.stringify({ companyId: company.id, siteKey: site.siteKey, setupToken: site.setupToken, cookie: createAuthCookie(company.id) }));
 }
 

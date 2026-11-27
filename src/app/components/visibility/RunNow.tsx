@@ -10,7 +10,7 @@ type Batch = { id: string; status: string; plannedCalls: number; completedCalls:
 export function RunNow({ initial }: { initial?: Batch | null }) {
   const router = useRouter();
   const [batch, setBatch] = useState<Batch | null>(initial ?? null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; plan: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const running = batch?.status === "RUNNING";
 
@@ -34,7 +34,7 @@ export function RunNow({ initial }: { initial?: Batch | null }) {
     const res = await fetch("/api/visibility/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     const data = await res.json();
     setBusy(false);
-    if (!res.ok) return setError(data.error ?? "Could not start the run");
+    if (!res.ok) return setError({ text: data.error ?? "Could not start the run", plan: res.status === 402 });
     const s = await fetch("/api/visibility/status", { cache: "no-store" }).then((r) => r.json());
     setBatch(s.batch);
   }
@@ -53,7 +53,12 @@ export function RunNow({ initial }: { initial?: Batch | null }) {
           <p className="mt-1 text-right text-[11px] text-muted-foreground">{done} of {batch.plannedCalls} answers · ${batch.costUsd.toFixed(2)}</p>
         </div>
       ) : null}
-      {error ? <p className="max-w-xs text-right text-xs text-red-600">{error}</p> : null}
+      {error ? (
+        <p className="max-w-xs text-right text-xs text-red-600" role="alert">
+          {error.text}
+          {error.plan ? <> · <a className="underline" href="/workspace/plan">Plan &amp; usage</a></> : null}
+        </p>
+      ) : null}
     </div>
   );
 }

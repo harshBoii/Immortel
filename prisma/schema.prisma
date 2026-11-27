@@ -2724,8 +2724,11 @@ model BrandFact {
   unit      String?   @db.VarChar(32)
   validFrom DateTime  @default(now()) @db.Timestamptz(3)
   validTo   DateTime? @db.Timestamptz(3)
-  /// SEEDED | USER | SHOP
+  /// SEEDED | USER | SHOP | WEBSITE
   origin    String    @default("USER") @db.VarChar(16)
+  /// For WEBSITE suggestions: the page that states the fact and the exact words (verified on the page).
+  sourceUrl   String? @db.VarChar(2000)
+  sourceQuote String?
   confirmed Boolean   @default(false)
   /// URGENT | HIGH | NORMAL
   severity  String    @default("NORMAL") @db.VarChar(8)

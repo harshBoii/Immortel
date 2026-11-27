@@ -15,6 +15,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       ...(typeof b.confirmed === "boolean" ? { confirmed: b.confirmed } : {}),
       ...(["URGENT", "HIGH", "NORMAL"].includes(b.severity) ? { severity: b.severity } : {}),
       ...(typeof b.label === "string" ? { label: b.label.slice(0, 255) } : {}),
+      // Correcting a suggestion before it's confirmed edits it in place. Changing a confirmed value goes through
+      // POST /facts instead, which keeps the old value as history (so engines quoting it are flagged outdated).
+      ...(!f.confirmed && typeof b.value === "string" && b.value.trim() ? { value: b.value.trim().slice(0, 500), origin: "USER" } : {}),
     },
   });
   return NextResponse.json({ fact });

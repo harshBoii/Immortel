@@ -35,7 +35,12 @@ export async function POST(request: Request) {
   if (text.length < 5 || text.length > 300) return bad("A prompt must be 5–300 characters");
   const promptSetId = await ensureSet(auth.companyId, body.set);
   const p = await prisma.prompt.create({
-    data: { companyId: auth.companyId, query: text, promptSetId, isFooter: Boolean(body.isFooter), source: "MANUAL", versions: { create: { version: 1, text } } },
+    data: {
+      companyId: auth.companyId, query: text, promptSetId, isFooter: Boolean(body.isFooter),
+      source: body.source === "SUGGESTED" ? "SUGGESTED" : "MANUAL",
+      reason: typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 500) : undefined,
+      versions: { create: { version: 1, text } },
+    },
   });
   return NextResponse.json({ prompt: p });
 }

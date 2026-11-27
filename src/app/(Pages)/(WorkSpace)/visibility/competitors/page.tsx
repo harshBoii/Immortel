@@ -13,7 +13,7 @@ export default async function CompetitorsPage() {
   const scopes: Array<Engine | null> = [null, ...g.engines];
   return (
     <Page title="Competitors" subtitle="Share of voice and mention rate by engine, for your fixed competitor list. Every rate shows its range.">
-      {!g.rows.length ? <Empty title="No data yet" action={<LinkButton href="/visibility" primary>Run the first measurement</LinkButton>} /> : (
+      {!g.rows.length ? <Empty title="No data yet" action={<div className="flex flex-wrap justify-center gap-2"><LinkButton href="/geo/data-mine">Add competitors in Data Mine</LinkButton><LinkButton href="/visibility" primary>Run the first measurement</LinkButton></div>}>Competitors you add in Data Mine are measured in every run.</Empty> : (
         <div className="space-y-4">
           {scopes.map((e) => {
             const rows = g.rows.filter((r) => r.engine === e).sort((a, b) => (b.mentionRate ?? 0) - (a.mentionRate ?? 0));

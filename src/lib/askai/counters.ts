@@ -47,6 +47,14 @@ export async function readCounter(key: string): Promise<number> {
   return row.count;
 }
 
+/** Delete a counter (Redis and the Postgres fallback). For tests and support tooling. */
+export async function resetCounter(key: string): Promise<void> {
+  if (REDIS_URL && REDIS_TOKEN) {
+    await fetch(`${REDIS_URL}/del/${encodeURIComponent(key)}`, { method: "POST", headers: { Authorization: `Bearer ${REDIS_TOKEN}` } }).catch(() => null);
+  }
+  await prisma.usageCounter.deleteMany({ where: { key } });
+}
+
 /** True when the call is allowed (count after increment ≤ limit). */
 export async function allow(key: string, limit: number, windowSeconds: number): Promise<boolean> {
   const n = await incrCounter(key, windowSeconds);

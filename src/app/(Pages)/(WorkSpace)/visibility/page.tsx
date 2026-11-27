@@ -6,6 +6,7 @@ import { ENGINE_LABEL, MIN_N, THIN_N, pct, rangeText, type Engine } from "@/lib/
 import { Badge, Card, Empty, HonestLabel, LinkButton, NotEnoughData, Page, RangeBar } from "@/app/components/visibility/ui";
 import { RunNow } from "@/app/components/visibility/RunNow";
 import { TrendChart } from "@/app/components/visibility/TrendChart";
+import { SetupChecklist } from "@/app/components/visibility/SetupChecklist";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ export default async function VisibilityOverview() {
         : "Real answers from ChatGPT, Perplexity, Gemini and Claude via their APIs, with sample sizes and ranges."}
       actions={<RunNow initial={o.running ? { ...o.running, createdAt: o.running.createdAt.toISOString() } : null} />}
     >
+      <SetupChecklist companyId={companyId} />
       {!o.rows.length ? (
         <Empty title="No measurements yet" action={o.prompts ? null : <LinkButton href="/visibility/prompts" primary>Add prompts</LinkButton>}>
           {o.prompts ? <>You have {o.prompts} active prompts. Press <b>Run now</b> to get real answers from {o.engines.map((e) => ENGINE_LABEL[e]).join(", ") || "the engines"}.</> : "Add the questions your buyers ask, then run the first measurement."}

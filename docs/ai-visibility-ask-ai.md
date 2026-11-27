@@ -10,7 +10,7 @@ still open.
 | Engine service (only code that calls ChatGPT / Perplexity / Gemini / Claude) | `ImmortelAI` → `agent/engines/*`, `engines.yaml` | FastAPI routes mounted in `main.py`; shared-secret auth |
 | Dashboard, APIs, webhooks, crons, metrics | `Immortel` → `src/lib/{visibility,askai,fixes,sources,crawler,webflow}`, `src/app/api/*` | Next.js 16 |
 | Ask AI widget | `src/widget/ask-ai/*` → `public/widget/ask-ai.js` (loader) + `ask-ai-panel.js` (panel) | `npm run build:askai` (size budget enforced) |
-| WordPress plugin | `integrations/wordpress/immortel-ask-ai/` → `public/integrations/immortel-ask-ai.zip` | footer, shortcode, JSON-LD, llms.txt, AI-bot visit log |
+| WordPress plugin | `integrations/wordpress/immortel-ask-ai/` → built on download at `/api/public/wordpress-plugin` (default Immortel URL = this app) | footer, shortcode, JSON-LD, llms.txt, AI-bot visit log |
 | Framer | `integrations/framer/AskAI.tsx` | code component (or the script snippet) |
 | Webflow | `src/lib/webflow/*`, Visibility → Publishing connections | CMS item publish/rollback with a site token |
 
@@ -48,6 +48,29 @@ Models, tools and prices live in `engines.yaml`. Bump `version` when a model cha
      are measured; legacy prompts of other companies are never run automatically.
    - `GET /api/cron/ask-ai` — every 15 minutes (chat summaries); `GET /api/cron/ask-ai?digest=1` — daily (digests).
 
+## Setting up a company (real data)
+
+Every value comes from the product's own flows: the Python service reads the website, the owner confirms.
+
+1. **Account.** Signup (coupon or plan), or for internal/partner accounts
+   `npx tsx scripts/provision-company.ts --name "Brand" --email owner@example.com --website https://brand.com`
+   (same writes as signup + FREE plan via `activateFreePlan`). Locally, sign in at `/dev/login`.
+2. **Profile.** Auto-seed runs after signup (`triggerGeoAutoSeed` → `runSeedJob` → Python `/company/seed`);
+   Data Mine → Auto-fill re-runs it.
+3. **Competitors.** Data Mine → add by website.
+4. **Brand facts.** Visibility → Brand facts → *Read my website*: Python `/facts/from-website` finds the pricing /
+   about / FAQ pages, renders them in Chromium (JS prices), and returns facts with the exact quote and page URL.
+   Code verifies every quote is on the page and that the value's amounts and words come from the quote.
+   Suggestions are unconfirmed until the owner confirms (or edits/dismisses) them. *Re-check past answers*
+   re-runs claim checks on the last 28 days of answers after facts change.
+5. **Prompts.** Prompts → *Suggest prompts* (Python `/prompts/suggest`, from profile + competitors) → pick.
+6. **Crawler check**, then **Run now**. The AI Visibility overview shows a setup checklist until these are done.
+
+The crawler is polite (2 workers, 0.3 s gap; GPTBot reads every page, other bots the first 3) and stops at the
+first HTTP 429 / Cloudflare 1015: those checks are *inconclusive*, never "blocked", and produce no fixes. Crawler
+fixes come from the newest conclusive audit; drafts whose evidence disappears are retired (and revived if it
+returns). Junk URLs (xmlrpc, wp-*, feeds, archives) are skipped; pages blocked for browsers too aren't bot blocks.
+
 ## Testing
 
 - Python: `cd ImmortelAI && .venv/bin/python -m pytest tests/` (no paid calls; crawler test uses local Chromium).
@@ -57,7 +80,8 @@ Models, tools and prices live in `engines.yaml`. Bump `version` when a model cha
   `npx tsx scripts/qa-seed.ts` and export `QA_SITE_KEY` / `QA_COOKIE` from its output, then `npx playwright test`.
   The fixture "customer site" (`e2e/fixture-site.mjs`, :4100) embeds the widget and has a client-rendered pricing page,
   a robots.txt block and a 403 for ClaudeBot.
-- Clean up QA data: `npx tsx scripts/qa-seed.ts --cleanup`.
+- Clean up QA data: `npx tsx scripts/qa-seed.ts --cleanup`. The E2E fixture account ("E2E fixture · not real
+  data") uses test brand facts on purpose; never use it to look at real results.
 
 ## Known limits / open items
 
