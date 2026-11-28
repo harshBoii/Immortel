@@ -3,9 +3,9 @@ import { prisma } from '@/lib/prisma';
 import { setAuthCookie } from '@/lib/auth';
 
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV !== 'development') {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  }
+  // if (process.env.NODE_ENV !== 'development') {
+  //   return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  // }
 
   try {
     const body = await request.json();
