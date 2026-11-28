@@ -130,7 +130,8 @@ const MAIN_SECTIONS: MainSection[] = [
   { id: 'visibility', label: 'AI Visibility', icon: Gauge,             hasSecondary: true },
   { id: 'askai',      label: 'Ask AI',        icon: MessageCircle,     hasSecondary: true },
   { id: 'setup',      label: 'Setup',         icon: SlidersHorizontal, hasSecondary: true },
-  { id: 'geo',        label: 'GEO',           icon: IconGlobe,         hasSecondary: true },
+  // Legacy GEO tools: hidden from the primary nav; /geo/* URLs still work and show their secondary nav.
+  { id: 'geo',        label: 'GEO',           icon: IconGlobe,         hasSecondary: true, hidden: true },
   // Workspace lives in the bottom utilities strip but still owns a secondary nav.
   { id: 'Workspace', label: 'Workspace', icon: Settings,   hasSecondary: true, hidden: true },
 ];
@@ -495,6 +496,7 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
           <SectionLabel label="Setup" />
           <SecondaryNavItem icon={ShieldCheck} label="Brand facts"            href="/visibility/facts" />
           <SecondaryNavItem icon={Link2}       label="Publishing connections" href="/visibility/connections" />
+          <SecondaryNavItem icon={IconDatabase} label="Data Mine"             href="/geo/data-mine" />
           <SecondaryNavItem icon={BookOpen}    label="Methodology"            href="/visibility/methodology" />
         </>
       );
@@ -547,6 +549,7 @@ function sectionForPath(pathname: string | null): string {
   if (p === '/' || p.startsWith('/hq')) return 'home';
   if (p.startsWith('/ingestion')) return 'ingestion';
   if (/^\/visibility\/(facts|connections|methodology)/.test(p)) return 'setup';
+  if (p.startsWith('/geo/data-mine')) return 'setup';
   if (p.startsWith('/visibility')) return 'visibility';
   if (p.startsWith('/ask-ai')) return 'askai';
   if (p.startsWith('/geo')) return 'geo';
