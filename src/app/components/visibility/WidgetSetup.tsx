@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, btn, btnPrimary, input } from "./ui";
+import { Badge, btn, btnPrimary, input, utcStamp } from "./ui";
+import { AllowedDomains } from "./AllowedDomains";
+import type { BlockedOrigin } from "@/lib/askai/domains";
 
 type Site = {
   id: string; name: string; domains: string[]; siteKey: string; setupToken: string | null; status: string; engines: string[]; followUpEngines: string[];
@@ -10,6 +12,7 @@ type Site = {
   consentMode: string; strictRegions: string[]; noticeText: string | null; icpDescription: string | null; tone: string | null; alertRecipients: string[];
   qualification: Array<{ key: string; label: string; options: string[]; required?: boolean }>; ctas: Array<{ formId: string; label: string }>;
   themeVersions: ThemeVersion[]; currentTheme: number; placement: { found?: string; anchor?: string | null }; lastSeenAt: string | null; lastSeenUrl: string | null;
+  blockedOrigins: BlockedOrigin[];
 };
 type ThemeVersion = { status?: string; fontFamily?: string; text?: string; background?: string; accent?: string; border?: string; muted?: string; radius?: number; detectedAt?: string };
 const ENGINES: Array<[string, string]> = [["CHATGPT", "ChatGPT"], ["PERPLEXITY", "Perplexity"], ["GEMINI", "Gemini"], ["CLAUDE", "Claude"]];
@@ -28,7 +31,7 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
   const snippet = `<script src="${appUrl}/widget/ask-ai.js" data-site-key="${site.siteKey}" async></script>`;
   const proposed = site.themeVersions.map((t, i) => ({ ...t, i })).reverse();
 
-  async function save(data: Record<string, unknown>) {
+  async function save(data: Record<string, unknown>): Promise<boolean> {
     setSaving(true);
     setMsg("Saving…");
     const res = await fetch(`/api/ask-ai/sites/${site.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).finally(() => setSaving(false));
@@ -61,9 +64,9 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
           <pre className="overflow-x-auto rounded-lg bg-background/70 p-3 text-xs" data-testid="snippet">{snippet}</pre>
           <button className={btn} onClick={() => navigator.clipboard?.writeText(snippet)}>Copy</button>
           <p><b>WordPress plugin:</b> <a className="underline" href="/api/public/wordpress-plugin">download</a>, install, then paste your site key <code className="rounded bg-background/70 px-1">{site.siteKey}</code> in Settings → Immortel Ask AI. Adds the footer block, JSON-LD, llms.txt and AI-bot visit logs.</p>
-          <p className="text-muted-foreground"><b>Framer:</b> add the snippet in Site settings → Custom code → End of &lt;body&gt;. <b>Webflow:</b> Site settings → Custom code → Footer code. Native apps for both are on the roadmap.</p>
-          <p className="text-xs">Allowed domains: <input className={`${input} mt-1`} defaultValue={site.domains.join(", ")} onBlur={(e) => save({ domains: e.target.value.split(",").map((d) => d.trim()).filter(Boolean) })} aria-label="Allowed domains" /></p>
-          <p className="text-xs">{site.lastSeenAt ? <Badge tone="good">✓ Row seen on {site.lastSeenUrl ?? "your site"} · {new Date(site.lastSeenAt).toLocaleString("en-IN")}</Badge> : <Badge tone="warn">Not seen on your site yet</Badge>}</p>
+          <p className="text-muted-foreground"><b>Framer:</b> Site settings → Code → Add script, placement “End of &lt;body&gt;”, all pages. <b>Webflow:</b> Site settings → Custom code → Footer code. Native apps for both are on the roadmap.</p>
+          <AllowedDomains domains={site.domains} blocked={site.blockedOrigins ?? []} save={save} saving={saving} />
+          <p className="text-xs">{site.lastSeenAt ? <Badge tone="good">✓ Row seen on {site.lastSeenUrl ?? "your site"} · {utcStamp(site.lastSeenAt)}</Badge> : <Badge tone="warn">{site.blockedOrigins?.length ? "Not seen on an allowed domain yet — see the blocked domains above" : "Not seen on your site yet"}</Badge>}</p>
         </div>
       ) : null}
 

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { companyOr401, bad } from "@/lib/visibility/apiAuth";
 import { newSiteKey, newToken } from "@/lib/askai/crypto";
 import { availableEngines } from "@/lib/visibility/engineService";
+import { cleanDomains } from "@/lib/askai/domains";
 
 export async function GET() {
   const auth = await companyOr401();
@@ -16,7 +17,9 @@ export async function POST(request: Request) {
   if (auth.error) return auth.error;
   const b = await request.json().catch(() => ({}));
   const company = await prisma.company.findUnique({ where: { id: auth.companyId }, select: { name: true, domain: true, website: true } });
-  const domain = String(b.domain || company?.domain || company?.website || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
+  const r = cleanDomains([String(b.domain || company?.domain || company?.website || "")]);
+  if ("error" in r) return bad(r.error);
+  const domain = r.domains[0];
   if (!domain) return bad("Add a domain for the site");
   const engines = (await availableEngines()).slice(0, 4);
   const site = await prisma.site.create({

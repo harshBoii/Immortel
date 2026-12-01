@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { availableEngines } from "@/lib/visibility/engineService";
 import { newSiteKey, newToken } from "@/lib/askai/crypto";
 import { widgetAppUrl } from "@/lib/askai/appUrl";
+import { cleanDomains } from "@/lib/askai/domains";
 import { Page } from "@/app/components/visibility/ui";
 import { WidgetSetup } from "@/app/components/visibility/WidgetSetup";
 
@@ -23,7 +24,8 @@ export default async function SetupPage() {
   let site = await prisma.site.findFirst({ where: { companyId }, orderBy: { createdAt: "asc" } });
   if (!site) {
     const company = await prisma.company.findUnique({ where: { id: companyId }, select: { name: true, domain: true, website: true } });
-    const domain = (company?.domain || company?.website || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
+    const cleaned = cleanDomains([company?.domain || company?.website || ""]);
+    const domain = "domains" in cleaned ? cleaned.domains[0] : undefined;
     site = await prisma.site.create({
       data: { companyId, name: company?.name ?? "My site", domains: domain ? [domain] : [], siteKey: newSiteKey(), setupToken: newToken(), engines: available.length ? available : ["CHATGPT"], followUpEngines: available.length ? available.slice(0, 2) : ["CHATGPT"] },
     });

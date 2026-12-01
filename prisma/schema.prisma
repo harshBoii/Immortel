@@ -2560,6 +2560,8 @@ model Site {
   alertRecipients  String[]       @default([])
   lastSeenAt       DateTime?      @db.Timestamptz(3)
   lastSeenUrl      String?        @db.VarChar(1000)
+  /// Domains the widget ran on but that aren't allowed: [{ host, count, firstAt, lastAt, url }], newest first, max 10
+  blockedOrigins   Json           @default("[]")
   createdAt        DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
   company          Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)

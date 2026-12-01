@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { companyOr401, bad } from "@/lib/visibility/apiAuth";
 import { validateFormDefs, type FormDef } from "@/lib/askai/forms";
 import { invalidateSite } from "@/lib/askai/site";
+import { cleanDomains, hostCovered, normalizeDomain, type BlockedOrigin } from "@/lib/askai/domains";
 
 const ENGINES = ["CHATGPT", "PERPLEXITY", "GEMINI", "CLAUDE"];
 
@@ -25,7 +26,25 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const data: Record<string, unknown> = {};
   const intIn = (v: unknown, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? v : undefined);
   if (typeof b.name === "string") data.name = b.name.slice(0, 255);
-  if (Array.isArray(b.domains)) data.domains = b.domains.map((d: string) => String(d).trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "").toLowerCase()).filter(Boolean).slice(0, 10);
+  // Domains: a full list, or "allow" (add one host, e.g. from the blocked list) / "dismissBlocked" (hide one).
+  let domains: string[] | undefined;
+  if (Array.isArray(b.domains)) {
+    const r = cleanDomains(b.domains);
+    if ("error" in r) return bad(r.error);
+    domains = r.domains;
+  }
+  if (typeof b.allow === "string") {
+    const r = cleanDomains([...(domains ?? site.domains), b.allow]);
+    if ("error" in r) return bad(r.error);
+    domains = r.domains;
+  }
+  if (domains) data.domains = domains;
+  const blocked = (site.blockedOrigins as unknown as BlockedOrigin[]) ?? [];
+  const dismiss = typeof b.dismissBlocked === "string" ? normalizeDomain(b.dismissBlocked) : null;
+  if (domains || dismiss) {
+    const kept = blocked.filter((o) => o.host !== dismiss && !hostCovered(o.host, domains ?? site.domains));
+    if (kept.length !== blocked.length) data.blockedOrigins = kept as object[];
+  }
   if (["DRAFT", "LIVE", "PAUSED"].includes(b.status)) data.status = b.status;
   if (Array.isArray(b.engines)) data.engines = b.engines.filter((e: string) => ENGINES.includes(e));
   if (Array.isArray(b.followUpEngines)) data.followUpEngines = b.followUpEngines.filter((e: string) => ENGINES.includes(e));

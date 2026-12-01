@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { Site } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { defaultForms, DEFAULT_QUALIFICATION, type FormDef, type QualificationField } from "./forms";
+import { hostCovered, normalizeDomain, type BlockedOrigin } from "./domains";
 
 const cache = new Map<string, { at: number; site: Site | null }>();
 
@@ -36,10 +37,38 @@ export function originAllowed(site: Site, origin: string | null): boolean {
   // The widget preview page is served from Immortel itself.
   const appHost = hostOf(process.env.NEXT_PUBLIC_APP_PRODUCTION_URL || process.env.NEXT_PUBLIC_APP_URL || null);
   if (appHost && host === appHost) return true;
-  return site.domains.some((d) => {
-    const dom = d.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
-    return host === dom || host.endsWith(`.${dom}`);
-  });
+  return hostCovered(host, site.domains);
+}
+
+/** Last write per site+host, so a busy page on a blocked domain costs one DB write per 10 minutes. */
+const blockedWrites = new Map<string, number>();
+const BLOCKED_WRITE_EVERY = 600_000;
+const MAX_BLOCKED = 10;
+
+/**
+ * Remember that the widget ran on a domain this site doesn't allow, so Widget setup can say why the row
+ * isn't showing and offer to allow it. Best effort: never throws, never delays the response much.
+ */
+export async function recordBlockedOrigin(site: Site, origin: string | null, referer: string | null): Promise<void> {
+  const host = hostOf(origin);
+  if (!host || host === "localhost" || host === "127.0.0.1" || !normalizeDomain(host)) return;
+  const k = `${site.id}|${host}`;
+  const last = blockedWrites.get(k);
+  if (last && Date.now() - last < BLOCKED_WRITE_EVERY) return;
+  blockedWrites.set(k, Date.now());
+  try {
+    const fresh = await prisma.site.findUnique({ where: { id: site.id }, select: { blockedOrigins: true } });
+    const list = ((fresh?.blockedOrigins as unknown as BlockedOrigin[]) ?? []).filter((b) => b && typeof b.host === "string");
+    const now = new Date().toISOString();
+    const url = referer ? referer.slice(0, 500) : null;
+    const hit = list.find((b) => b.host === host);
+    if (hit) Object.assign(hit, { count: hit.count + 1, lastAt: now, url: url ?? hit.url });
+    else list.push({ host, count: 1, firstAt: now, lastAt: now, url });
+    list.sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+    await prisma.site.update({ where: { id: site.id }, data: { blockedOrigins: list.slice(0, MAX_BLOCKED) as object[] } });
+  } catch {
+    // Diagnostics only — the 403 still goes out.
+  }
 }
 
 export function corsHeaders(origin: string | null): Record<string, string> {
@@ -65,6 +94,7 @@ export async function publicSite(request: Request, siteKey: string | null | unde
   const site = await siteByKey(siteKey);
   if (!site) return { error: json(request, { error: "Unknown site key" }, { status: 404 }) } as const;
   if (!originAllowed(site, request.headers.get("origin"))) {
+    await recordBlockedOrigin(site, request.headers.get("origin"), request.headers.get("referer"));
     return { error: json(request, { error: "This domain is not allowed for this site key" }, { status: 403 }) } as const;
   }
   if (site.status === "PAUSED") return { error: json(request, { error: "paused" }, { status: 423 }) } as const;
