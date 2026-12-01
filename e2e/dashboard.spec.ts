@@ -101,9 +101,15 @@ test("conversations dashboard and chat detail with summary", async ({ page }) =>
   await expect(page.getByText("Form submitted").first()).toBeVisible();
 });
 
-test("widget setup shows the install snippet with the site key", async ({ page }) => {
+test("widget setup install guides include the site key", async ({ page }) => {
   await page.goto("/ask-ai/setup");
-  await expect(page.getByTestId("snippet")).toContainText(process.env.QA_SITE_KEY!);
+  const cards = page.getByTestId("install-cards");
+  for (const name of ["Any website", "WordPress", "Framer", "Webflow", "Shopify"]) await expect(cards.getByText(name, { exact: true })).toBeVisible();
+  await cards.getByText("Any website", { exact: true }).click();
+  const guide = page.getByRole("dialog", { name: "Add Ask AI to Any website" });
+  await expect(guide).toContainText(process.env.QA_SITE_KEY!);
+  await page.keyboard.press("Escape");
+  await expect(guide).toBeHidden();
 });
 
 test("methodology is generated from the engine config", async ({ page }) => {

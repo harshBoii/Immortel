@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, btn, btnPrimary, input, utcStamp } from "./ui";
 import { AllowedDomains } from "./AllowedDomains";
+import { InstallGuides } from "./InstallGuides";
 import type { BlockedOrigin } from "@/lib/askai/domains";
 
 type Site = {
@@ -18,7 +19,7 @@ type ThemeVersion = { status?: string; fontFamily?: string; text?: string; backg
 const ENGINES: Array<[string, string]> = [["CHATGPT", "ChatGPT"], ["PERPLEXITY", "Perplexity"], ["GEMINI", "Gemini"], ["CLAUDE", "Claude"]];
 const STEPS = ["Install", "Placement & theme", "Questions & engines", "Follow-ups, forms & consent"];
 
-export function WidgetSetup({ site: initial, appUrl, footerQuestions, available }: { site: Site; appUrl: string; footerQuestions: Array<{ id: string; query: string }>; available: string[] }) {
+export function WidgetSetup({ site: initial, appUrl, brandName, footerQuestions, available }: { site: Site; appUrl: string; brandName: string; footerQuestions: Array<{ id: string; query: string }>; available: string[] }) {
   const router = useRouter();
   const [site, setSite] = useState(initial);
   const [step, setStep] = useState(0);
@@ -28,7 +29,6 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
     { key: "size", label: "Team size", options: ["Just me", "2–10", "11–50", "50+"], required: true },
     { key: "timeline", label: "Timeline", options: ["This month", "1–3 months", "Just exploring"], required: true },
   ], null, 2));
-  const snippet = `<script src="${appUrl}/widget/ask-ai.js" data-site-key="${site.siteKey}" async></script>`;
   const proposed = site.themeVersions.map((t, i) => ({ ...t, i })).reverse();
 
   async function save(data: Record<string, unknown>): Promise<boolean> {
@@ -42,6 +42,11 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
     router.refresh();
     return true;
   }
+  const showDomains = () => {
+    const el = document.getElementById("allowed-domains");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => (document.querySelector('[aria-label="Add a domain"]') as HTMLInputElement | null)?.focus({ preventScroll: true }), 400);
+  };
   const toggle = (list: string[], e: string) => (list.includes(e) ? list.filter((x) => x !== e) : [...list, e]);
 
   return (
@@ -60,11 +65,8 @@ export function WidgetSetup({ site: initial, appUrl, footerQuestions, available 
 
       {step === 0 ? (
         <div className="space-y-3 rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-4 text-sm">
-          <p><b>Any site (WordPress, Framer, Webflow, custom):</b> paste this once in the site-wide footer / custom code area.</p>
-          <pre className="overflow-x-auto rounded-lg bg-background/70 p-3 text-xs" data-testid="snippet">{snippet}</pre>
-          <button className={btn} onClick={() => navigator.clipboard?.writeText(snippet)}>Copy</button>
-          <p><b>WordPress plugin:</b> <a className="underline" href="/api/public/wordpress-plugin">download</a>, install, then paste your site key <code className="rounded bg-background/70 px-1">{site.siteKey}</code> in Settings → Immortel Ask AI. Adds the footer block, JSON-LD, llms.txt and AI-bot visit logs.</p>
-          <p className="text-muted-foreground"><b>Framer:</b> Site settings → Code → Add script, placement “End of &lt;body&gt;”, all pages. <b>Webflow:</b> Site settings → Custom code → Footer code. Native apps for both are on the roadmap.</p>
+          <InstallGuides appUrl={appUrl} siteKey={site.siteKey} brand={brandName} domains={site.domains} onShowDomains={showDomains} />
+          <div id="allowed-domains" className="scroll-mt-24 border-t border-[var(--glass-border)] pt-4" />
           <AllowedDomains domains={site.domains} blocked={site.blockedOrigins ?? []} save={save} saving={saving} />
           <p className="text-xs">{site.lastSeenAt ? <Badge tone="good">✓ Row seen on {site.lastSeenUrl ?? "your site"} · {utcStamp(site.lastSeenAt)}</Badge> : <Badge tone="warn">{site.blockedOrigins?.length ? "Not seen on an allowed domain yet — see the blocked domains above" : "Not seen on your site yet"}</Badge>}</p>
         </div>
