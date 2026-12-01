@@ -86,40 +86,61 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
     if (m && m.length >= 3) return (Number(m[0]) * 299 + Number(m[1]) * 587 + Number(m[2]) * 114) / 1000 < 100;
     return false;
   }
-  function themeVars(t: Theme, dark: boolean): string {
-    const d = (t.scheme === "auto" || !t.scheme) && dark;
-    const font = t.fontFamily && t.fontFamily !== "inherit" ? t.fontFamily : SYSTEM_FONT;
-    const bg = d ? "#18181b" : t.background;
-    return `--ia-font:${font};--ia-text:${d ? "#f2f2f0" : t.text};--ia-bg:${bg};--ia-muted:${d ? "#a1a1aa" : t.muted};` +
-      `--ia-accent:${d ? "#f2f2f0" : t.accent};--ia-on-accent:${d ? "#18181b" : t.background};--ia-border:${d ? "rgba(255,255,255,.14)" : t.border};` +
-      `--ia-hover:${d ? "rgba(255,255,255,.07)" : "rgba(20,20,19,.05)"};--ia-radius:${t.radius}px;`;
+  /** First non-transparent background behind `el` (the band is transparent, so this is what visitors see). */
+  function backdrop(el: Element | null): string {
+    for (let n = el; n; n = n.parentElement) {
+      const bg = getComputedStyle(n).backgroundColor;
+      if (bg && bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg)) return bg;
+    }
+    return "#ffffff";
+  }
+  function isDarkColor(c: string): boolean {
+    const m = c.match(/[\d.]+/g);
+    return !!m && m.length >= 3 && (Number(m[0]) * 299 + Number(m[1]) * 587 + Number(m[2]) * 114) / 1000 < 110;
+  }
+  /**
+   * Accepted theme (from setup mode) wins. Otherwise blend into the page: its body font, its text colour and
+   * whatever background the band lands on — never a white box with a system font on someone else's design.
+   */
+  function themeVars(t: Theme, host: HTMLElement): string {
+    const where = host.parentElement ?? document.body;
+    const page = getComputedStyle(where);
+    const bodyFont = getComputedStyle(document.body).fontFamily;
+    const accepted = !!t.fontFamily && t.fontFamily !== "inherit";
+    const bg = accepted ? t.background : backdrop(where);
+    const dark = isDarkColor(bg);
+    const text = accepted ? t.text : page.color || (dark ? "#f2f2f0" : "#141413");
+    const font = (accepted ? t.fontFamily : bodyFont || page.fontFamily) || SYSTEM_FONT;
+    const mix = (pct: number) => `color-mix(in srgb, ${text} ${pct}%, transparent)`;
+    return `--ia-font:${font};--ia-text:${text};--ia-bg:${bg};--ia-muted:${mix(62)};` +
+      `--ia-accent:${accepted ? t.accent : text};--ia-on-accent:${bg};--ia-border:${mix(16)};` +
+      `--ia-hover:${mix(5)};--ia-radius:${Math.min(accepted ? t.radius : 6, 10)}px;`;
   }
 
   // ── Compact card ─────────────────────────────────────────────────────────
   const CARD_CSS = `
 :host{all:initial;display:block}
-.card{box-sizing:border-box;font-family:var(--ia-font);color:var(--ia-text);background:var(--ia-bg);border:1px solid var(--ia-border);
- border-radius:calc(var(--ia-radius) + 8px);padding:14px 16px;margin:12px auto;max-width:960px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.03)}
-.top{display:flex;align-items:center;gap:10px;min-width:0}
-.spark{width:30px;height:30px;flex:none;border-radius:9px;background:var(--ia-accent);color:var(--ia-on-accent);display:grid;place-items:center}
-.ttl{min-width:0}
-.title{display:block;font-weight:650;font-size:15px;line-height:1.25}
-.sub{display:block;font-size:12px;color:var(--ia-muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pills{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding:2px 1px 4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
-.pills::-webkit-scrollbar{display:none}
-.pill{flex:none;font:inherit;font-size:13px;line-height:1.2;color:var(--ia-text);background:transparent;border:1px solid var(--ia-border);border-radius:999px;
- padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:340px;transition:background 120ms,border-color 120ms,color 120ms}
-.pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pill svg{flex:none;opacity:.6}
-.pill:hover{border-color:var(--ia-accent);background:var(--ia-hover)}
-.pill[aria-pressed=true]{background:var(--ia-accent);color:var(--ia-on-accent);border-color:var(--ia-accent)}
-.pill[aria-pressed=true] svg{opacity:1}
-.pill:focus-visible{outline:2px solid var(--ia-accent);outline-offset:2px}
-.skeleton{height:${ROW_H - 24}px;margin:12px auto;max-width:960px;border-radius:16px;background:linear-gradient(90deg,rgba(127,127,127,.06),rgba(127,127,127,.12),rgba(127,127,127,.06))}
-@media (max-width:640px){.card{margin:10px 8px;padding:12px}.pill{max-width:78vw}}
-@media (prefers-reduced-motion:reduce){.pill{transition:none}}`;
-  const SPARK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 11l.95 2.55L22.5 16.5l-2.55.95L19 20l-.95-2.55L15.5 16.5l2.55-.95L19 13z"/></svg>`;
-  const ARROW = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+.card{box-sizing:border-box;width:100%;font-family:var(--ia-font);color:var(--ia-text);background:transparent;
+ padding:clamp(28px,4vw,48px) clamp(20px,2.75vw,48px) clamp(24px,3vw,40px);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--ia-border)}
+.title{margin:0;font-size:11.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1.4}
+.sub{margin:0;font-size:12.5px;color:var(--ia-muted);line-height:1.45}
+.pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));column-gap:clamp(16px,3vw,48px)}
+.pill{box-sizing:border-box;font:inherit;font-size:clamp(15px,1.15vw,17px);font-weight:400;line-height:1.4;letter-spacing:-.005em;color:var(--ia-text);text-align:left;
+ background:transparent;border:0;border-bottom:1px solid var(--ia-border);border-radius:0;padding:18px 0;margin:0;cursor:pointer;
+ display:flex;align-items:flex-start;justify-content:space-between;gap:20px;width:100%;transition:color 160ms ease}
+.pill span{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;text-decoration-thickness:1px;transition:text-decoration-color 160ms ease}
+.pill svg{flex:none;margin-top:.3em;opacity:.55;transition:transform 200ms cubic-bezier(.2,.8,.2,1),opacity 160ms ease}
+.pill:hover span{text-decoration-color:currentColor}
+.pill:hover svg{opacity:1;transform:translate(2px,-2px)}
+.pill[aria-pressed=true] span{text-decoration-color:currentColor}
+.pill[aria-pressed=true] svg{opacity:1;transform:rotate(135deg)}
+.pill:focus-visible{outline:1px solid var(--ia-text);outline-offset:4px}
+.skeleton{height:${ROW_H - 24}px;margin:12px clamp(20px,3vw,48px);border-top:1px solid rgba(127,127,127,.18)}
+@media (max-width:640px){.top{padding-bottom:12px}.pill{padding:15px 0}}
+@media (prefers-reduced-motion:reduce){.pill,.pill svg,.pill span{transition:none}}`;
+  /** Thin arrow-up-right; rotates to point down while the question is open. */
+  const ARROW = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>`;
 
   async function main() {
     const { host, found } = place();
@@ -141,7 +162,7 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
     if (!res.ok) { host.remove(); return; }
     const config = (await res.json()) as WidgetConfig;
     if (!config.questions.length || (config.status !== "LIVE" && !setupToken && !/preview\.html$/.test(location.pathname))) { host.remove(); return; }
-    host.style.cssText += themeVars(config.theme, hostDark());
+    host.style.cssText += themeVars(config.theme, host);
 
     const card = document.createElement("section");
     card.className = "card";
@@ -149,10 +170,9 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
     const engineNames = config.engines.map((e) => e.label);
     const enginesText = engineNames.length > 1 ? `${engineNames.slice(0, -1).join(", ")} and ${engineNames[engineNames.length - 1]}` : engineNames[0] ?? "AI engines";
     card.innerHTML =
-      `<div class="top"><span class="spark">${SPARK}</span><span class="ttl"><span class="title"></span>` +
-      `<span class="sub"></span></span></div><div class="pills" role="group"></div><div class="slot"></div>`;
+      `<div class="top"><h2 class="title"></h2><p class="sub"></p></div><div class="pills" role="group"></div><div class="slot"></div>`;
     card.querySelector(".title")!.textContent = `Ask AI about ${config.brandName}`;
-    card.querySelector(".sub")!.textContent = `Real answers from ${enginesText}, via their official APIs, generated on click.`;
+    card.querySelector(".sub")!.textContent = `Answers from ${enginesText}, via their official APIs`;
     const pillsEl = card.querySelector(".pills") as HTMLElement;
     pillsEl.setAttribute("aria-label", "Questions to ask AI");
     const slot = card.querySelector(".slot") as HTMLElement;
