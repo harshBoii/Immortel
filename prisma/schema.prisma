@@ -2543,7 +2543,7 @@ model Site {
   maxEnginesPerMsg Int            @default(2)
   maxMsgsPerChat   Int            @default(8)
   maxChatsPerDay   Int            @default(3)
-  cacheHours       Int            @default(24)
+  cacheHours       Int            @default(168)
   dailyCallBudget  Int            @default(300)
   /// off | standard | strict
   topicGuard       String         @default("standard") @db.VarChar(16)

@@ -1,8 +1,12 @@
 /**
- * Footer-question answers for the widget: the latest real engine answer if fresh enough
- * (scheduled runs keep these warm), otherwise a fresh call within the site's daily budget,
- * otherwise the last answer labelled with its date. Answers are never edited.
+ * Footer-question answers for the widget. Stale-while-revalidate: the latest real engine answer is
+ * returned straight away (labelled with its date when older than the site's cacheHours), and an
+ * out-of-date one is refreshed in the background after the response, within the daily budget, so the
+ * next visitor gets the new answer. If that refresh fails (engine down, non-OK answer, budget spent)
+ * nothing is written, so the last saved answer keeps being served. Only a question with no answer at
+ * all waits for a live call. Answers are never edited. Default cacheHours is 168 (a week).
  */
+import { after } from "next/server";
 import type { Site } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { enginePost, type AnswerAnalysis, type EngineAnswer } from "@/lib/visibility/engineService";
@@ -81,7 +85,12 @@ export async function footerAnswers(site: Site, promptId: string): Promise<{ que
     ]);
     const stats = { named, runs };
     if (latest && latest.executedAt >= freshAfter) return card(engine, latest, { cached: true, stale: false, stats, question });
-    if (!(await budgetAllows(site))) return card(engine, latest, { cached: true, stale: Boolean(latest), stats, question });
+    if (latest) {
+      // Never make a visitor wait on the engine when there is an answer to show.
+      scheduleRefresh(site, prompt.id, prompt.versions[0]?.id ?? null, engine, question);
+      return card(engine, latest, { cached: true, stale: true, stats, question });
+    }
+    if (!(await budgetAllows(site))) return card(engine, latest, { cached: true, stale: false, stats, question });
     try {
       const fresh = await freshAnswer(site, prompt.id, prompt.versions[0]?.id ?? null, engine, question);
       if (fresh) return card(engine, fresh, { cached: false, stale: false, stats, question });
@@ -91,6 +100,23 @@ export async function footerAnswers(site: Site, promptId: string): Promise<{ que
     return card(engine, latest, { cached: true, stale: Boolean(latest), stats, question });
   }));
   return { question, cards };
+}
+
+/** One background refresh per question × engine per 10 minutes (shared counter, so it holds across instances). */
+const REFRESH_EVERY_S = 600;
+function scheduleRefresh(site: Site, promptId: string, versionId: string | null, engine: Engine, question: string) {
+  after(async () => {
+    try {
+      const slot = Math.floor(Date.now() / (REFRESH_EVERY_S * 1000));
+      if ((await incrCounter(`refresh:${promptId}:${engine}:${slot}`, REFRESH_EVERY_S * 2)) !== 1) return;
+      if (!(await budgetAllows(site))) return;
+      const t = Date.now();
+      const fresh = await freshAnswer(site, promptId, versionId, engine, question);
+      console.info(`[ask-ai] background refresh ${engine} ${promptId}: ${fresh ? "ok" : "engine returned no answer"} in ${Date.now() - t} ms`);
+    } catch (e) {
+      console.error(`[ask-ai] background refresh ${engine} ${promptId} failed`, e);
+    }
+  });
 }
 
 async function freshAnswer(site: Site, promptId: string, versionId: string | null, engine: Engine, question: string) {
