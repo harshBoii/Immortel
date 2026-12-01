@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { availableEngines } from "@/lib/visibility/engineService";
 import { newSiteKey, newToken } from "@/lib/askai/crypto";
-import { widgetAppUrl } from "@/lib/askai/appUrl";
+import { originFromHeaders, resolveWidgetAppUrl } from "@/lib/askai/appUrl";
 import { cleanDomains } from "@/lib/askai/domains";
 import { Page } from "@/app/components/visibility/ui";
 import { WidgetSetup } from "@/app/components/visibility/WidgetSetup";
@@ -31,7 +32,7 @@ export default async function SetupPage() {
     });
   }
   const footerQuestions = await prisma.prompt.findMany({ where: { companyId, isFooter: true, isActive: true }, select: { id: true, query: true }, take: 6 });
-  const appUrl = widgetAppUrl();
+  const appUrl = await resolveWidgetAppUrl(originFromHeaders(await headers()));
   return (
     <Page title="Ask AI · Widget setup" subtitle={`A footer row on your site: visitors see real ${engineList(available)} answers about you, keep chatting, and you get qualified leads with a summary of every chat.`}>
       <WidgetSetup site={JSON.parse(JSON.stringify(site))} appUrl={appUrl} footerQuestions={footerQuestions} available={available} />

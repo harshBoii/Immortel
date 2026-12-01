@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { buildZip } from "@/lib/zip";
-import { widgetAppUrl } from "@/lib/askai/appUrl";
+import { originFromHeaders, resolveWidgetAppUrl } from "@/lib/askai/appUrl";
 
 /**
  * The WordPress plugin, built on download with this app's address as its default "Immortel URL", so the owner
@@ -11,7 +11,7 @@ const DIR = path.join(process.cwd(), "integrations/wordpress/immortel-ask-ai");
 const DEFAULT_LINE = /const IMMORTEL_AA_DEFAULT_URL = '[^']*';/;
 
 export async function GET(request: Request) {
-  const appUrl = widgetAppUrl(new URL(request.url).origin);
+  const appUrl = await resolveWidgetAppUrl(originFromHeaders(request.headers) ?? new URL(request.url).origin);
   if (!/^https?:\/\/[^\s'"\\]+$/.test(appUrl)) return new Response("App URL is not configured", { status: 500 });
   const [php, readme] = await Promise.all([readFile(path.join(DIR, "immortel-ask-ai.php"), "utf8"), readFile(path.join(DIR, "readme.txt"), "utf8")]);
   if (!DEFAULT_LINE.test(php)) return new Response("Plugin source is missing its default URL", { status: 500 });
