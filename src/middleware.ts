@@ -107,7 +107,7 @@ export function middleware(request: NextRequest) {
   }
 
   if (!hasValidAuthCookie(request)) {
-    const landingUrl = new URL('/landing', request.url);
+    const landingUrl = new URL('/landing/floatic', request.url);
     landingUrl.searchParams.set('from', pathname);
     return NextResponse.redirect(landingUrl);
   }

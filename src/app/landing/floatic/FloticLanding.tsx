@@ -60,8 +60,9 @@ function EngineLogo({ name }: { name: string }) {
   const { Icon, color } = logo;
   return <span className="engine-logo" style={{ color }} aria-hidden="true"><Icon /></span>;
 }
-function placeholderClick(eventName: string, placement: string): MouseEventHandler<HTMLAnchorElement> {
-  return (event) => { event.preventDefault(); void trackEvent(eventName, { placement }); };
+/** CTAs go to sign-in; the click is recorded only if the visitor allowed analytics. */
+function ctaClick(placement: string): MouseEventHandler<HTMLAnchorElement> {
+  return () => { void trackEvent("cta_click", { placement }); };
 }
 function Wordmark() {
   return <a className="wordmark" href="/landing/floatic" aria-label="Flotic home"><Layers aria-hidden="true" /><span>flotic<span className="wordmark-period">.</span></span></a>;
@@ -72,13 +73,13 @@ export default function FloticLanding() {
   return <main className="flotic-page">
     <header className="site-header"><Wordmark />
       <nav aria-label="Main navigation"><a href="#the-footer">The footer</a><a href="#how-it-works">How it works</a><a href="#trust">Our approach</a></nav>
-      <Button asChild variant="outline" className="nav-cta"><a href="#" onClick={placeholderClick("cta_click", "navigation")}>Get started <ArrowUpRight /></a></Button>
+      <Button asChild variant="outline" className="nav-cta"><a href="/login" onClick={ctaClick("navigation")}>Get started <ArrowUpRight /></a></Button>
     </header>
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-text"><p className="eyebrow"><span className="status-dot" /> A new chapter for your website</p>
         <h1 id="hero-title">The default footer<br />for the <span>AI era.</span></h1>
         <p className="hero-description">The last thing on your page.<br />The first place for their next question.</p>
-        <div className="hero-actions"><Button asChild className="flotic-button"><a href="#" onClick={placeholderClick("cta_click", "hero")}>Get a free brand check <ArrowUpRight /></a></Button><a className="text-link" href="#the-footer">Meet your new footer <ArrowRight /></a></div>
+        <div className="hero-actions"><Button asChild className="flotic-button"><a href="/login" onClick={ctaClick("hero")}>Get a free brand check <ArrowUpRight /></a></Button><a className="text-link" href="#the-footer">Meet your new footer <ArrowRight /></a></div>
         <p className="micro-copy">Your brand. Your website. A whole new conversation.</p>
       </div>
       <div className="product-stage" id="the-footer">
@@ -106,7 +107,7 @@ export default function FloticLanding() {
       <p className="platforms-footnote"><Check aria-hidden="true" /> One snippet. Your markup, your styles, your domain.</p>
     </section>
     <section className="principles-section" id="trust"><div><p className="eyebrow">03 / Quietly considered</p><h2>More intelligence.<br />Less interruption.</h2></div><div className="principle-list"><div><ShieldCheck /><span><h3>Clear about what you’re seeing.</h3><p>Examples stay examples. AI-generated answers keep their source and context.</p></span></div><div><Layers /><span><h3>Your site still feels like your site.</h3><p>A familiar place for a new kind of conversation.</p></span></div><div><Globe /><span><h3>Privacy isn’t an afterthought.</h3><p>Anonymous visit counts. Your choice on optional action analytics.</p></span></div></div></section>
-    <section className="closing-section"><p className="eyebrow">THE NEXT CHAPTER STARTS AT THE BOTTOM.</p><h2>Make room for<br />what comes next.</h2><Button asChild className="flotic-button"><a href="#" onClick={placeholderClick("cta_click", "closing")}>Get a free brand check <ArrowUpRight /></a></Button><span>No noise. Just a better footer.</span></section>
+    <section className="closing-section"><p className="eyebrow">THE NEXT CHAPTER STARTS AT THE BOTTOM.</p><h2>Make room for<br />what comes next.</h2><Button asChild className="flotic-button"><a href="/login" onClick={ctaClick("closing")}>Get a free brand check <ArrowUpRight /></a></Button><span>No noise. Just a better footer.</span></section>
     <footer className="site-footer"><div className="footer-top"><Wordmark /><p>The default footer for the AI era.</p><a href="#hero-title" className="back-top" aria-label="Back to top"><ArrowUpRight /></a></div>
       <section className="own-footer-widget" aria-labelledby="own-footer-title">
         <div className="own-footer-heading"><Sparkles aria-hidden="true" /><h2 id="own-footer-title">Ask AI about Flotic</h2><span>Starting with our own footer.</span></div>
