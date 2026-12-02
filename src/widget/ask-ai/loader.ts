@@ -10,6 +10,7 @@
  * - Loads the expanded view (Preact) only when a visitor picks a question.
  */
 import type { Ctx, Theme, WidgetConfig } from "./types";
+import { engineLogo, hasLogo } from "./logos";
 
 (function () {
   const script = (document.currentScript as HTMLScriptElement | null) ?? document.querySelector<HTMLScriptElement>("script[data-site-key]");
@@ -122,25 +123,36 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
 :host{all:initial;display:block}
 .card{box-sizing:border-box;width:100%;font-family:var(--ia-font);color:var(--ia-text);background:transparent;
  padding:clamp(28px,4vw,48px) clamp(20px,2.75vw,48px) clamp(24px,3vw,40px);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-.top{display:flex;align-items:baseline;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--ia-border)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--ia-border)}
+.head{display:flex;flex-direction:column;gap:4px;min-width:0}
 .title{margin:0;font-size:11.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1.4}
 .sub{margin:0;font-size:12.5px;color:var(--ia-muted);line-height:1.45}
+.engines{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.eng{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;line-height:1;letter-spacing:-.005em;padding:6px 11px 6px 8px;border:1px solid var(--ia-border);border-radius:999px;white-space:nowrap}
+.eng .ia-logo{display:block}
+.marks{display:inline-flex;align-items:center;flex:none;margin-top:.1em}
+.mark{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--ia-bg);box-shadow:0 0 0 1px var(--ia-border);margin-left:-5px}
+.mark:first-child{margin-left:0}
+.right{display:flex;align-items:center;gap:14px;flex:none}
 .pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));column-gap:clamp(16px,3vw,48px)}
 .pill{box-sizing:border-box;font:inherit;font-size:clamp(15px,1.15vw,17px);font-weight:400;line-height:1.4;letter-spacing:-.005em;color:var(--ia-text);text-align:left;
  background:transparent;border:0;border-bottom:1px solid var(--ia-border);border-radius:0;padding:18px 0;margin:0;cursor:pointer;
  display:flex;align-items:flex-start;justify-content:space-between;gap:20px;width:100%;transition:color 160ms ease}
-.pill span{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;text-decoration-thickness:1px;transition:text-decoration-color 160ms ease}
-.pill svg{flex:none;margin-top:.3em;opacity:.55;transition:transform 200ms cubic-bezier(.2,.8,.2,1),opacity 160ms ease}
-.pill:hover span{text-decoration-color:currentColor}
-.pill:hover svg{opacity:1;transform:translate(2px,-2px)}
-.pill[aria-pressed=true] span{text-decoration-color:currentColor}
-.pill[aria-pressed=true] svg{opacity:1;transform:rotate(135deg)}
+.pill .q{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;text-decoration-thickness:1px;transition:text-decoration-color 160ms ease}
+.pill .arr{flex:none;margin-top:.3em;opacity:.55;transition:transform 200ms cubic-bezier(.2,.8,.2,1),opacity 160ms ease}
+.pill:hover .q{text-decoration-color:currentColor}
+.pill:hover .arr{opacity:1;transform:translate(2px,-2px)}
+.pill:hover .mark{margin-left:-2px}
+.mark{transition:margin-left 200ms cubic-bezier(.2,.8,.2,1)}
+.pill[aria-pressed=true] .q{text-decoration-color:currentColor}
+.pill[aria-pressed=true] .arr{opacity:1;transform:rotate(135deg)}
 .pill:focus-visible{outline:1px solid var(--ia-text);outline-offset:4px}
 .skeleton{height:${ROW_H - 24}px;margin:12px clamp(20px,3vw,48px);border-top:1px solid rgba(127,127,127,.18)}
-@media (max-width:640px){.top{padding-bottom:12px}.pill{padding:15px 0}}
-@media (prefers-reduced-motion:reduce){.pill,.pill svg,.pill span{transition:none}}`;
+@media (max-width:640px){.top{padding-bottom:12px}.pill{padding:15px 0}.marks{display:none}}
+@media (prefers-reduced-motion:reduce){.pill,.pill .arr,.pill .q,.mark{transition:none}}`;
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
   /** Thin arrow-up-right; rotates to point down while the question is open. */
-  const ARROW = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>`;
+  const ARROW = `<svg class="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>`;
 
   async function main() {
     const { host, found } = place();
@@ -169,10 +181,15 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
     card.setAttribute("aria-label", `Ask AI about ${config.brandName}`);
     const engineNames = config.engines.map((e) => e.label);
     const enginesText = engineNames.length > 1 ? `${engineNames.slice(0, -1).join(", ")} and ${engineNames[engineNames.length - 1]}` : engineNames[0] ?? "AI engines";
+    // Every engine a visitor can hear from: the answer engines first, then follow-up-only ones.
+    const allEngines = [...config.engines, ...config.followUpEngines].filter((e, i, xs) => xs.findIndex((x) => x.engine === e.engine) === i);
+    const chip = (e: { engine: string; label: string }) => `<li class="eng" title="${esc(e.label)} · official API">${engineLogo(e.engine, 15)}<span>${esc(e.label)}</span></li>`;
+    const marks = config.engines.filter((e) => hasLogo(e.engine)).map((e) => `<span class="mark">${engineLogo(e.engine, 12)}</span>`).join("");
     card.innerHTML =
-      `<div class="top"><h2 class="title"></h2><p class="sub"></p></div><div class="pills" role="group"></div><div class="slot"></div>`;
+      `<div class="top"><div class="head"><h2 class="title"></h2><p class="sub"></p></div><ul class="engines" aria-label="AI engines">${allEngines.map(chip).join("")}</ul></div>` +
+      `<div class="pills" role="group"></div><div class="slot"></div>`;
     card.querySelector(".title")!.textContent = `Ask AI about ${config.brandName}`;
-    card.querySelector(".sub")!.textContent = `Answers from ${enginesText}, via their official APIs`;
+    card.querySelector(".sub")!.textContent = `Real answers from ${enginesText}, through their official APIs`;
     const pillsEl = card.querySelector(".pills") as HTMLElement;
     pillsEl.setAttribute("aria-label", "Questions to ask AI");
     const slot = card.querySelector(".slot") as HTMLElement;
@@ -185,8 +202,9 @@ import type { Ctx, Theme, WidgetConfig } from "./types";
       b.dataset.qid = q.id;
       b.setAttribute("aria-pressed", "false");
       b.title = q.text;
-      b.innerHTML = `<span></span>${ARROW}`;
-      b.querySelector("span")!.textContent = q.text;
+      b.innerHTML = `<span class="q"></span><span class="right"><span class="marks" aria-hidden="true">${marks}</span>${ARROW}</span>`;
+      b.querySelector(".q")!.textContent = q.text;
+      b.setAttribute("aria-label", `${q.text} — see what ${enginesText} say`);
       pillsEl.appendChild(b);
       pills.push(b);
     }

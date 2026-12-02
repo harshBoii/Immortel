@@ -27,7 +27,23 @@ export const PANEL_CSS = `
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--ia-border);margin-bottom:10px}
 .tab{font:inherit;font-size:13px;font-weight:600;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--ia-muted);padding:6px 10px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-bottom:-1px}
 .tab[aria-selected=true]{color:var(--ia-text);border-bottom-color:var(--ia-accent)}
-.tab .api{font-weight:400;font-size:11.5px}
+.tab{font-weight:500;gap:7px;padding:8px 12px 10px;transition:color 120ms}
+.tab:hover{color:var(--ia-text)}
+.tab[aria-selected=false] .lg{opacity:.7;filter:grayscale(.35)}
+.lg{display:inline-flex;line-height:0}
+.who-row{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.av{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:50%;box-shadow:0 0 0 1px var(--ia-border);background:var(--ia-bg)}
+.av-CHATGPT{background:var(--ia-text);color:var(--ia-bg);box-shadow:none}
+.av-CLAUDE{background:color-mix(in srgb,#D97757 14%,var(--ia-bg));box-shadow:none}
+.av-PERPLEXITY{background:color-mix(in srgb,#1F8A95 14%,var(--ia-bg));box-shadow:none}
+.who-name{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.who-meta{font-size:11.5px;color:var(--ia-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Each answer is set the way its own app sets it, so it reads like the source it came from. */
+.ans.f-CHATGPT{font-family:ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.7;letter-spacing:-.003em}
+.ans.f-CLAUDE{font-family:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:15.5px;line-height:1.65}
+.ans.f-GEMINI{font-family:"Google Sans Text","Google Sans",Roboto,ui-sans-serif,system-ui,sans-serif;font-size:15px;line-height:1.75}
+.ans.f-PERPLEXITY{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.65;letter-spacing:-.005em}
+.ans.f-CLAUDE .md-h,.ans.f-CLAUDE strong{font-weight:600}
 .badge{font-size:11px;font-weight:500;border:1px solid var(--ia-border);border-radius:999px;padding:0 6px;color:var(--ia-muted)}
 .ans-card{display:flex;flex-direction:column;gap:8px;animation:ia-fade 160ms ease-out both}
 .ans-card[hidden]{display:none}
@@ -46,12 +62,14 @@ export const PANEL_CSS = `
 @keyframes shimmer{to{background-position:-200% 0}}
 .fu{margin-top:14px;padding-top:12px;border-top:1px dashed var(--ia-border)}
 .fu-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--ia-muted);margin-bottom:8px}
-.chip{font:inherit;font-size:12px;border:1px solid var(--ia-border);background:transparent;color:var(--ia-text);border-radius:var(--ia-radius);padding:3px 10px;cursor:pointer}
+.chip{font:inherit;font-size:12px;font-weight:500;border:1px solid var(--ia-border);background:transparent;color:var(--ia-text);border-radius:999px;padding:4px 11px 4px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:border-color 120ms,background 120ms}
+.fu-hd .chip[aria-pressed=false]{color:var(--ia-muted)}
+.fu-hd .chip[aria-pressed=false] .lg{opacity:.6;filter:grayscale(.5)}
 .chip[aria-pressed=true],.chip[aria-checked=true]{background:var(--ia-hover);color:var(--ia-text);border-color:var(--ia-text)}
 .thread{display:flex;flex-direction:column;gap:8px}
 .msg{animation:ia-in 200ms ease-out both;font-size:13.5px}
 .msg.v{align-self:flex-end;max-width:85%;background:var(--ia-hover);padding:7px 12px;border-radius:14px 14px 4px 14px}
-.msg.e{border:1px solid var(--ia-border);border-radius:12px;padding:8px 12px}
+.msg.e{border:1px solid var(--ia-border);border-radius:12px;padding:12px 14px}
 .msg.e .who{font-size:11.5px;font-weight:600;color:var(--ia-muted);margin-bottom:2px}
 .msg.b{border-left:3px solid var(--ia-accent);padding:3px 10px}
 .msg.b .who{font-size:11px;color:var(--ia-muted)}

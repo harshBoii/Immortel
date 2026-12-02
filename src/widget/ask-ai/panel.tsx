@@ -8,6 +8,7 @@
 import { render } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { PANEL_CSS } from "./styles";
+import { engineLogo } from "./logos";
 import { FormCard, validate, type FormState } from "./FormStep";
 import { Md, truncateMd } from "./md";
 import type { AnswerCard, Ctx, FormDef } from "./types";
@@ -54,15 +55,32 @@ async function post<T>(ctx: Ctx, path: string, body: Record<string, unknown>): P
   return { ok: res.ok, status: res.status, data };
 }
 
+/** An engine's brand mark (decorative; the name is always written next to it). */
+function Logo({ engine, size = 14 }: { engine: string; size?: number }) {
+  return <span class="lg" aria-hidden="true" dangerouslySetInnerHTML={{ __html: engineLogo(engine, size) }} />;
+}
+
+/** Avatar + name + model, like the header of a reply in the engine's own app. */
+function Who({ engine, label, model, extra }: { engine: string; label: string; model?: string | null; extra?: string }) {
+  return (
+    <div class="who-row">
+      <span class={`av av-${engine}`}><Logo engine={engine} size={15} /></span>
+      <span class="who-name">{label}</span>
+      <span class="who-meta">{[model, extra].filter(Boolean).join(" · ")}</span>
+    </div>
+  );
+}
+
 function Card({ c, ctx, active }: { c: AnswerCard; ctx: Ctx; active: boolean }) {
   const [more, setMore] = useState(false);
   const { text: short, cut: long } = truncateMd(c.text, 700);
   return (
     <article class="ans-card" data-testid="answer-card" role="tabpanel" id={`ia-tab-${c.engine}`} hidden={!active}>
       <h3 class="sr">{c.label} (API)</h3>
+      <Who engine={c.engine} label={c.label} model={c.model} extra="via official API" />
       {c.status !== "OK" ? <p class="meta">{c.label} is unavailable right now.</p> : (
         <>
-          <div class="ans"><Md text={long && !more ? short : c.text} /></div>
+          <div class={`ans f-${c.engine}`}><Md text={long && !more ? short : c.text} /></div>
           {long ? <button class="btn link" onClick={() => setMore(!more)}>{more ? "Show less" : "Show more"}</button> : null}
           <div class="card-foot">
             <span class="meta">
@@ -359,7 +377,7 @@ function App({ ctx, register, onCollapse }: { ctx: Ctx; register: (api: { open: 
                   {(cards ?? cfg.engines.map((e) => ({ engine: e.engine, label: e.label, status: "OK", stats: { named: 0, runs: 0 } }) as unknown as AnswerCard)).map((c) => (
                     <button key={c.engine} role="tab" class="tab" aria-selected={activeTab === c.engine} aria-controls={`ia-tab-${c.engine}`}
                       data-testid={`tab-${c.engine}`} onClick={() => { setTab(c.engine); ctx.track("engine_tab", { engine: c.engine, view: "answer" }, session?.id); }}>
-                      {c.label} <span class="api">(API)</span>{cards && c.stats.runs ? <span class="badge">{c.stats.named}/{c.stats.runs}</span> : null}
+                      <Logo engine={c.engine} size={15} />{c.label}{cards && c.stats.runs ? <span class="badge">{c.stats.named}/{c.stats.runs}</span> : null}
                     </button>
                   ))}
                 </div>
@@ -377,7 +395,7 @@ function App({ ctx, register, onCollapse }: { ctx: Ctx; register: (api: { open: 
                   return <button key={e.engine} class="chip" aria-pressed={on} data-testid={`engine-${e.engine}`} onClick={() => {
                     ctx.track("engine_tab", { engine: e.engine, on: !on }, session?.id);
                     setEngines((xs) => on ? (xs.length > 1 ? xs.filter((x) => x !== e.engine) : xs) : xs.length >= cfg.limits.maxEnginesPerMsg ? [...xs.slice(1), e.engine] : [...xs, e.engine]);
-                  }}>{e.label}{on ? " ✓" : ""}</button>;
+                  }}><Logo engine={e.engine} size={13} />{e.label}</button>;
                 })}
               </div>
               <div class="thread" data-testid="thread">
@@ -385,8 +403,8 @@ function App({ ctx, register, onCollapse }: { ctx: Ctx; register: (api: { open: 
                   if (it.kind === "visitor") return <div key={it.id} class="msg v">{it.text}</div>;
                   if (it.kind === "engine") return (
                     <div key={it.id} class="msg e" data-testid="engine-reply">
-                      <div class="who">{it.label} (API · live)</div>
-                      {it.status === "loading" ? <span class="typing" aria-label="thinking"><i /><i /><i /></span> : <div class="ans"><Md text={it.text} /></div>}
+                      <Who engine={it.engine} label={it.label} extra="live · official API" />
+                      {it.status === "loading" ? <span class="typing" aria-label="thinking"><i /><i /><i /></span> : <div class={`ans f-${it.engine}`}><Md text={it.text} /></div>}
                       {it.sources.length ? <p class="meta">{it.sources.slice(0, 4).map((s, k) => <span key={s.url}>{k ? " · " : ""}<a href={s.url} target="_blank" rel="noopener nofollow" style="color:inherit">{s.domain}</a></span>)}</p> : null}
                     </div>
                   );
@@ -425,7 +443,7 @@ function App({ ctx, register, onCollapse }: { ctx: Ctx; register: (api: { open: 
                     disabled={remaining <= 0} data-testid="composer"
                     onInput={(e) => setDraft((e.target as HTMLTextAreaElement).value)}
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-                  <button class="btn primary send" onClick={send} disabled={sending || !draft.trim() || remaining <= 0} data-testid="send" aria-label="Send">{sending ? "…" : "↑"}</button>
+                  <button class="btn primary send" onClick={send} disabled={sending || !draft.trim() || remaining <= 0} data-testid="send" aria-label="Send">{sending ? <span class="typing"><i /><i /><i /></span> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>}</button>
                 </div>
               )}
             </div>
