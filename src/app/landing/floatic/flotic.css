@@ -21,6 +21,15 @@
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
+/* globals.css paints every <main> white in some app themes (e.g. html.minimal:not(.dark) main),
+   which outranks the rule above. This page is always dark, whatever theme the visitor last used. */
+html main.flotic-page.flotic-page { background: var(--fl-paper) !important; color: var(--fl-ink); }
+html:has(main.flotic-page),
+html:has(main.flotic-page) body,
+html.minimal:not(.dark):has(main.flotic-page),
+html.minimal:not(.dark):has(main.flotic-page) body,
+html.minimal:not(.dark):has(main.flotic-page) body > div,
+html.monochrome:not(.dark):has(main.flotic-page) body { background: #0a0a0a !important; }
 .flotic-page *,
 .flotic-page *::before,
 .flotic-page *::after { box-sizing: border-box; }
