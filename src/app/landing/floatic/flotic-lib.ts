@@ -1,5 +1,5 @@
 // Helpers for the Flotic landing page (/landing/floatic): consent storage,
-// opt-in analytics, footer engine links and supported platforms.
+// opt-in analytics, pricing, the AI presence check types and supported platforms.
 
 export type ConsentCategory = "analytics";
 export type ConsentChoice = "granted" | "denied";
@@ -42,24 +42,38 @@ export async function trackEvent(name: string, props: Record<string, string> = {
   if (process.env.NODE_ENV !== "production") console.debug("[flotic] event", name, props);
 }
 
-export const floticQuestion = "What is Flotic, and how does an AI footer help a website's visitors?";
+/** Our own Ask AI widget (the one customers embed) runs in this page's footer with Flotic's site key. */
+export const floticSiteKey = process.env.NEXT_PUBLIC_FLOTIC_SITE_KEY ?? "";
 
-export type FooterEngine = { name: string; url: string };
+export const widgetPricing = {
+  widgetPriceCents: 0,
+  freeAiEnquiries: 50,
+  trackedQueryPriceCents: 10,
+  currency: "USD",
+};
 
-export const footerEngines: FooterEngine[] = [
-  { name: "ChatGPT", url: "https://chatgpt.com/?q=" },
-  { name: "Claude", url: "https://claude.ai/new?q=" },
-  { name: "Perplexity", url: "https://www.perplexity.ai/search?q=" },
-];
+export type AeoEngineResult = { engine: string; label: string; answered: boolean; recognized: boolean; ownSiteCited: boolean };
 
-export function footerQuestionUrl(engine: FooterEngine): string {
-  return engine.url + encodeURIComponent(floticQuestion);
-}
+/** Response of POST /api/public/aeo-check (computed by the engine service). */
+export type AeoResult = {
+  productName: string;
+  website: string;
+  domain: string;
+  score: number;
+  strength: "strong" | "developing";
+  placement: "hero" | "footer";
+  summary: string;
+  signals: string[];
+  engines: AeoEngineResult[];
+  cached: boolean;
+  checkedAt: number;
+  remaining: number;
+};
 
 export const floticPlatforms = [
-  { name: "WordPress", note: "Plugin or snippet in your theme footer." },
+  { name: "WordPress", note: "Plugin or one snippet in your theme." },
   { name: "Shopify", note: "Theme app block, no code required." },
   { name: "Webflow", note: "Paste once in site-wide custom code." },
   { name: "Framer", note: "Drop in through the site's custom code settings." },
-  { name: "Any website", note: "One script tag, wherever your footer lives." },
+  { name: "Any website", note: "One script tag, wherever you place it." },
 ];
