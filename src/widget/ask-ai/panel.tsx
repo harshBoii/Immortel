@@ -366,7 +366,7 @@ function App({ ctx, register, onCollapse }: { ctx: Ctx; register: (api: { open: 
           onKeyDown={(e) => { if (e.key === "Escape" && !form) { e.stopPropagation(); collapse(); } }}>
           <div class="sr" aria-live="polite">{live}</div>
           <div class="bar">
-            <span class="status"><span class="dot" />Official APIs · not a live view of the apps{newest ? ` · ${ago(newest)}` : ""}</span>
+            <span class="status"><span class="dot" />Official APIs{newest ? ` · ${ago(newest)}` : ""}</span>
             <span class="ctas">{cfg.ctas.map((c) => <button key={c.formId} class="btn sm" onClick={() => openForm(c.formId, "cta")} data-testid={`cta-${c.formId}`}>{c.label}</button>)}</span>
             <button class="x" onClick={collapse} aria-label="Collapse" data-testid="collapse">✕</button>
           </div>

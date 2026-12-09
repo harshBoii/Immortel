@@ -152,7 +152,7 @@ function AeoChecker() {
           {!loading && <ArrowRight aria-hidden="true" />}
         </Button>
       </form>
-      <p className="checker-privacy">3 free checks a week · No sign-up · Results kept 7 days per website</p>
+      <p className="checker-privacy">3 free checks a week · No sign-up </p>
       {loading && <div className="checker-loading" role="status"><span className="scan-line" /><p>Asking AI engines about your product and reading your site’s public signals. This takes up to a minute.</p></div>}
       {error && <p className="checker-error" role="alert">{error}</p>}
       {!result && !loading && <div className="checker-empty"><div><span>Strong AEO</span><strong>Below hero sign-up</strong></div><ArrowRight aria-hidden="true" /><div><span>Developing AEO</span><strong>Footer placement</strong></div></div>}

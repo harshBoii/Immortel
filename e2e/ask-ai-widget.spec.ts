@@ -50,7 +50,6 @@ test("picking a question shows real engine answers, unedited, with honest labels
   await expect(cards.nth(0)).toBeVisible();
   await expect(cards.nth(1)).toBeHidden();
   await expect(cards.nth(0)).toContainText(/Named in \d+ of \d+ runs/);
-  await expect(page.locator(".status")).toContainText("not a live view of the apps");
   await expect(cards.nth(0).getByRole("link", { name: /Open in/ })).toHaveAttribute("href", /chatgpt\.com|claude\.ai/);
   // Markdown is rendered (no raw ** in the answer) and tabs switch engines.
   expect(await cards.nth(0).locator(".ans").innerText()).not.toContain("**");
