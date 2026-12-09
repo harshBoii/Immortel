@@ -89,12 +89,39 @@ export function json(request: Request, body: unknown, init: { status?: number; h
   return NextResponse.json(body, { status: init.status ?? 200, headers: { ...corsHeaders(request.headers.get("origin")), ...(init.headers ?? {}) } });
 }
 
+/**
+ * The page origin a widget request came from. Browsers omit `Origin` on same-origin GETs (e.g. the widget
+ * running on Immortel's own pages, like the Flotic landing footer), so fall back to the Referer, then to
+ * this request's own origin when the browser marks it same-origin.
+ */
+export function requestOrigin(request: Request): string | null {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== "null") return origin;
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin;
+    } catch {
+      // fall through
+    }
+  }
+  if (request.headers.get("sec-fetch-site") === "same-origin") {
+    try {
+      return new URL(request.url).origin;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 /** Resolve the site for a public request and enforce the origin check. */
 export async function publicSite(request: Request, siteKey: string | null | undefined) {
   const site = await siteByKey(siteKey);
   if (!site) return { error: json(request, { error: "Unknown site key" }, { status: 404 }) } as const;
-  if (!originAllowed(site, request.headers.get("origin"))) {
-    await recordBlockedOrigin(site, request.headers.get("origin"), request.headers.get("referer"));
+  const origin = requestOrigin(request);
+  if (!originAllowed(site, origin)) {
+    await recordBlockedOrigin(site, origin, request.headers.get("referer"));
     return { error: json(request, { error: "This domain is not allowed for this site key" }, { status: 403 }) } as const;
   }
   if (site.status === "PAUSED") return { error: json(request, { error: "paused" }, { status: 423 }) } as const;
