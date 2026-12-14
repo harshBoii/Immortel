@@ -2,10 +2,12 @@
  * The public address of this Floatic app, used in install snippets and plugin downloads so customer sites
  * load the widget from the app the owner actually signed up on.
  *
- * Configured addresses (NEXT_PUBLIC_APP_PRODUCTION_URL, then NEXT_PUBLIC_APP_URL) are only used when they
- * actually serve the widget: a domain that isn't pointed at the app yet would otherwise be baked into every
- * snippet and plugin download. If none responds, the address this request came in on is used.
+ * Candidates, in order: www.floatic.si, the configured addresses (NEXT_PUBLIC_APP_PRODUCTION_URL, then
+ * NEXT_PUBLIC_APP_URL), then the immortel.vercel.app fallback. Each is used only when it actually serves the
+ * widget, so a domain that stops serving is never baked into snippets and plugin downloads. If none responds,
+ * the address this request came in on is used.
  */
+import { FALLBACK_APP_URL, PRIMARY_APP_URL } from "@/lib/appDomain";
 
 function clean(url: string | undefined | null): string {
   return (url || "").trim().replace(/\/$/, "");
@@ -13,7 +15,7 @@ function clean(url: string | undefined | null): string {
 
 /** Synchronous best guess with no network check — prefer resolveWidgetAppUrl. */
 export function widgetAppUrl(requestOrigin?: string): string {
-  return clean(process.env.NEXT_PUBLIC_APP_PRODUCTION_URL || process.env.NEXT_PUBLIC_APP_URL || requestOrigin);
+  return clean(PRIMARY_APP_URL || requestOrigin);
 }
 
 type Probe = { origin: string | null; at: number };
@@ -43,7 +45,9 @@ async function servingOrigin(url: string): Promise<string | null> {
 }
 
 export async function resolveWidgetAppUrl(requestOrigin?: string | null): Promise<string> {
-  const configured = [process.env.NEXT_PUBLIC_APP_PRODUCTION_URL, process.env.NEXT_PUBLIC_APP_URL].map(clean).filter((u) => /^https?:\/\//.test(u));
+  const configured = [PRIMARY_APP_URL, process.env.NEXT_PUBLIC_APP_PRODUCTION_URL, process.env.NEXT_PUBLIC_APP_URL, FALLBACK_APP_URL]
+    .map(clean)
+    .filter((u) => /^https?:\/\//.test(u));
   const self = clean(requestOrigin);
   for (const url of [...new Set(configured)]) {
     if (url === self) return url; // that's us — no need to probe

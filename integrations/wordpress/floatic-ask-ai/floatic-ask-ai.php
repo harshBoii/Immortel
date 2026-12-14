@@ -17,7 +17,7 @@ const FLOATIC_AA_BOTS_OPT = 'floatic_ask_ai_bot_visits';
 const FLOATIC_AA_LLMS_OPT = 'floatic_ask_ai_llms_txt';
 const FLOATIC_AA_SCHEMA_OPT = 'floatic_ask_ai_schema_urls';
 /** The Floatic app this copy was downloaded from (filled in at download time). */
-const FLOATIC_AA_DEFAULT_URL = 'https://immortel.vercel.app';
+const FLOATIC_AA_DEFAULT_URL = 'https://www.floatic.si';
 /** Option names used before the rename to Floatic: read as a fallback so existing settings and data carry over. */
 const FLOATIC_AA_LEGACY_PREFIX = 'immortel_ask_ai';
 const FLOATIC_AA_BOT_RE = '/(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|anthropic-ai|PerplexityBot|Perplexity-User|Google-Extended|Applebot-Extended|CCBot|Bytespider|meta-externalagent)/i';

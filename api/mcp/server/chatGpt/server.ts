@@ -1,3 +1,4 @@
+import { PRIMARY_APP_URL, APP_URLS } from "../../../../src/lib/appDomain";
 import {
     registerAppResource,
     registerAppTool,

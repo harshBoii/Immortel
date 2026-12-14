@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { PRIMARY_APP_URL } from "@/lib/appDomain";
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Globe, ShoppingBag, Store, ExternalLink, Copy, Check } from 'lucide-react';
@@ -11,7 +12,7 @@ import { ViewMoreDropdown } from '@/app/components/common/UI/ViewMoreDropdown';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const MCP_SERVER_URL = 'https://immortell.shop/api/mcpServer';
+const MCP_SERVER_URL = `${PRIMARY_APP_URL}/api/mcpServer`;
 
 type ModalTarget = 'mcp' | 'shopify' | 'woocommerce' | 'wordpress' | 'meta' | null;
 

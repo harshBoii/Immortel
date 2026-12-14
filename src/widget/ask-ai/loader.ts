@@ -1,7 +1,7 @@
 /**
  * Ask AI footer loader (IIFE, no dependencies). Budget: ≤ 15 KB gzipped (checked in CI).
  *
- *   <script src="https://app.immortel.ai/widget/ask-ai.js" data-site-key="pk_…" async></script>
+ *   <script src="https://www.floatic.si/widget/ask-ai.js" data-site-key="pk_…" async></script>
  *
  * - Renders a compact card (title + question pills) inside a Shadow DOM, reserving its height first
  *   (no layout shift). Picking a question expands the SAME card in place to a small–medium height.

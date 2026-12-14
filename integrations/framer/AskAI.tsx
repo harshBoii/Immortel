@@ -12,7 +12,7 @@ export default function AskAI({ siteKey, appUrl }: { siteKey: string; appUrl: st
         const id = "floatic-ask-ai-anchor"
         ref.current.id = id
         const s = document.createElement("script")
-        s.src = `${(appUrl || "https://immortel.vercel.app").replace(/\/$/, "")}/widget/ask-ai.js`
+        s.src = `${(appUrl || "https://www.floatic.si").replace(/\/$/, "")}/widget/ask-ai.js`
         s.async = true
         s.dataset.siteKey = siteKey
         s.dataset.anchor = `#${id}`
@@ -24,5 +24,5 @@ export default function AskAI({ siteKey, appUrl }: { siteKey: string; appUrl: st
 
 addPropertyControls(AskAI, {
     siteKey: { type: ControlType.String, title: "Site key", placeholder: "pk_…" },
-    appUrl: { type: ControlType.String, title: "Floatic URL", defaultValue: "https://immortel.vercel.app" },
+    appUrl: { type: ControlType.String, title: "Floatic URL", defaultValue: "https://www.floatic.si" },
 })

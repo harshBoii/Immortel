@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { PRIMARY_APP_URL } from "@/lib/appDomain";
 import { SiGoogle, SiOpenai, SiPerplexity } from 'react-icons/si';
 
-const MCP_LINK = 'https://immortel.vercel.app/api/mcpServer';
+const MCP_LINK = `${PRIMARY_APP_URL}/api/mcpServer`;
 
 const PLATFORM_ICONS = {
   chatgpt: SiOpenai,

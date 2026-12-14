@@ -1,3 +1,4 @@
+import { PRIMARY_APP_URL, APP_URLS } from "@/lib/appDomain";
 import {
     registerAppResource,
     registerAppTool,
@@ -22,9 +23,9 @@ import {
   
   const PORT = process.env.MCP_PORT ? Number(process.env.MCP_PORT) : 3001;
   const FLOATIC_BASE_URL =
-    process.env.FLOATIC_API_BASE_URL ?? process.env.IMMORTEL_API_BASE_URL ?? "https://immortel.vercel.app";
+    process.env.FLOATIC_API_BASE_URL ?? process.env.IMMORTEL_API_BASE_URL ?? PRIMARY_APP_URL;
   
-  const WIDGET_DOMAIN = "https://immortel.vercel.app";
+  const WIDGET_DOMAIN = PRIMARY_APP_URL;
   
   
   
@@ -980,7 +981,7 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
         const landingUrl =
           (typeof opts.landingUrl === "string" && opts.landingUrl.trim()) ||
           (auth.company.website?.trim() ?? "") ||
-          "https://immortel.vercel.app";
+          PRIMARY_APP_URL;
         const headline = (opts.headline?.trim() || fileName.replace(/\.[^.]+$/, "") || "Ad").slice(0, 255);
         const primaryText = opts.primaryText?.trim() || "";
         const description = opts.description?.trim() || "";
@@ -1382,7 +1383,7 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
         const landingUrl =
           (typeof opts.landingUrl === "string" && opts.landingUrl.trim()) ||
           (auth.company.website?.trim() ?? "") ||
-          "https://immortel.vercel.app";
+          PRIMARY_APP_URL;
         const headline = (opts.headline?.trim() || fileName.replace(/\.[^.]+$/, "") || "Video Ad").slice(0, 255);
         const primaryText = opts.primaryText?.trim() || "";
         const description = opts.description?.trim() || "";
@@ -2107,8 +2108,8 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
           _meta: {
             ui: {
               csp: {
-                resourceDomains: [WIDGET_DOMAIN],
-                connectDomains: [WIDGET_DOMAIN],
+                resourceDomains: [...APP_URLS],
+                connectDomains: [...APP_URLS],
               },
             },
           },
@@ -2141,8 +2142,8 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
           _meta: {
             ui: {
               csp: {
-                resourceDomains: [WIDGET_DOMAIN],
-                connectDomains: [WIDGET_DOMAIN],
+                resourceDomains: [...APP_URLS],
+                connectDomains: [...APP_URLS],
               },
             },
           },

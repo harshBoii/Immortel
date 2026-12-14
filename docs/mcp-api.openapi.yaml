@@ -9,7 +9,9 @@ info:
   version: 1.0.0
 
 servers:
+  - url: https://www.floatic.si
   - url: https://immortel.vercel.app
+    description: Fallback (same deployment)
     description: Production
 
 paths:

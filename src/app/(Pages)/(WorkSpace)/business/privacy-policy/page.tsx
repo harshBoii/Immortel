@@ -89,7 +89,7 @@ const sections = [
     body: [
       "For privacy-related questions or data requests:",
       "Email: admin@moonknight.com",
-      "App: Floatic — immortel.vercel.app",
+      "App: Floatic — floatic.si",
     ],
   },
 ];
