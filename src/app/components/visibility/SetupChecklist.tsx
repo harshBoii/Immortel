@@ -25,7 +25,7 @@ export async function SetupChecklist({ companyId }: { companyId: string }) {
     { key: "facts", title: "Brand facts", detail: facts ? `${facts} confirmed${toReview ? ` · ${toReview} to review` : ""}` : toReview ? `${toReview} suggested — confirm the right ones` : "Read your website for prices, free plan and company details, then confirm.", done: facts > 0, href: "/visibility/facts", cta: toReview ? "Review facts" : "Read my website" },
     { key: "prompts", title: "Prompts to track", detail: prompts ? `${prompts} active` : "Pick the questions buyers ask AI in your category.", done: prompts >= 5, href: "/visibility/prompts", cta: "Suggest prompts" },
     { key: "crawler", title: "AI crawler check", detail: audit ? "Done" : "See whether GPTBot, ClaudeBot and PerplexityBot can read your pages.", done: Boolean(audit), href: "/visibility/crawler", cta: "Run check" },
-    { key: "run", title: "First measurement", detail: batch ? "Done" : "Ask the engines your prompts (a few rupees per run) — use “Run now” above.", done: Boolean(batch), href: "/visibility", cta: "Run now ↑" },
+    { key: "run", title: "First measurement", detail: batch ? "Done" : "Ask the engines your prompts (a few rupees per run) — use “Run now” above.", done: Boolean(batch), href: "/", cta: "Run now ↑" },
     { key: "widget", title: "Ask AI on your site", detail: site ? `Widget ${site.status.toLowerCase()}` : "Optional: real engine answers in your site's footer, with lead capture.", done: site?.status === "LIVE", href: "/ask-ai/setup", cta: "Set up", optional: true },
   ];
   const required = steps.filter((s) => !s.optional);

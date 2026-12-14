@@ -126,7 +126,8 @@ type MainSection = {
 };
 
 const MAIN_SECTIONS: MainSection[] = [
-  { id: 'home',      label: 'Home',      icon: IconHome,   hasSecondary: true },
+  // Home is no longer in the primary nav: AI Visibility is the home page (/). Kept hidden for /hq.
+  { id: 'home',      label: 'Home',      icon: IconHome,   hasSecondary: true, hidden: true },
   { id: 'visibility', label: 'AI Visibility', icon: Gauge,             hasSecondary: true },
   { id: 'askai',      label: 'Ask AI',        icon: MessageCircle,     hasSecondary: true },
   { id: 'setup',      label: 'Setup',         icon: SlidersHorizontal, hasSecondary: true },
@@ -468,7 +469,7 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
       return (
         <>
           <SectionLabel label="AI Visibility" />
-          <SecondaryNavItem icon={Gauge}          label="Overview"             href="/visibility" exact />
+          <SecondaryNavItem icon={Gauge}          label="Overview"             href="/" exact />
           <SecondaryNavItem icon={ListChecks}     label="Fix queue"            href="/visibility/fixes" />
           <SecondaryNavItem icon={Medal}          label="Mentions & citations" href="/visibility/answers" />
           <SecondaryNavItem icon={Swords}         label="Competitors"          href="/visibility/competitors" />
@@ -546,7 +547,8 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
 /** Which primary section owns a URL (derived, so the right section is lit on first paint). */
 function sectionForPath(pathname: string | null): string {
   const p = pathname ?? '';
-  if (p === '/' || p.startsWith('/hq')) return 'home';
+  if (p === '/') return 'visibility';
+  if (p.startsWith('/hq')) return 'home';
   if (p.startsWith('/ingestion')) return 'ingestion';
   if (/^\/visibility\/(facts|connections|methodology)/.test(p)) return 'setup';
   if (p.startsWith('/geo/data-mine')) return 'setup';
@@ -554,7 +556,7 @@ function sectionForPath(pathname: string | null): string {
   if (p.startsWith('/ask-ai')) return 'askai';
   if (p.startsWith('/geo')) return 'geo';
   if (/^\/(workspace|connection|jobs|shop)/.test(p)) return 'Workspace';
-  return 'home';
+  return 'visibility';
 }
 
 /* ============================================
@@ -589,7 +591,7 @@ export default function AppSidebar() {
     switch (sectionId) {
       case 'home':      return '/';
       case 'ingestion': return '/ingestion';
-      case 'visibility': return '/visibility';
+      case 'visibility': return '/';
       case 'askai':      return '/ask-ai/conversations';
       case 'setup':      return '/visibility/facts';
       case 'geo':        return '/geo/geoknight';
@@ -684,6 +686,10 @@ export default function AppSidebar() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl text-foreground" title="Floatic">
             <FloaticMark className="h-6 w-6" />
           </div>
+          {/* Same wordmark style as the top-left of /landing/floatic: DM Sans, bold, tight tracking */}
+          <p className="mt-1 text-center font-[family-name:var(--font-dm-sans)] text-[13px] font-bold leading-none tracking-[-0.03em] text-foreground">
+            floatic.
+          </p>
         </div>
 
         <div className="w-8 h-px bg-[var(--sidebar-glass-border)] mb-4 opacity-50" />

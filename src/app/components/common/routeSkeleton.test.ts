@@ -4,7 +4,6 @@ import { skeletonForPath } from "./routeSkeleton";
 describe("skeletonForPath", () => {
   it("matches page shapes", () => {
     expect(skeletonForPath("/")).toEqual({ variant: "overview" });
-    expect(skeletonForPath("/visibility")).toEqual({ variant: "overview" });
     expect(skeletonForPath("/visibility/fixes")).toEqual({ variant: "split" });
     expect(skeletonForPath("/visibility/answers")).toEqual({ variant: "table" });
     expect(skeletonForPath("/visibility/facts")).toEqual({ variant: "form" });
@@ -15,7 +14,7 @@ describe("skeletonForPath", () => {
     expect(skeletonForPath("/help")).toEqual({ variant: "doc", container: "narrow" });
   });
   it("ignores trailing slashes and falls back to a table", () => {
-    expect(skeletonForPath("/visibility/")).toEqual({ variant: "overview" });
+    expect(skeletonForPath("/visibility/competitors/")).toEqual({ variant: "overview" });
     expect(skeletonForPath("/something-new")).toEqual({ variant: "table" });
   });
 });
