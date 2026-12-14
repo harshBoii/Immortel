@@ -192,7 +192,7 @@ const PrimarySidebarIcon = ({
     </button>
     <span
       className={`mt-0.5 text-[9px] leading-none text-center transition-colors duration-200 ${
-        isActive ? 'text-[var(--sibling-primary)]/80 font-semibold' : 'text-muted-foreground/40'
+        isActive ? 'text-[var(--sibling-primary)] font-semibold' : 'text-muted-foreground'
       }`}
     >
       {label}
@@ -708,7 +708,7 @@ export default function AppSidebar() {
           <div className="w-8 h-px bg-[var(--sidebar-glass-border)] mb-2 opacity-50" />
 
           <ThemePicker orientation="vertical" />
-          <span id="sidebar-theme-toggle-label" className="text-[9px] leading-none text-muted-foreground/50 mb-1 mt-1">
+          <span id="sidebar-theme-toggle-label" className="text-[9px] leading-none text-muted-foreground mb-1 mt-1">
             Theme
           </span>
 
@@ -731,8 +731,8 @@ export default function AppSidebar() {
           <span
             className={`text-[9px] leading-none mb-1 transition-colors duration-200 ${
               activeSection === 'Workspace'
-                ? 'text-[var(--sibling-primary)]/80 font-semibold'
-                : 'text-muted-foreground/40'
+                ? 'text-[var(--sibling-primary)] font-semibold'
+                : 'text-muted-foreground'
             }`}
           >
             Workspace
@@ -745,7 +745,7 @@ export default function AppSidebar() {
           >
             <IconHelp className="w-[18px] h-[18px]" />
           </Link>
-          <span className="text-[9px] leading-none text-muted-foreground/40 mb-1">Help</span>
+          <span className="text-[9px] leading-none text-muted-foreground mb-1">Help</span>
 
           <button
             type="button"
@@ -755,7 +755,7 @@ export default function AppSidebar() {
           >
             <IconLogOut className="w-[18px] h-[18px]" />
           </button>
-          <span className="text-[9px] leading-none text-muted-foreground/40">Out</span>
+          <span className="text-[9px] leading-none text-muted-foreground">Out</span>
         </div>
       </aside>
 
