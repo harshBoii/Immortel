@@ -10,7 +10,7 @@ const themeScript = `
   var t = localStorage.getItem('theme');
   if (t === 'graphite') t = 'midnight';
   if (t !== 'dark' && t !== 'light' && t !== 'minimal' && t !== 'midnight' && t !== 'monochrome' && t !== 'paper') {
-    t = 'monochrome';
+    t = 'midnight';
   }
   var h = document.documentElement;
   h.classList.remove('dark', 'minimal', 'monochrome');

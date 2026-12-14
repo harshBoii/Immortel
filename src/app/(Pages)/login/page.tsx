@@ -245,8 +245,6 @@ export default function AuthPage() {
         <div className="relative w-32 h-32 rounded-2xl bg-white border border-[var(--glass-border)] shadow-lg flex items-center justify-center">
           <FloaticMark className="h-16 w-16 text-[#0a0a0a]" />
         </div>
-        {/* Live status dot */}
-        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-background shadow-sm shadow-emerald-400/50 animate-pulse" />
       </div>
 
       {/* Brand name */}
