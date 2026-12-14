@@ -83,7 +83,7 @@ export default function MCPPage() {
           MCP
         </h1>
         <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
-          Connect Immortel to AI assistants via the Model Context Protocol. Choose your platform below and follow the steps to get started.
+          Connect Floatic to AI assistants via the Model Context Protocol. Choose your platform below and follow the steps to get started.
         </p>
       </div>
 

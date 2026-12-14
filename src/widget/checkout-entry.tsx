@@ -3,7 +3,7 @@ import { App } from "@modelcontextprotocol/ext-apps";
 import Checkout from "./Checkout";
 
 
-const app = new App({ name: "Immortel Checkout", version: "1.0.0" });
+const app = new App({ name: "Floatic Checkout", version: "1.0.0" });
 
 const container =
   document.getElementById("root") ??

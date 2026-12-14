@@ -4,7 +4,7 @@ import { afterBatchDone, persistBatchResults } from "@/lib/visibility/runBatch";
 
 export const maxDuration = 300;
 
-/** Engine service → Immortel: a chunk of batch results (idempotent by answer key). */
+/** Engine service → Floatic: a chunk of batch results (idempotent by answer key). */
 export async function POST(request: Request) {
   if (!verifyIncomingSecret(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json();

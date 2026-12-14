@@ -14,8 +14,8 @@ import { engineLogo, hasLogo } from "./logos";
 
 (function () {
   const script = (document.currentScript as HTMLScriptElement | null) ?? document.querySelector<HTMLScriptElement>("script[data-site-key]");
-  if (!script || (window as unknown as { __immortelAskAi?: boolean }).__immortelAskAi) return;
-  (window as unknown as { __immortelAskAi?: boolean }).__immortelAskAi = true;
+  if (!script || (window as unknown as { __floaticAskAi?: boolean }).__floaticAskAi) return;
+  (window as unknown as { __floaticAskAi?: boolean }).__floaticAskAi = true;
   const key = script.dataset.siteKey || "";
   const base = new URL(script.src, location.href).origin;
   const ROW_H = 150; // compact card height incl. margins — reserved before data arrives
@@ -25,12 +25,14 @@ import { engineLogo, hasLogo } from "./logos";
     get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } },
   };
-  const optedOut = ls.get("immortel_optout") === "1";
-  let visitorId = optedOut ? "" : ls.get("immortel_vid") || "";
+  // floatic_* keys are current; floatic_* values from before the rename are carried over (an opt-out must survive it).
+  const optedOut = (ls.get("floatic_optout") ?? ls.get("immortel_optout")) === "1";
+  let visitorId = optedOut ? "" : ls.get("floatic_vid") || ls.get("immortel_vid") || "";
+  if (optedOut) ls.set("floatic_optout", "1");
   if (!visitorId) {
     visitorId = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, "").slice(0, 32);
-    if (!optedOut) ls.set("immortel_vid", visitorId);
   }
+  if (!optedOut) ls.set("floatic_vid", visitorId);
 
   const queue: Array<Record<string, unknown>> = [];
   let flushT: number | undefined;
@@ -53,7 +55,7 @@ import { engineLogo, hasLogo } from "./logos";
   // ── Placement ────────────────────────────────────────────────────────────
   function place(): { host: HTMLElement; found: string } {
     const host = document.createElement("div");
-    host.setAttribute("data-immortel-ask-ai", "");
+    host.setAttribute("data-floatic-ask-ai", "");
     host.style.cssText = `display:block;min-height:${ROW_H}px;width:100%;`;
     const anchorSel = script!.dataset.anchor;
     const anchor = anchorSel ? document.querySelector(anchorSel) : null;
@@ -158,7 +160,8 @@ import { engineLogo, hasLogo } from "./logos";
     const { host, found } = place();
     const shadow = host.attachShadow({ mode: "open" });
     shadow.innerHTML = `<style>${CARD_CSS}</style><div class="skeleton" aria-hidden="true"></div>`;
-    const setupToken = new URLSearchParams(location.search).get("immortel_setup");
+    const qs = new URLSearchParams(location.search);
+    const setupToken = qs.get("floatic_setup") || qs.get("immortel_setup"); // legacy links still work
     if (setupToken) {
       fetch(`${base}/api/public/ask-ai/setup`, {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -166,7 +169,7 @@ import { engineLogo, hasLogo } from "./logos";
       }).then((r) => {
         const b = document.createElement("div");
         b.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#141413;color:#fff;font:13px system-ui;padding:8px 14px;border-radius:8px";
-        b.textContent = r.ok ? `Immortel setup: theme + placement (${found}) sent ✓ — return to the dashboard` : "Immortel setup: invalid setup link";
+        b.textContent = r.ok ? `Floatic setup: theme + placement (${found}) sent ✓ — return to the dashboard` : "Floatic setup: invalid setup link";
         document.body.appendChild(b);
       }).catch((e) => fail("setup", e));
     }

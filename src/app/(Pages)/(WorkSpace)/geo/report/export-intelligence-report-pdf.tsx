@@ -13,7 +13,7 @@ export async function downloadIntelligenceReportPdf(data: ReportDocumentData): P
   const url = URL.createObjectURL(blob);
   const date = new Date(data.generatedAt).toISOString().slice(0, 10);
   const slug = slugifyForFilename(data.companyName);
-  const filename = `immortell-intelligence-report-${slug}-${date}.pdf`;
+  const filename = `floatic-intelligence-report-${slug}-${date}.pdf`;
 
   const anchor = document.createElement("a");
   anchor.href = url;

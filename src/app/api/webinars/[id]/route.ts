@@ -6,14 +6,14 @@ const defaultChatScript = {
   messages: [
     {
       id: "m1",
-      author: "Andrea (Immortel)",
+      author: "Andrea (Floatic)",
       role: "attendee" as const,
       text: "Hi Alex, excited to be here!",
       atSecond: 10,
     },
     {
       id: "m2",
-      author: "Alex (Immortel)",
+      author: "Alex (Floatic)",
       role: "host" as const,
       text: "Hey Andrea! Welcome to the webinar, great to have you here! Feel free to ask any questions as we go along.",
       atSecond: 25,
@@ -27,7 +27,7 @@ const defaultChatScript = {
     },
     {
       id: "m4",
-      author: "Alex (Immortel)",
+      author: "Alex (Floatic)",
       role: "host" as const,
       text: "Hi Michael! Welcome board. Glad to have you here!",
       atSecond: 70,
@@ -48,7 +48,7 @@ const defaultChatScript = {
     },
     {
       id: "m7",
-      author: "Alex (Immortel)",
+      author: "Alex (Floatic)",
       role: "host" as const,
       text: "Thanks everyone for the kind words! Let's dive deeper.",
       atSecond: 210,
@@ -69,7 +69,7 @@ const defaultChatScript = {
     },
     {
       id: "m10",
-      author: "Alex (Immortel)",
+      author: "Alex (Floatic)",
       role: "host" as const,
       text: "Sure TB! Coming up next. Stay tuned everyone.",
       atSecond: 400,

@@ -34,7 +34,7 @@ export function originAllowed(site: Site, origin: string | null): boolean {
   const host = hostOf(origin);
   if (!host) return false;
   if ((host === "localhost" || host === "127.0.0.1") && process.env.NODE_ENV !== "production") return true;
-  // The widget preview page is served from Immortel itself.
+  // The widget preview page is served from Floatic itself.
   const appHost = hostOf(process.env.NEXT_PUBLIC_APP_PRODUCTION_URL || process.env.NEXT_PUBLIC_APP_URL || null);
   if (appHost && host === appHost) return true;
   return hostCovered(host, site.domains);
@@ -91,7 +91,7 @@ export function json(request: Request, body: unknown, init: { status?: number; h
 
 /**
  * The page origin a widget request came from. Browsers omit `Origin` on same-origin GETs (e.g. the widget
- * running on Immortel's own pages, like the Flotic landing footer), so fall back to the Referer, then to
+ * running on Floatic's own pages, like the Floatic landing footer), so fall back to the Referer, then to
  * this request's own origin when the browser marks it same-origin.
  */
 export function requestOrigin(request: Request): string | null {

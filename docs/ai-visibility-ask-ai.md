@@ -1,16 +1,16 @@
 # AI Visibility + Ask AI — developer guide
 
-Built from `Immortel_AEO_Plan.md` (v2). This covers what runs where, how to configure it, how to test it, and what is
+Built from `Floatic_AEO_Plan.md` (v2). This covers what runs where, how to configure it, how to test it, and what is
 still open.
 
 ## What runs where
 
 | Piece | Where | Notes |
 |---|---|---|
-| Engine service (only code that calls ChatGPT / Perplexity / Gemini / Claude) | `ImmortelAI` → `agent/engines/*`, `engines.yaml` | FastAPI routes mounted in `main.py`; shared-secret auth |
-| Dashboard, APIs, webhooks, crons, metrics | `Immortel` → `src/lib/{visibility,askai,fixes,sources,crawler,webflow}`, `src/app/api/*` | Next.js 16 |
+| Engine service (only code that calls ChatGPT / Perplexity / Gemini / Claude) | `FloaticAI` → `agent/engines/*`, `engines.yaml` | FastAPI routes mounted in `main.py`; shared-secret auth |
+| Dashboard, APIs, webhooks, crons, metrics | `Floatic` → `src/lib/{visibility,askai,fixes,sources,crawler,webflow}`, `src/app/api/*` | Next.js 16 |
 | Ask AI widget | `src/widget/ask-ai/*` → `public/widget/ask-ai.js` (loader) + `ask-ai-panel.js` (panel) | `npm run build:askai` (size budget enforced) |
-| WordPress plugin | `integrations/wordpress/immortel-ask-ai/` → built on download at `/api/public/wordpress-plugin` (default Immortel URL = this app) | footer, shortcode, JSON-LD, llms.txt, AI-bot visit log |
+| WordPress plugin | `integrations/wordpress/floatic-ask-ai/` → built on download at `/api/public/wordpress-plugin` (default Floatic URL = this app) | footer, shortcode, JSON-LD, llms.txt, AI-bot visit log |
 | Framer | `integrations/framer/AskAI.tsx` | code component (or the script snippet) |
 | Webflow | `src/lib/webflow/*`, Visibility → Publishing connections | CMS item publish/rollback with a site token |
 
@@ -18,9 +18,9 @@ still open.
 
 Both services read the same secret to authenticate each other:
 
-- `IMMORTEL_WEBHOOK_SECRET` (falls back to `AUTH_SECRET`) — **must be identical in both services**.
+- `FLOATIC_WEBHOOK_SECRET` (falls back to `AUTH_SECRET`) — **must be identical in both services**.
 
-Immortel (Next.js):
+Floatic (Next.js):
 
 - `ENGINE_SERVICE_URL` — engine service base URL (falls back to `MICROSERVICE_URL`).
 - `APP_INTERNAL_URL` — public base URL the engine service uses for webhooks (falls back to `NEXT_PUBLIC_APP_URL`).
@@ -39,9 +39,9 @@ Models, tools and prices live in `engines.yaml`. Bump `version` when a model cha
 
 ## Deploy order
 
-1. Deploy the engine service (`ImmortelAI`) with the new requirements and Chromium.
-2. Run the Immortel migrations (`npx prisma migrate deploy`) — they are additive.
-3. Deploy Immortel. Set the shared secret in both.
+1. Deploy the engine service (`FloaticAI`) with the new requirements and Chromium.
+2. Run the Floatic migrations (`npx prisma migrate deploy`) — they are additive.
+3. Deploy Floatic. Set the shared secret in both.
 4. Schedule crons (QStash or Vercel Cron). Routes accept **GET or POST** and authenticate with either
    `Authorization: Bearer $CRON_SECRET` or a valid QStash signature (`QSTASH_CURRENT_SIGNING_KEY` / `QSTASH_NEXT_SIGNING_KEY`):
    - `GET /api/cron/visibility` — weekly. Only companies that opted in (ran AI Visibility once, or have an Ask AI site)
@@ -73,7 +73,7 @@ returns). Junk URLs (xmlrpc, wp-*, feeds, archives) are skipped; pages blocked f
 
 ## Testing
 
-- Python: `cd ImmortelAI && .venv/bin/python -m pytest tests/` (no paid calls; crawler test uses local Chromium).
+- Python: `cd FloaticAI && .venv/bin/python -m pytest tests/` (no paid calls; crawler test uses local Chromium).
 - TypeScript unit: `npm test` (Vitest: metrics/Wilson, scoring, forms, priority, verification, URL normalisation, Webflow).
 - End to end (real engines; costs a few cents): start the engine service on :8000 and
   `ENGINE_SERVICE_URL=http://127.0.0.1:8000 APP_INTERNAL_URL=http://127.0.0.1:3000 npx next dev`, then

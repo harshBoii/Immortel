@@ -19,7 +19,7 @@ export async function sendEmail(input: EmailInput): Promise<{ delivered: boolean
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM || "Immortel <alerts@immortel.ai>",
+        from: process.env.EMAIL_FROM || "Floatic <alerts@immortel.ai>",
         to,
         subject: input.subject,
         html: input.html,

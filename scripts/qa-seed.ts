@@ -35,7 +35,7 @@ async function seed() {
     company = await prisma.company.create({
       data: {
         name: "E2E fixture · not real data", slug: SLUG, website: "https://vyaparapp.in", domain: "vyaparapp.in", isExternal: false,
-        description: "Test company for Immortel QA (AI Visibility + Ask AI). Safe to delete.",
+        description: "Test company for Floatic QA (AI Visibility + Ask AI). Safe to delete.",
         brandEntity: {
           create: {
             canonicalName: "Vyapar", aliases: ["Vyapar App", "Vyapar billing"], oneLiner: "GST billing and accounting app for small businesses in India",

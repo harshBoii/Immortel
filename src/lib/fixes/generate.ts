@@ -108,7 +108,7 @@ function crawlerDrafts(audit: Awaited<ReturnType<typeof prisma.crawlerAudit.find
       out.push({
         type: "CRAWLER_ACCESS", title: `${bot} is blocked by your server/CDN (${blocked[0].blockedBy})`, dedupeKey: `crawler:cdn:${bot}`,
         impact: Math.min(1, blocked.length / Math.max(1, rows.length)), confidence: 0.8, effort: "S",
-        why: `${blocked.length} of ${rows.length} pages returned ${blocked[0].blockedBy} to ${bot}'s user agent. (Simulated from Immortel's servers; your CDN may treat the real bot differently.)`,
+        why: `${blocked.length} of ${rows.length} pages returned ${blocked[0].blockedBy} to ${bot}'s user agent. (Simulated from Floatic's servers; your CDN may treat the real bot differently.)`,
         expectedEffect: `${bot} can fetch your pages.`, publishTarget: "MANUAL",
         payload: { instructions: `Allow verified ${bot} in your CDN/WAF bot settings (e.g. Cloudflare → Security → Bots).` },
         evidence: blocked.slice(0, 10).map((p) => ({ kind: "CRAWLER_PAGE", refId: p.id, label: `${p.url} · HTTP ${p.httpStatus}` })),

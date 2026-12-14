@@ -35974,7 +35974,7 @@ container holding the app. Specify either width or maxWidth, and either height o
       !data ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "state-box", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "state-icon", children: "\u{1F3C2}" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "state-text", children: "// loading products..." }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "state-sub", children: "fetching from immortel catalog" })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "state-sub", children: "fetching from floatic catalog" })
       ] }) : products.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "state-box", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "state-icon", children: "\u{1F4ED}" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "state-text", children: "// no results found" }),
@@ -36022,7 +36022,7 @@ container holding the app. Specify either width or maxWidth, and either height o
 
   // src/widget/product-list-entry.tsx
   var import_jsx_runtime2 = __toESM(require_jsx_runtime());
-  var app = new CQ({ name: "Immortel Product List", version: "1.0.0" });
+  var app = new CQ({ name: "Floatic Product List", version: "1.0.0" });
   var container = document.getElementById("root") ?? document.body.appendChild(document.createElement("div"));
   var setDataFn = null;
   app.ontoolresult = (result) => {

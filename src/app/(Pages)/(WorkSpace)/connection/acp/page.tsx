@@ -6,7 +6,7 @@ export default function ACPPage() {
           Coming Soon
         </h1>
         <p className="text-muted-foreground">
-          Connect Immortel to ChatGPT via App Context Protocol for richer app integrations and workflows. Extend your ChatGPT experience with Immortel&apos;s capabilities.
+          Connect Floatic to ChatGPT via App Context Protocol for richer app integrations and workflows. Extend your ChatGPT experience with Floatic&apos;s capabilities.
         </p>
         <div className="flex justify-center">
           <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold tier-badge tier-badge-pro">

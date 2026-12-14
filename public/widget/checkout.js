@@ -35999,7 +35999,7 @@ container holding the app. Specify either width or maxWidth, and either height o
 
   // src/widget/checkout-entry.tsx
   var import_jsx_runtime2 = __toESM(require_jsx_runtime());
-  var app = new CQ({ name: "Immortel Checkout", version: "1.0.0" });
+  var app = new CQ({ name: "Floatic Checkout", version: "1.0.0" });
   var container = document.getElementById("root") ?? document.body.appendChild(document.createElement("div"));
   var setDataFn = null;
   app.ontoolresult = (result) => {

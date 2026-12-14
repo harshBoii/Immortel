@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
+import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -85,17 +85,11 @@ export default function HqAppSidebar() {
         <div className="mb-6">
           <Link
             href="/hq"
-            className="relative block h-25 w-18 overflow-hidden rounded-xl"
+            className="flex h-12 w-12 items-center justify-center rounded-xl text-foreground"
             title="Headquarters dashboard"
+            aria-label="Floatic headquarters"
           >
-            <Image
-              src="/Immortel_Logo_Dark.png"
-              alt="Immortell"
-              fill
-              className="object-contain object-center"
-              sizes="50px"
-              priority
-            />
+            <FloaticMark className="h-7 w-7" />
           </Link>
         </div>
 

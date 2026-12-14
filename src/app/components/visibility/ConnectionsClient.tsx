@@ -30,7 +30,7 @@ export function ConnectionsClient() {
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       <Card title="1 · WordPress">
         {!d ? <Checking /> : d.wordpress ? <p className="text-sm"><Badge tone={d.wordpress.status === "active" ? "good" : "warn"}>{d.wordpress.status}</Badge> {d.wordpress.siteTitle ?? d.wordpress.siteUrl}</p> : <p className="text-sm text-muted-foreground">Not connected.</p>}
-        <p className="mt-2 text-xs text-muted-foreground">Posts and pages via the WordPress REST API; JSON-LD and llms.txt via the Immortel plugin.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Posts and pages via the WordPress REST API; JSON-LD and llms.txt via the Floatic plugin.</p>
         <div className="mt-3 flex gap-2"><Link className={btn} href="/connection/wordpress">{!d ? "WordPress settings" : d.wordpress ? "Manage" : "Connect"}</Link><a className={btn} href="/api/public/wordpress-plugin">Plugin</a></div>
       </Card>
       <Card title="2 · Framer">

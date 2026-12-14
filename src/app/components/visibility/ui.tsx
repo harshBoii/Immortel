@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LinkPendingSpinner } from "@/app/components/common/LinkPendingSpinner";
 
-/** Shared primitives for AI Visibility + Ask AI screens (Immortel glass tokens). */
+/** Shared primitives for AI Visibility + Ask AI screens (Floatic glass tokens). */
 
 export function Page({ title, subtitle, actions, children }: { title: string; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (

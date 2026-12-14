@@ -170,7 +170,7 @@ function ShopifyContent() {
       });
       const data = await res.json().catch(() => ({})) as { error?: string };
       if (!res.ok) { setFormError(data.error ?? 'Could not save'); return; }
-      refetch(); window.dispatchEvent(new Event('immortel:refetch-context'));
+      refetch(); window.dispatchEvent(new Event('floatic:refetch-context'));
     } catch { setFormError('Network error'); } finally { setSaving(false); }
   };
 
@@ -179,7 +179,7 @@ function ShopifyContent() {
     setDisconnecting(true);
     try {
       const res = await fetch('/shopify/disconnect', { method: 'POST', credentials: 'include' });
-      if (res.ok) { refetch(); window.dispatchEvent(new Event('immortel:refetch-context')); }
+      if (res.ok) { refetch(); window.dispatchEvent(new Event('floatic:refetch-context')); }
     } finally { setDisconnecting(false); }
   };
 
@@ -257,7 +257,7 @@ function WooCommerceContent() {
   useEffect(() => {
     if (ran.current || searchParams?.get('woocommerce_connected') !== '1') return;
     ran.current = true;
-    refetch(); window.dispatchEvent(new Event('immortel:refetch-context'));
+    refetch(); window.dispatchEvent(new Event('floatic:refetch-context'));
     const next = new URL(window.location.href);
     next.searchParams.delete('woocommerce_connected');
     router.replace(next.pathname + next.search + next.hash, { scroll: false });
@@ -287,7 +287,7 @@ function WooCommerceContent() {
     setDisconnecting(true);
     try {
       const res = await fetch('/api/woocommerce/disconnect', { method: 'POST', credentials: 'include' });
-      if (res.ok) { refetch(); window.dispatchEvent(new Event('immortel:refetch-context')); }
+      if (res.ok) { refetch(); window.dispatchEvent(new Event('floatic:refetch-context')); }
       else setFormError('Could not disconnect');
     } finally { setDisconnecting(false); }
   };
@@ -359,7 +359,7 @@ function WordPressContent() {
   useEffect(() => {
     if (ran.current || searchParams?.get('wordpress_connected') !== '1') return;
     ran.current = true;
-    refetch(); window.dispatchEvent(new Event('immortel:refetch-context'));
+    refetch(); window.dispatchEvent(new Event('floatic:refetch-context'));
     const next = new URL(window.location.href);
     next.searchParams.delete('wordpress_connected');
     router.replace(next.pathname + next.search + next.hash, { scroll: false });
@@ -392,7 +392,7 @@ function WordPressContent() {
     setDisconnecting(true);
     try {
       const res = await fetch('/api/wordpress/disconnect', { method: 'POST', credentials: 'include' });
-      if (res.ok) { refetch(); window.dispatchEvent(new Event('immortel:refetch-context')); }
+      if (res.ok) { refetch(); window.dispatchEvent(new Event('floatic:refetch-context')); }
       else setFormError('Could not disconnect');
     } finally { setDisconnecting(false); }
   };
@@ -608,7 +608,7 @@ function MetaContent() {
       if (!res.ok) { setFormError(data.error ?? 'Could not save'); return; }
       setSaved(true);
       refetch();
-      window.dispatchEvent(new Event('immortel:refetch-context'));
+      window.dispatchEvent(new Event('floatic:refetch-context'));
     } catch { setFormError('Network error'); } finally { setSaving(false); }
   };
 
@@ -741,7 +741,7 @@ export default function ConnectionPageClient() {
     {
       key: 'mcp' as ModalTarget,
       label: 'MCP',
-      description: 'Connect Immortel to any AI assistant via the Model Context Protocol.',
+      description: 'Connect Floatic to any AI assistant via the Model Context Protocol.',
       Icon: MCPIcon,
       connected: true,  // MCP is always "available"
       statusLabel: 'Active',
@@ -787,7 +787,7 @@ export default function ConnectionPageClient() {
     {
       key: 'acp',
       label: 'ACP',
-      description: 'App Context Protocol — connect Immortel to ChatGPT for richer app integrations and extended workflows.',
+      description: 'App Context Protocol — connect Floatic to ChatGPT for richer app integrations and extended workflows.',
       Icon: SiOpenai,
       badge: 'ChatGPT',
       badgeClass: 'bg-primary/10 border-primary/20 text-primary',
@@ -795,7 +795,7 @@ export default function ConnectionPageClient() {
     {
       key: 'ucp',
       label: 'UCP',
-      description: 'Universal Context Protocol — bring Immortel data into Gemini for cross-platform AI integrations.',
+      description: 'Universal Context Protocol — bring Floatic data into Gemini for cross-platform AI integrations.',
       Icon: SiGooglegemini,
       badge: 'Gemini',
       badgeClass: 'bg-blue-500/10 border-blue-500/20 text-blue-500',
@@ -809,7 +809,7 @@ export default function ConnectionPageClient() {
       <div>
         <h1 className="text-base font-semibold text-foreground tracking-tight">Connections</h1>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Connect Immortel to AI assistants and e-commerce platforms.
+          Connect Floatic to AI assistants and e-commerce platforms.
         </p>
       </div>
 

@@ -1,5 +1,5 @@
 /**
- * Publishing approved fixes. WordPress first (REST + Immortel plugin); other targets record the
+ * Publishing approved fixes. WordPress first (REST + Floatic plugin); other targets record the
  * action. Every publish stores the previous revision so rollback is one action.
  */
 import { prisma } from "@/lib/prisma";
@@ -98,14 +98,14 @@ export async function publishFix(fixId: string, companyId: string, actor: string
     if (fix.type === "MISSING_CONTENT") {
       const draft = payload.draft;
       if (!draft?.html) throw new Error("Generate and review a draft first");
-      const content = draft.html + (draft.faqJsonLd ? `\n<!-- immortel:faq -->` : "");
+      const content = draft.html + (draft.faqJsonLd ? `\n<!-- floatic:faq -->` : "");
       const res = await wp.createPost({ title: draft.title, content, status: "publish" });
       publishedRef = `wp:post:${res.data.id}`;
       if (draft.faqJsonLd) {
         try {
           await wp.plugin("/schema", { method: "POST", body: JSON.stringify({ post_id: res.data.id, jsonld: draft.faqJsonLd }) });
         } catch (e) {
-          note = `Post published; FAQ JSON-LD not attached (${String((e as Error).message)}). Install the Immortel plugin to add schema.`;
+          note = `Post published; FAQ JSON-LD not attached (${String((e as Error).message)}). Install the Floatic plugin to add schema.`;
         }
       }
     } else if (fix.type === "WRONG_FACT_OWN") {

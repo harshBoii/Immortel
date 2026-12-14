@@ -659,7 +659,7 @@ export default function CallCenterPage() {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     className={inputCls}
-                    placeholder="Immortell"
+                    placeholder="Floatic"
                   />
                 </div>
 

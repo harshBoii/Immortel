@@ -1,7 +1,7 @@
 /** @jsxImportSource preact */
 /**
  * Ask AI panel (lazy ESM chunk, Preact). Budget: ≤ 60 KB gzipped.
- * Engine answers are shown unedited. Follow-ups go to the engines (via Immortel's engine service,
+ * Engine answers are shown unedited. Follow-ups go to the engines (via Floatic's engine service,
  * which strips personal data). Anything the visitor enters goes through a form step that grows out
  * of the composer in place — contact data is posted only to /form, never into the chat.
  */
@@ -340,13 +340,13 @@ function App({ ctx, register, onCollapse }: { ctx: Ctx; register: (api: { open: 
   async function toggleSaving(next: boolean) {
     const sid = sessionRef.current?.id;
     if (!next) {
-      try { localStorage.setItem("immortel_optout", "1"); localStorage.removeItem("immortel_vid"); } catch { /* blocked */ }
+      try { localStorage.setItem("floatic_optout", "1"); localStorage.removeItem("floatic_vid"); localStorage.removeItem("immortel_vid"); } catch { /* blocked */ }
       if (sid) await post(ctx, "opt-out", { sessionId: sid });
       setOptedOut(true);
       setForm(null);
       push({ kind: "note", text: "Chat saving is off. Nothing from this chat is stored, and no details are shared with the team." });
     } else {
-      try { localStorage.removeItem("immortel_optout"); } catch { /* blocked */ }
+      try { localStorage.removeItem("floatic_optout"); localStorage.removeItem("immortel_optout"); } catch { /* blocked */ }
       setOptedOut(false);
       await startSession(question?.id ?? null, { optedOut: false, optedIn: true });
       push({ kind: "note", text: `Chat saving is on from now, so ${brand} can follow up.` });

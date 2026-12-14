@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * End-to-end tests run against a running Immortel dev server (APP_URL, default http://127.0.0.1:3000)
+ * End-to-end tests run against a running Floatic dev server (APP_URL, default http://127.0.0.1:3000)
  * plus a local "customer website" fixture on :4100 that embeds the Ask AI widget.
  * Needs QA_SITE_KEY and QA_COOKIE from `npx tsx scripts/qa-seed.ts`.
  */

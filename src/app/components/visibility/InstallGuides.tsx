@@ -18,7 +18,7 @@ export function InstallGuides({ appUrl, siteKey, brand, domains, onShowDomains }
   const [open, setOpen] = useState<Guide | null>(null);
   const src = `${appUrl}/widget/ask-ai.js`;
   const snippet = `<script src="${src}" data-site-key="${siteKey}" async></script>`;
-  const anchored = `<div id="immortel-ask-ai"></div>\n<script src="${src}" data-site-key="${siteKey}" data-anchor="#immortel-ask-ai" async></script>`;
+  const anchored = `<div id="floatic-ask-ai"></div>\n<script src="${src}" data-site-key="${siteKey}" data-anchor="#floatic-ask-ai" async></script>`;
   const allowed = domains.length ? domains.join(", ") : "none yet";
 
   const allowStep = (example: string): Step => ({
@@ -51,20 +51,20 @@ export function InstallGuides({ appUrl, siteKey, brand, domains, onShowDomains }
     {
       id: "wordpress", name: "WordPress", summary: "Install our plugin and paste your site key", minutes: 3, icon: Plug,
       steps: [
-        { title: "Download the plugin", body: "You'll get a file called immortel-ask-ai.zip. Don't unzip it.", action: <a className={btn} href="/api/public/wordpress-plugin"><Download className="h-4 w-4" /> Download plugin</a> },
+        { title: "Download the plugin", body: "You'll get a file called floatic-ask-ai.zip. Don't unzip it.", action: <a className={btn} href="/api/public/wordpress-plugin"><Download className="h-4 w-4" /> Download plugin</a> },
         { title: "Upload it to WordPress", path: ["Plugins", "Add New Plugin", "Upload Plugin"], body: "Choose the zip file, click Install Now, then Activate." },
-        { title: "Paste your site key", path: ["Settings", "Immortel Ask AI"], body: "Paste this key into “Site key” and click Save Changes.", code: siteKey },
+        { title: "Paste your site key", path: ["Settings", "Floatic Ask AI"], body: "Paste this key into “Site key” and click Save Changes.", code: siteKey },
         allowStep("your-site.wpcomstaging.com"),
         checkStep("any page of your site"),
       ],
-      tip: <>To place the widget somewhere specific, add the shortcode <code>[immortel_ask_ai]</code> to a page or footer template. On WordPress.com, uploading plugins needs a plan that allows plugins.</>,
+      tip: <>To place the widget somewhere specific, add the shortcode <code>[floatic_ask_ai]</code> to a page or footer template. On WordPress.com, uploading plugins needs a plan that allows plugins.</>,
     },
     {
       id: "framer", name: "Framer", summary: "Add a script in Site settings", minutes: 2, icon: Frame,
       steps: [
         { title: "Copy your code", code: snippet },
         { title: "Open the code settings", path: ["Site settings", "Code", "Add script"] },
-        { title: "Fill in the form", body: <>Name: <b>Immortel Ask AI</b> · Placement: <b>End of &lt;body&gt;</b> · Page: <b>All pages</b> · Run: <b>Once</b>. Paste the code into the Code box and click <b>Add</b>.</> },
+        { title: "Fill in the form", body: <>Name: <b>Floatic Ask AI</b> · Placement: <b>End of &lt;body&gt;</b> · Page: <b>All pages</b> · Run: <b>Once</b>. Paste the code into the Code box and click <b>Add</b>.</> },
         { title: "Publish", body: "Click Publish in the top-right corner. Scripts don't run inside the Framer editor — only on the published site." },
         allowStep("your-site.framer.app"),
         checkStep("your published site"),

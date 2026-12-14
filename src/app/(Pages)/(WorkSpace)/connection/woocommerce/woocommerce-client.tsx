@@ -24,7 +24,7 @@ export function ConnectionWooCommerceClient() {
     ran.current = true;
 
     refetch();
-    window.dispatchEvent(new Event('immortel:refetch-context'));
+    window.dispatchEvent(new Event('floatic:refetch-context'));
 
     const next = new URL(window.location.href);
     next.searchParams.delete('woocommerce_connected');
@@ -81,7 +81,7 @@ export function ConnectionWooCommerceClient() {
       });
       if (res.ok) {
         refetch();
-        window.dispatchEvent(new Event('immortel:refetch-context'));
+        window.dispatchEvent(new Event('floatic:refetch-context'));
       } else {
         setFormError('Could not disconnect');
       }

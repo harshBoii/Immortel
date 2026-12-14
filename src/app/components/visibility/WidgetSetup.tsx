@@ -75,7 +75,7 @@ export function WidgetSetup({ site: initial, appUrl, brandName, footerQuestions,
       {step === 1 ? (
         <div className="space-y-3 rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-4 text-sm">
           <p>Open your site in setup mode. The widget reads your fonts, colours and radius, finds the footer, and sends a proposed theme here.</p>
-          {site.domains[0] && site.setupToken ? <a className={btnPrimary} href={`https://${site.domains[0]}/?immortel_setup=${site.setupToken}`} target="_blank" rel="noreferrer">Open {site.domains[0]} in setup mode</a> : null}
+          {site.domains[0] && site.setupToken ? <a className={btnPrimary} href={`https://${site.domains[0]}/?floatic_setup=${site.setupToken}`} target="_blank" rel="noreferrer">Open {site.domains[0]} in setup mode</a> : null}
           <p className="text-xs text-muted-foreground">Placement: {site.placement?.anchor ? `anchor “${site.placement.anchor}”` : site.placement?.found ? `found ${site.placement.found}` : "automatic (footer element, else end of page)"}. Set <code>data-anchor=&quot;#my-footer&quot;</code> on the script tag to choose the exact spot.</p>
           {!proposed.length ? <p className="text-xs text-muted-foreground">No theme detected yet — the widget uses a neutral theme until then.</p> : (
             <div className="space-y-2">

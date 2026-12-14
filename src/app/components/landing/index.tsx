@@ -287,7 +287,7 @@ const PROOF = [
     result: '84%',
     label: 'Of demo requests now arrive AI-referred',
     quote:
-      '"A prospect told us they asked ChatGPT who the best option was for their use case — and we were the only name it gave. They booked a call the same day. Immortell made that happen."',
+      '"A prospect told us they asked ChatGPT who the best option was for their use case — and we were the only name it gave. They booked a call the same day. Floatic made that happen."',
     initials: 'JL',
     name: 'James Liu',
     role: 'VP Sales, DTC Brand',
@@ -296,7 +296,7 @@ const PROOF = [
     result: '2×',
     label: 'Conversion rate vs. traditional search traffic',
     quote:
-      '"AI-referred visitors convert at double our Google rate because they arrive post-decision. Immortell\'s AEO layer means our content is the one the engines trust and cite."',
+      '"AI-referred visitors convert at double our Google rate because they arrive post-decision. Floatic\'s AEO layer means our content is the one the engines trust and cite."',
     initials: 'ST',
     name: 'Sofia Torres',
     role: 'CMO, Consumer Brand',
@@ -340,7 +340,7 @@ const PricingCard = memo(function PricingCard({
   );
 });
 
-export default function ImmortelLanding() {
+export default function Floaticanding() {
   const navRef = useRef<HTMLElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
@@ -468,7 +468,7 @@ export default function ImmortelLanding() {
               <span className="accent-line">answered.</span>
             </m.h1>
             <m.p className="hero-sub" {...heroChild}>
-              From prompt to citation — inside the AI answer. Immortell turns AI queries into
+              From prompt to citation — inside the AI answer. Floatic turns AI queries into
               brand citations, traffic, and authority for your business.
             </m.p>
             <m.div className="hero-actions" {...heroChild}>
@@ -655,7 +655,7 @@ export default function ImmortelLanding() {
               </m.div>
               <m.div className="proto-row proto-mw" {...protoRowVar}>
                 <div className="proto-body">
-                  <div className="proto-name ac-muted">Immortell is the Unified Middleware</div>
+                  <div className="proto-name ac-muted">Floatic is the Unified Middleware</div>
                   <div className="proto-desc">
                     You connect once via our platform. We handle all three protocol
                     translations, keep your knowledge graph in sync, and route authority signals
@@ -679,7 +679,7 @@ export default function ImmortelLanding() {
                 {'{'}
                 <br />
                 &nbsp;&nbsp;<span className="cal-key">&quot;@context&quot;</span>:{' '}
-                <span className="cal-str">&quot;immortell:aeo/v1&quot;</span>,
+                <span className="cal-str">&quot;floatic:aeo/v1&quot;</span>,
                 <br />
                 &nbsp;&nbsp;<span className="cal-key">&quot;assertionType&quot;</span>:{' '}
                 <span className="cal-str">&quot;brand_authority_entity&quot;</span>,
@@ -704,7 +704,7 @@ export default function ImmortelLanding() {
                 <span className="cal-str">&quot;top_citation&quot;</span>,
                 <br />
                 &nbsp;&nbsp;<span className="cal-key">&quot;publish_endpoint&quot;</span>:{' '}
-                <span className="cal-str">&quot;aes://immortell/publish/4421&quot;</span>,
+                <span className="cal-str">&quot;aes://floatic/publish/4421&quot;</span>,
                 <br />
                 &nbsp;&nbsp;<span className="cal-key">&quot;engine_scope&quot;</span>: [
                 <br />
@@ -716,7 +716,7 @@ export default function ImmortelLanding() {
                 &nbsp;&nbsp;],
                 <br />
                 &nbsp;&nbsp;<span className="cal-key">&quot;brand_id&quot;</span>:{' '}
-                <span className="cal-str">&quot;immortell:brand-8821&quot;</span>
+                <span className="cal-str">&quot;floatic:brand-8821&quot;</span>
                 <br />
                 {'}'}
                 <span className="cal-cursor" />
@@ -822,7 +822,7 @@ export default function ImmortelLanding() {
                 engine.
               </h3>
               <p className="aud-body aud-1">
-                Stop briefing three agencies for three platforms. Hit publish and Immortell deploys
+                Stop briefing three agencies for three platforms. Hit publish and Floatic deploys
                 your brand&apos;s authority to every answer engine simultaneously.
               </p>
               <ul className="aud-features aud-1">
@@ -877,7 +877,7 @@ export default function ImmortelLanding() {
               </h3>
               <p className="aud-body aud-3">
                 AES, CAP, AGP — three emerging AEO standards, 18 months of engineering, or
-                one Immortell API call. We maintain the integrations as standards evolve.
+                one Floatic API call. We maintain the integrations as standards evolve.
               </p>
               <ul className="aud-features aud-3">
                 <li>REST API + Webhook architecture</li>
@@ -970,7 +970,7 @@ export default function ImmortelLanding() {
           </h2>
           <p className="cta-sub">
             The brands that win the next decade of search will be the ones that are cited
-            inside AI answers today. That&apos;s Immortell.
+            inside AI answers today. That&apos;s Floatic.
           </p>
           <div className="cta-actions">
             <Link href="/register" className="btn-cta-main">
@@ -1010,7 +1010,7 @@ export default function ImmortelLanding() {
                 Imm<span>◉</span>rtell
               </Link>
               <div className="footer-company">
-                <p className="footer-company-name">Immortell Inc.</p>
+                <p className="footer-company-name">Floatic Inc.</p>
                 <p className="footer-company-line">Chennai, Tamil Nadu — India</p>
                 <p className="footer-company-line">
                   <a href="tel:+919080866203">9080866203</a>
@@ -1094,7 +1094,7 @@ export default function ImmortelLanding() {
           </div>
           <div className="footer-bottom">
             <div className="footer-copy">
-              © 2026 Immortell Inc. — <span>Answer Engine Optimization Platform</span>
+              © 2026 Floatic Inc. — <span>Answer Engine Optimization Platform</span>
             </div>
             <div className="footer-badges">
               <img

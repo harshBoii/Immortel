@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   };
   const topic = typeof body.topic === "string" && body.topic.trim() ? body.topic.trim() : "order.created";
   const name =
-    typeof body.name === "string" && body.name.trim() ? body.name.trim() : "Immortel webhook";
+    typeof body.name === "string" && body.name.trim() ? body.name.trim() : "Floatic webhook";
 
   const resolved = await getWooCommerceRestApiForCompany(session.companyId);
   if (!resolved.ok) {

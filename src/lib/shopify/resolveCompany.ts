@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { normalizeShopDomain } from "./client";
 
 /**
- * Resolve Immortel companyId for Shopify Admin / OAuth flows:
+ * Resolve Floatic companyId for Shopify Admin / OAuth flows:
  * 1) Installed shop row (source of truth after connect)
  * 2) CMS row whose expectedShopDomain matches the incoming shop (pre-install)
  */

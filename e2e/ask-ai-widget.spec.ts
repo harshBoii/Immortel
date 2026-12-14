@@ -34,8 +34,8 @@ test("footer row loads with zero layout shift on the host page", async ({ page }
   });
   await page.goto(SITE);
   const before = await page.locator("#sentinel").boundingBox();
-  await expect(page.locator("[data-immortel-ask-ai] .card")).toContainText("Ask AI about Vyapar");
-  await expect(page.locator("[data-immortel-ask-ai] .sub")).toContainText("official APIs");
+  await expect(page.locator("[data-floatic-ask-ai] .card")).toContainText("Ask AI about Vyapar");
+  await expect(page.locator("[data-floatic-ask-ai] .sub")).toContainText("official APIs");
   await expect(page.getByTestId("question-pill")).toHaveCount(2);
   const after = await page.locator("#sentinel").boundingBox();
   expect(after?.y).toBe(before?.y);
@@ -57,7 +57,7 @@ test("picking a question shows real engine answers, unedited, with honest labels
   await expect(cards.nth(1)).toBeVisible();
   await expect(cards.nth(0)).toBeHidden();
   // The expanded card stays small–medium.
-  const box = (await page.locator("[data-immortel-ask-ai] .ia-box").boundingBox())!;
+  const box = (await page.locator("[data-floatic-ask-ai] .ia-box").boundingBox())!;
   expect(box.height).toBeLessThanOrEqual(540);
   // Collapse with the X; the pill is released.
   await page.getByTestId("collapse").click();
@@ -172,7 +172,7 @@ test("mobile: the card expands inline within the screen and the form card stays 
     userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" });
   const page = await ctx.newPage();
   await openPanel(page);
-  const box = (await page.locator("[data-immortel-ask-ai] .ia-box").boundingBox())!;
+  const box = (await page.locator("[data-floatic-ask-ai] .ia-box").boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(390);
   expect(box.height).toBeLessThanOrEqual(844 * 0.75);
   await page.getByTestId("cta-contact").click();
@@ -188,7 +188,7 @@ test("opt-out stops saving and deletes what this chat stored", async ({ page }) 
   const s = await latestSession();
   expect(s.optedOut).toBe(true);
   expect(s.messages.length).toBe(0);
-  expect(await page.evaluate(() => localStorage.getItem("immortel_optout"))).toBe("1");
+  expect(await page.evaluate(() => localStorage.getItem("floatic_optout"))).toBe("1");
   // Contact forms explain why they can't be used while saving is off.
   await page.getByTestId("cta-contact").click();
   await expect(page.locator(".msg.n").filter({ hasText: "Turn saving back on" })).toBeVisible();

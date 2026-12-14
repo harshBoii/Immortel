@@ -24,7 +24,7 @@ export function ConnectionWordPressClient() {
     ran.current = true;
 
     refetch();
-    window.dispatchEvent(new Event('immortel:refetch-context'));
+    window.dispatchEvent(new Event('floatic:refetch-context'));
 
     const next = new URL(window.location.href);
     next.searchParams.delete('wordpress_connected');
@@ -85,7 +85,7 @@ export function ConnectionWordPressClient() {
       });
       if (res.ok) {
         refetch();
-        window.dispatchEvent(new Event('immortel:refetch-context'));
+        window.dispatchEvent(new Event('floatic:refetch-context'));
       } else {
         setFormError('Could not disconnect');
       }

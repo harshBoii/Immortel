@@ -708,7 +708,7 @@ export async function POST(request: Request) {
           const productLabel = lead.productName?.trim() || "the product";
           const msg = `${greeting} ${lead.name}, here is the product regarding which we called you: ${productLabel}. ${
             purchaseUrl ? `If you are interested, you can use this link to make the purchase: ${purchaseUrl}. ` : ""
-          }For any feedback use this link: ${feedbackUrl}. Thank you, Team Immortell.`;
+          }For any feedback use this link: ${feedbackUrl}. Thank you, Team Floatic.`;
 
           if (!lead.phone) throw new Error("Lead has no phone number for SMS");
           const upstream = await fetch(`${CALLING_AGENT_BASE}/sms/send`, {

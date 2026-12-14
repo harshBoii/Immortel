@@ -64,7 +64,7 @@ export function CrawlerReport({ audit }: { audit: CrawlerAuditT }) {
           <p className="mt-2 text-xs text-muted-foreground">JSON-LD: {sel.jsonLdTypes.length ? sel.jsonLdTypes.join(", ") : "none"}</p>
         </div>
       ) : null}
-      <p className="text-[11px] text-muted-foreground">Simulated with each bot&apos;s user agent from Immortel&apos;s servers. Your CDN may treat the real bot (verified by IP) differently.</p>
+      <p className="text-[11px] text-muted-foreground">Simulated with each bot&apos;s user agent from Floatic&apos;s servers. Your CDN may treat the real bot (verified by IP) differently.</p>
     </div>
   );
 }

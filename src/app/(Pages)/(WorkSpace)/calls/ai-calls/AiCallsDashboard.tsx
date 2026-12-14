@@ -391,7 +391,7 @@ function SmsDrawer({
   useEffect(() => {
     if (!lead) return;
     setMessage(
-      `${lead.name}, thanks for your time on the call! If you are interested, you can use this link to make the purchase: {productLink}. Thank you, Team Immortell.`
+      `${lead.name}, thanks for your time on the call! If you are interested, you can use this link to make the purchase: {productLink}. Thank you, Team Floatic.`
     );
     setSent(false);
     setError(null);

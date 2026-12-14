@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import { useRouter } from 'next/navigation';
 import { WebinarPlayer } from '@/app/components/webinar/WebinarPlayer';
 import { SimulatedChatPanel, SimulatedChatMessage } from '@/app/components/webinar/SimulatedChatPanel';
@@ -119,10 +120,8 @@ export default function WebinarExperience({
       {/* Top navigation bar */}
       <header className="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-500">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><polygon points="10 2 2 12 10 22 10 2" /><polygon points="14 2 22 12 14 22 14 2" /></svg>
-          </div>
-          <span className="text-base font-bold text-gray-900">Immortel</span>
+          <FloaticMark className="h-6 w-6 text-gray-900" />
+          <span className="text-base font-bold text-gray-900">floatic.</span>
         </div>
         <div className="flex items-center gap-3">
           <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-gray-50 transition-colors">

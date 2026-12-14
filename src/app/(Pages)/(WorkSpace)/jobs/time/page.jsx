@@ -131,7 +131,7 @@ export default function JobTimingPage() {
         <div className="mb-2">
           <h1 className="text-xl font-semibold text-foreground">Job Timing</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Choose when Immortel runs background enrichment for{' '}
+            Choose when Floatic runs background enrichment for{' '}
             <span className="font-semibold text-foreground">{company?.name ?? 'your company'}</span>.
           </p>
         </div>

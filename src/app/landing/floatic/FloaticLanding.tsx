@@ -27,8 +27,8 @@ import {
 import type { IconType } from "react-icons";
 import { SiClaude, SiGooglegemini, SiOpenai, SiPerplexity } from "react-icons/si";
 import {
-  floticPlatforms,
-  floticSiteKey,
+  floaticPlatforms,
+  floaticSiteKey,
   needsAnswer,
   onConsentChange,
   readChoice,
@@ -36,7 +36,7 @@ import {
   trackEvent,
   widgetPricing,
   type AeoResult,
-} from "./flotic-lib";
+} from "./floatic-lib";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   asChild?: boolean;
@@ -78,7 +78,7 @@ function ctaClick(placement: string): MouseEventHandler<HTMLAnchorElement> {
 }
 
 function Wordmark() {
-  return <a className="wordmark" href="/landing/floatic" aria-label="Flotic home"><Layers aria-hidden="true" /><span>flotic<span className="wordmark-period">.</span></span></a>;
+  return <a className="wordmark" href="/landing/floatic" aria-label="Floatic home"><Layers aria-hidden="true" /><span>floatic<span className="wordmark-period">.</span></span></a>;
 }
 
 function PlacementDiagram({ result }: { result: AeoResult }) {
@@ -146,7 +146,7 @@ function AeoChecker() {
           <label>Product name<input className="fl-input" value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="Your product" autoComplete="organization" maxLength={80} disabled={loading} /></label>
           <label>Website<input className="fl-input" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="yourproduct.com" inputMode="url" autoComplete="url" maxLength={2048} disabled={loading} /></label>
         </div>
-        <Button type="submit" className="flotic-button checker-submit" disabled={loading}>
+        <Button type="submit" className="floatic-button checker-submit" disabled={loading}>
           {loading ? <LoaderCircle className="fl-spin" aria-hidden="true" /> : <ScanSearch aria-hidden="true" />}
           {loading ? "Checking AI presence…" : "Check my AI presence"}
           {!loading && <ArrowRight aria-hidden="true" />}
@@ -203,27 +203,27 @@ function Pricing() {
 }
 
 /** Loads the same Ask AI widget customers embed (public/widget/ask-ai.js) into our own footer. */
-function FloticAskAiWidget() {
+function FloaticAskAiWidget() {
   useEffect(() => {
-    if (!floticSiteKey) return;
+    if (!floaticSiteKey) return;
     const script = document.createElement("script");
     script.src = "/widget/ask-ai.js";
     script.async = true;
-    script.dataset.siteKey = floticSiteKey;
-    script.dataset.anchor = "#flotic-ask-ai";
+    script.dataset.siteKey = floaticSiteKey;
+    script.dataset.anchor = "#floatic-ask-ai";
     document.body.appendChild(script);
     return () => {
       script.remove();
-      document.querySelectorAll("#flotic-ask-ai [data-immortel-ask-ai]").forEach((el) => el.remove());
-      delete (window as Window & { __immortelAskAi?: boolean }).__immortelAskAi; // allow re-init on return
+      document.querySelectorAll("#floatic-ask-ai [data-floatic-ask-ai]").forEach((el) => el.remove());
+      delete (window as Window & { __floaticAskAi?: boolean }).__floaticAskAi; // allow re-init on return
     };
   }, []);
-  if (!floticSiteKey) return null;
-  return <div id="flotic-ask-ai" className="own-footer-widget" />;
+  if (!floaticSiteKey) return null;
+  return <div id="floatic-ask-ai" className="own-footer-widget" />;
 }
 
-export default function FloticLanding() {
-  return <main className="flotic-page">
+export default function FloaticLanding() {
+  return <main className="floatic-page">
     <header className="site-header"><Wordmark />
       <nav aria-label="Main navigation"><a href="#how-it-works">The widget</a><a href="#compatibility">Compatibility</a><a href="#pricing">Pricing</a></nav>
       <Button asChild variant="outline" className="nav-cta"><a href="/login" onClick={ctaClick("navigation")}>Get started <ArrowUpRight /></a></Button>
@@ -231,9 +231,9 @@ export default function FloticLanding() {
 
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-text"><p className="eyebrow"><span className="status-dot" /> Small widget. Big conversations.</p>
-        <h1 id="hero-title">Flotic.<br /><span>Open the<br />conversation.</span></h1>
+        <h1 id="hero-title">Floatic.<br /><span>Open the<br />conversation.</span></h1>
         <p className="hero-description">Give your visitors an AI-powered way to ask about your product, explore answers, and keep the conversation going. One widget, styled for your site. Free to add. Built to be asked.</p>
-        <Button asChild className="flotic-button hero-cta"><a href="/login" onClick={ctaClick("hero")}>Meet your free widget <ArrowUpRight /></a></Button>
+        <Button asChild className="floatic-button hero-cta"><a href="/login" onClick={ctaClick("hero")}>Meet your free widget <ArrowUpRight /></a></Button>
         <div className="hero-proof"><span><Check /> {widgetPricing.freeAiEnquiries} free AI enquiries</span><span><Check /> Your colours. Your fonts.</span></div>
       </div>
       <div className="hero-checker"><p className="checker-intro">Before you add it, find its place.</p><AeoChecker /></div>
@@ -248,25 +248,25 @@ export default function FloticLanding() {
     </section>
 
     <section className="steps-section" id="how-it-works" aria-labelledby="steps-title">
-      <div className="section-heading"><p className="eyebrow">02 / Made for the next question</p><h2 id="steps-title">Less browsing.<br />More asking.</h2><p>Your product has a story. Flotic gives visitors a conversational way to explore it, with AI answers, citations, and room for the next question.</p></div>
+      <div className="section-heading"><p className="eyebrow">02 / Made for the next question</p><h2 id="steps-title">Less browsing.<br />More asking.</h2><p>Your product has a story. Floatic gives visitors a conversational way to explore it, with AI answers, citations, and room for the next question.</p></div>
       <div className="steps-list">
         <article><span>01</span><div><h3>Make it part of your site.</h3><p>One snippet brings the widget to your website, with your colours and fonts.</p></div></article>
         <article><span>02</span><div><h3>Give curiosity a place.</h3><p>Visitors ask about your product and explore AI answers with citations and follow-up questions.</p></div></article>
         <article><span>03</span><div><h3>Start free. Keep talking.</h3><p>Your first {widgetPricing.freeAiEnquiries} AI enquiries are free. After that, pay only for tracked queries.</p></div></article>
       </div>
-      <article className="cdm-feature" aria-labelledby="cdm-feature-title"><Globe aria-hidden="true" /><div><span className="eyebrow">CDM M2M <span className="feature-live"><span className="status-dot" /> Live</span></span><h3 id="cdm-feature-title">Not every conversation starts with a person.</h3><p>Flotic also supports live machine-to-machine (M2M) conversations through CDM.</p></div></article>
+      <article className="cdm-feature" aria-labelledby="cdm-feature-title"><Globe aria-hidden="true" /><div><span className="eyebrow">CDM M2M <span className="feature-live"><span className="status-dot" /> Live</span></span><h3 id="cdm-feature-title">Not every conversation starts with a person.</h3><p>Floatic also supports live machine-to-machine (M2M) conversations through CDM.</p></div></article>
     </section>
 
     <section className="platforms-section" id="compatibility" aria-labelledby="platforms-title">
       <div className="platforms-heading"><p className="eyebrow">03 / Where it runs</p><h2 id="platforms-title">Your site stays<br />your site.</h2><p>WordPress, Shopify, Webflow, Framer, or code you wrote yourself. The widget takes your site’s colours and fonts, wherever it is placed.</p></div>
-      <div className="platform-list">{floticPlatforms.map((p, i) => <div key={p.name}><span className="platform-index">{String(i + 1).padStart(2, "0")}</span><span><h3>{p.name}</h3><p>{p.note}</p></span></div>)}</div>
+      <div className="platform-list">{floaticPlatforms.map((p, i) => <div key={p.name}><span className="platform-index">{String(i + 1).padStart(2, "0")}</span><span><h3>{p.name}</h3><p>{p.note}</p></span></div>)}</div>
       <p className="platforms-footnote"><Check aria-hidden="true" /> One snippet. Your markup, your styles, your domain.</p>
     </section>
 
     <section className="principles-section" aria-labelledby="principles-title">
       <div><p className="eyebrow">04 / Quietly considered</p><h2 id="principles-title">Small footprint.<br />Real substance.</h2></div>
       <div className="principle-list">
-        <div><ScanSearch /><span><h3>A widget, not a redesign.</h3><p>Keep your website’s identity. Flotic takes your colours and fonts, wherever you place it.</p></span></div>
+        <div><ScanSearch /><span><h3>A widget, not a redesign.</h3><p>Keep your website’s identity. Floatic takes your colours and fonts, wherever you place it.</p></span></div>
         <div><Layers /><span><h3>A smarter starting point.</h3><p>The free AI presence check adds context to your launch, with live engine answers behind its hero-or-footer recommendation.</p></span></div>
         <div><ShieldCheck /><span><h3>Your check, kept light.</h3><p>No account needed. A website’s result is kept for 7 days so repeat checks are instant, and your IP is stored only as a hash to apply the weekly limit.</p></span></div>
       </div>
@@ -274,12 +274,12 @@ export default function FloticLanding() {
 
     <Pricing />
 
-    <section className="closing-section"><p className="eyebrow">YOUR NEXT PRODUCT CONVERSATION STARTS HERE.</p><h2>Give curiosity<br />a conversation.</h2><Button asChild className="flotic-button"><a href="/login" onClick={ctaClick("closing")}>Start with the free widget <ArrowUpRight /></a></Button><span>Free widget. {widgetPricing.freeAiEnquiries} free AI enquiries. Then ${(widgetPricing.trackedQueryPriceCents / 100).toFixed(2)} per tracked query.</span></section>
+    <section className="closing-section"><p className="eyebrow">YOUR NEXT PRODUCT CONVERSATION STARTS HERE.</p><h2>Give curiosity<br />a conversation.</h2><Button asChild className="floatic-button"><a href="/login" onClick={ctaClick("closing")}>Start with the free widget <ArrowUpRight /></a></Button><span>Free widget. {widgetPricing.freeAiEnquiries} free AI enquiries. Then ${(widgetPricing.trackedQueryPriceCents / 100).toFixed(2)} per tracked query.</span></section>
 
     <footer className="site-footer">
       <div className="footer-top"><Wordmark /><p>Small widget. Big conversations.</p><a href="#hero-title" className="back-top" aria-label="Back to top"><ArrowUpRight /></a></div>
-      <FloticAskAiWidget />
-      <div className="footer-bottom"><span>© {new Date().getUTCFullYear()} Flotic</span><span className="footer-note">The widget above is the one you add to your site.</span><Button variant="link" className="cookie-settings-link" onClick={() => window.dispatchEvent(new Event("flotic-open-consent-settings"))}>Cookie settings</Button></div>
+      <FloaticAskAiWidget />
+      <div className="footer-bottom"><span>© {new Date().getUTCFullYear()} Floatic</span><span className="footer-note">The widget above is the one you add to your site.</span><Button variant="link" className="cookie-settings-link" onClick={() => window.dispatchEvent(new Event("floatic-open-consent-settings"))}>Cookie settings</Button></div>
     </footer>
     <ConsentBanner />
   </main>;
@@ -295,8 +295,8 @@ function ConsentBanner() {
     void needsAnswer(["analytics"]).then((answerRequired) => { if (mounted) setOpen(answerRequired); });
     const unsubscribe = onConsentChange(() => setAnalyticsEnabled(readChoice("analytics") === "granted"));
     const openSettings = () => { setAnalyticsEnabled(readChoice("analytics") === "granted"); setPreferencesOpen(true); setOpen(true); };
-    window.addEventListener("flotic-open-consent-settings", openSettings);
-    return () => { mounted = false; unsubscribe(); window.removeEventListener("flotic-open-consent-settings", openSettings); };
+    window.addEventListener("floatic-open-consent-settings", openSettings);
+    return () => { mounted = false; unsubscribe(); window.removeEventListener("floatic-open-consent-settings", openSettings); };
   }, []);
 
   function saveChoice(choice: "granted" | "denied") {
@@ -310,7 +310,7 @@ function ConsentBanner() {
     <aside className="consent-panel" aria-label="Privacy choices">
       <div className="consent-copy">
         <p className="consent-kicker"><ShieldCheck aria-hidden="true" /> Your privacy choices</p>
-        <h2>Choose what Flotic can measure.</h2>
+        <h2>Choose what Floatic can measure.</h2>
         <p>Anonymous visit counts run without cookies. Optional action analytics stay off until you choose.</p>
         {preferencesOpen && (
           <label className="consent-preference">
@@ -324,7 +324,7 @@ function ConsentBanner() {
           ? <Button variant="link" className="consent-customize" onClick={() => setPreferencesOpen(true)}>Customize</Button>
           : <Button variant="link" className="consent-customize" onClick={() => saveChoice(analyticsEnabled ? "granted" : "denied")}>Save choices</Button>}
         <Button variant="outline" className="consent-reject" onClick={() => saveChoice("denied")}>Essential only</Button>
-        <Button className="flotic-button consent-accept" onClick={() => saveChoice("granted")}>Allow analytics <ArrowRight aria-hidden="true" /></Button>
+        <Button className="floatic-button consent-accept" onClick={() => saveChoice("granted")}>Allow analytics <ArrowRight aria-hidden="true" /></Button>
       </div>
     </aside>
   );

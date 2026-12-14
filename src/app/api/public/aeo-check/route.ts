@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { engineBaseUrl, sharedSecret } from "@/lib/visibility/engineService";
+import { engineBaseUrl, secretHeaders, sharedSecret } from "@/lib/visibility/engineService";
 
 /**
- * Free AI-presence check behind the Flotic landing hero (/landing/floatic). No login.
+ * Free AI-presence check behind the Floatic landing hero (/landing/floatic). No login.
  * The engine service enforces 3 fresh checks per IP per week and caches each domain for a week,
  * so this route only validates input and forwards the visitor's IP.
  */
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   }
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (sharedSecret()) headers["x-immortel-secret"] = sharedSecret();
+  if (sharedSecret()) Object.assign(headers, secretHeaders(sharedSecret()));
   let res: Response;
   try {
     res = await fetch(`${engineBaseUrl()}/public/aeo-presence`, {

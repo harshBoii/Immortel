@@ -4,14 +4,14 @@ const sections = [
   {
     title: "1. Overview",
     body: [
-      `Immortel ("we", "our", "the app") is a Shopify application that connects merchant stores to AI search engines through GEO-optimized content generation and MCP (Model Context Protocol) data access.`,
+      `Floatic ("we", "our", "the app") is a Shopify application that connects merchant stores to AI search engines through GEO-optimized content generation and MCP (Model Context Protocol) data access.`,
       "This policy explains what data we collect, how we use it, and your rights.",
     ],
   },
   {
     title: "2. Data We Collect",
     body: [
-      "When a merchant installs Immortel, we collect:",
+      "When a merchant installs Floatic, we collect:",
       "From Shopify:",
       "• Store domain and shop name",
       "• Product catalog data (titles, descriptions, prices, inventory levels, status)",
@@ -36,7 +36,7 @@ const sections = [
   {
     title: "4. Data Retention",
     body: [
-      "• Active merchant data is retained while your store has Immortel installed.",
+      "• Active merchant data is retained while your store has Floatic installed.",
       "• Upon uninstallation, all store and customer data is deleted within 48 hours in compliance with Shopify's shop/redact webhook requirement.",
       "• Customer personal data is deleted upon receiving a customers/redact request from Shopify.",
     ],
@@ -44,7 +44,7 @@ const sections = [
   {
     title: "5. Customer Data",
     body: [
-      "Immortel does not directly collect or store end-customer (buyer) personal data.",
+      "Floatic does not directly collect or store end-customer (buyer) personal data.",
       "Any customer data incidentally accessed through Shopify APIs is used only for content generation and is not stored beyond the immediate request.",
     ],
   },
@@ -78,7 +78,7 @@ const sections = [
   {
     title: "9. Compliance Webhooks",
     body: [
-      "Immortel fully complies with Shopify's mandatory privacy webhooks:",
+      "Floatic fully complies with Shopify's mandatory privacy webhooks:",
       "• customers/data_request — we respond to customer data requests.",
       "• customers/redact — we delete customer data upon request.",
       "• shop/redact — we delete all store data 48 hours after uninstall.",
@@ -89,7 +89,7 @@ const sections = [
     body: [
       "For privacy-related questions or data requests:",
       "Email: admin@moonknight.com",
-      "App: Immortel — immortel.vercel.app",
+      "App: Floatic — immortel.vercel.app",
     ],
   },
 ];
@@ -103,7 +103,7 @@ export default function PrivacyPolicyPage() {
             Legal
           </p>
           <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-[var(--foreground)]">
-            Privacy Policy for Immortel
+            Privacy Policy for Floatic
           </h1>
           <p className="text-xs text-[var(--muted-foreground)]">
             Last updated: March 19, 2026

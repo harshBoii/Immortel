@@ -63,7 +63,7 @@ export default function ConnectionShopifyPage() {
         return;
       }
       refetch();
-      window.dispatchEvent(new Event('immortel:refetch-context'));
+      window.dispatchEvent(new Event('floatic:refetch-context'));
     } catch {
       setFormError('Network error');
     } finally {
@@ -81,7 +81,7 @@ export default function ConnectionShopifyPage() {
       });
       if (res.ok) {
         refetch();
-        window.dispatchEvent(new Event('immortel:refetch-context'));
+        window.dispatchEvent(new Event('floatic:refetch-context'));
       }
     } finally {
       setDisconnecting(false);

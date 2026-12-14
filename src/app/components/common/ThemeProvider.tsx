@@ -43,7 +43,7 @@ function applyThemeClass(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light');
+  const [theme, setThemeState] = useState<Theme>('monochrome');
 
   useEffect(() => {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -55,10 +55,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (stored && (VALID_THEMES as readonly string[]).includes(stored)) {
       next = stored;
     } else {
-      const prefersDark =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches;
-      next = prefersDark ? 'dark' : 'light';
+      // No saved choice yet: Floatic defaults to monochrome. Picking a theme saves it (see setTheme).
+      next = 'monochrome';
     }
     setThemeState(next);
     applyThemeClass(next);

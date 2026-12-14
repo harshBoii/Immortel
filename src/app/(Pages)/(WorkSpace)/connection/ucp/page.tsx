@@ -6,7 +6,7 @@ export default function UCPPage() {
           Coming Soon
         </h1>
         <p className="text-muted-foreground">
-          Connect Immortel to Gemini via Universal Context Protocol for cross-platform AI integrations. Seamlessly bring Immortel data into your Gemini workflows.
+          Connect Floatic to Gemini via Universal Context Protocol for cross-platform AI integrations. Seamlessly bring Floatic data into your Gemini workflows.
         </p>
         <div className="flex justify-center">
           <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold tier-badge tier-badge-business">

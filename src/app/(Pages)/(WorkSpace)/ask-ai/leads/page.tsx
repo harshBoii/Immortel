@@ -11,7 +11,7 @@ export default async function AskAiLeads() {
   if (!session?.companyId) redirect("/login");
   const leads = await prisma.lead.findMany({ where: { companyId: session.companyId, source: "ask_ai_widget" }, orderBy: [{ intentScore: "desc" }, { createdAt: "desc" }], take: 300 });
   return (
-    <Page title="Ask AI · Leads" subtitle="Visitors who shared contact details in a form step. Same leads table as Calls, so you can follow up with Immortel AI calls." actions={<a className="text-sm hover:underline" href="/api/ask-ai/export?kind=leads">Export CSV</a>}>
+    <Page title="Ask AI · Leads" subtitle="Visitors who shared contact details in a form step. Same leads table as Calls, so you can follow up with Floatic AI calls." actions={<a className="text-sm hover:underline" href="/api/ask-ai/export?kind=leads">Export CSV</a>}>
       {!leads.length ? <Empty title="No leads yet">Leads appear when a visitor submits a contact form step in the widget.</Empty> : (
         <Card>
           <Table head={["Lead", "Score", "Stage", "Why", "Created", ""]}>

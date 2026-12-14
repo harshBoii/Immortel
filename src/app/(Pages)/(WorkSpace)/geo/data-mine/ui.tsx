@@ -888,13 +888,13 @@ export default function DataMinePageClient({ initialSources, initialCompany, ini
               </div>
               <div className="min-w-0">
                 <h2 id="auto-fill-heading" className="text-xs font-semibold text-foreground leading-none">Auto-fill GEO profile</h2>
-                <p className="text-[10px] text-muted-foreground/60 mt-0.5">Powered by Immortell AI</p>
+                <p className="text-[10px] text-muted-foreground/60 mt-0.5">Powered by Floatic AI</p>
               </div>
             </div>
             <div className="p-4 space-y-2.5">
               <p className="text-[11px] text-muted-foreground leading-relaxed">Use your Sources to prefill company profile, brand entity, offerings, and branding.</p>
               <button type="button" onClick={handleAutoFillFromGeo} disabled={isAutoFilling} className={`${btnPrimary} w-full justify-center gap-2`}>
-                {isAutoFilling ? <MiniLoadingAnimation /> : <><IconSparkle />Auto-fill Using Immortell AI</>}
+                {isAutoFilling ? <MiniLoadingAnimation /> : <><IconSparkle />Auto-fill Using Floatic AI</>}
               </button>
               {autoFillMessage && <p className={`text-[11px] leading-relaxed ${autoFillMessage.includes("updated") ? "text-emerald-400" : "text-muted-foreground"}`}>{autoFillMessage}</p>}
               {!company?.website && <p className="text-[11px] text-amber-400/80">Add your website URL in the Company tab first.</p>}

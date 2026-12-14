@@ -50,7 +50,7 @@ export function FreeCrawlerCheck() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <p className="text-sm font-medium text-muted-foreground">Free tool by Immortel</p>
+        <p className="text-sm font-medium text-muted-foreground">Free tool by Floatic</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Can ChatGPT read your website?</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">We fetch your pages the way GPTBot, ClaudeBot and PerplexityBot do — without running JavaScript — and compare it with what a visitor sees.</p>
         <form onSubmit={start} className="mt-6 flex max-w-xl gap-2">
@@ -83,7 +83,7 @@ export function FreeCrawlerCheck() {
             ) : sent ? <p className="text-sm text-muted-foreground">Report sent. The full report is shown above.</p> : null}
             <div className="rounded-2xl border border-[var(--glass-border)] p-5">
               <p className="font-semibold">Fix it and track what AI says about you</p>
-              <p className="mt-1 text-sm text-muted-foreground">Immortel tracks real ChatGPT, Perplexity and Gemini answers about your brand, shows which sources they rely on, and gives you a weekly fix queue.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Floatic tracks real ChatGPT, Perplexity and Gemini answers about your brand, shows which sources they rely on, and gives you a weekly fix queue.</p>
               <Link href="/register" className={`${btnPrimary} mt-3`}>Start free</Link>
             </div>
           </div>

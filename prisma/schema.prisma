@@ -2644,7 +2644,7 @@ model AskAiFormSubmission {
   formId      String       @db.VarChar(64)
   trigger     String       @db.VarChar(32)
   step        Int          @default(0)
-  /// AES-GCM encrypted JSON of submitted values (contact data never leaves Immortel)
+  /// AES-GCM encrypted JSON of submitted values (contact data never leaves Floatic)
   valuesEnc   String?
   /// Non-personal qualification values, kept in clear for analytics
   qualValues  Json?

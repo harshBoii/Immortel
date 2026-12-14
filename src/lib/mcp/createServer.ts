@@ -21,8 +21,8 @@ import {
   } from "@/lib/cloudfare";
   
   const PORT = process.env.MCP_PORT ? Number(process.env.MCP_PORT) : 3001;
-  const IMMORTEL_BASE_URL =
-    process.env.IMMORTEL_API_BASE_URL ?? "https://immortel.vercel.app";
+  const FLOATIC_BASE_URL =
+    process.env.FLOATIC_API_BASE_URL ?? process.env.IMMORTEL_API_BASE_URL ?? "https://immortel.vercel.app";
   
   const WIDGET_DOMAIN = "https://immortel.vercel.app";
   
@@ -30,7 +30,7 @@ import {
   
   export function createServer(): McpServer {
     const server = new McpServer({
-      name: "Immortel MCP App Server",
+      name: "Floatic MCP App Server",
       version: "1.0.0",
     });
   
@@ -74,7 +74,7 @@ import {
           allowedTypes: ["IMAGE", "VIDEO"],
         });
 
-        const uploadUrl = `${IMMORTEL_BASE_URL.replace(/\/$/, "")}/upload/creative?t=${encodeURIComponent(token)}`;
+        const uploadUrl = `${FLOATIC_BASE_URL.replace(/\/$/, "")}/upload/creative?t=${encodeURIComponent(token)}`;
         const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
 
         const instructions =
@@ -104,7 +104,7 @@ import {
       "list_products",
       {
         title: "List products",
-        description: "List products from the Immortel catalog.",
+        description: "List products from the Floatic catalog.",
         inputSchema: listProductsInputSchema as any,
         _meta: {
           ui: { resourceUri: productListResourceUri },
@@ -113,7 +113,7 @@ import {
       },
       (async (input) => {
         const { page = 1, pageSize = 20, companyName } = input as ListProductsInput;
-        const url = new URL("/api/mcp/products", IMMORTEL_BASE_URL);
+        const url = new URL("/api/mcp/products", FLOATIC_BASE_URL);
         if (companyName) url.searchParams.set("companyName", companyName);
         url.searchParams.set("page", String(page));
         url.searchParams.set("pageSize", String(pageSize));
@@ -165,7 +165,7 @@ import {
       },
       (async (input) => {
         const { id, companyName } = input as GetProductInput;
-        const url = new URL(`/api/mcp/products/${encodeURIComponent(id)}`, IMMORTEL_BASE_URL);
+        const url = new URL(`/api/mcp/products/${encodeURIComponent(id)}`, FLOATIC_BASE_URL);
         if (companyName) url.searchParams.set("companyName", companyName);
   
         console.log("[get_product] →", url.toString());
@@ -211,7 +211,7 @@ import {
       },
       (async (input) => {
         const { query, companyName, priceMin, priceMax } = input as SearchProductsInput;
-        const url = new URL("/api/mcp/products/search", IMMORTEL_BASE_URL);
+        const url = new URL("/api/mcp/products/search", FLOATIC_BASE_URL);
         const body: Record<string, unknown> = { query };
         if (companyName) body.companyName = companyName;
         if (typeof priceMin === "number") body.priceMin = priceMin;
@@ -268,7 +268,7 @@ import {
       },
       (async (input) => {
         const { companyName, productIds } = input as CreateCheckoutInput;
-        const url = new URL("/api/mcp/products/checkout", IMMORTEL_BASE_URL);
+        const url = new URL("/api/mcp/products/checkout", FLOATIC_BASE_URL);
         const body: Record<string, unknown> = { productIds };
         if (companyName) body.companyName = companyName;
   
@@ -326,7 +326,7 @@ import {
       },
       (async (input: unknown) => {
         const { password, email, companyName, userName } = input as GetCompanyDataInput;
-        const url = new URL("/api/mcp/company-data", IMMORTEL_BASE_URL);
+        const url = new URL("/api/mcp/company-data", FLOATIC_BASE_URL);
 
         const body: Record<string, unknown> = { password };
         if (email) body.email = email;
@@ -384,7 +384,7 @@ import {
       },
       (async (input: unknown) => {
         const { password, email, companyName, userName } = input as GetCompanyDataInput;
-        const url = new URL("/api/mcp/company-ads-data", IMMORTEL_BASE_URL);
+        const url = new URL("/api/mcp/company-ads-data", FLOATIC_BASE_URL);
 
         const body: Record<string, unknown> = { password };
         if (email) body.email = email;
@@ -1636,7 +1636,7 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
     // ─── get_video_processing_status ─────────────────────────────────────────
 
     const getVideoProcessingStatusInputSchema = passwordAuthSchema.extend({
-      assetId: z.string().optional().describe("Immortel Asset id to check."),
+      assetId: z.string().optional().describe("Floatic Asset id to check."),
       analysisJobId: z.string().optional().describe("Harshboii job/request id to check."),
     });
     type GetVideoProcessingStatusInput = z.infer<typeof getVideoProcessingStatusInputSchema>;
@@ -1993,7 +1993,7 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
         const { password, email, companyName, userName, prompt, timeoutMs, pollEveryMs } =
           input as HeygenAgentGenerateVideoInput;
 
-        const url = new URL("/api/mcp/heygen/agents/start", IMMORTEL_BASE_URL);
+        const url = new URL("/api/mcp/heygen/agents/start", FLOATIC_BASE_URL);
         const body: Record<string, unknown> = { password, prompt };
         if (email) body.email = email;
         if (companyName) body.companyName = companyName;
@@ -2049,7 +2049,7 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
       },
       (async (input: unknown) => {
         const { password, email, companyName, userName, videoId } = input as HeygenVideoStatusInput;
-        const url = new URL("/api/mcp/heygen/videos/status", IMMORTEL_BASE_URL);
+        const url = new URL("/api/mcp/heygen/videos/status", FLOATIC_BASE_URL);
 
         const body: Record<string, unknown> = { password, videoId };
         if (email) body.email = email;
@@ -2084,9 +2084,9 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
   
     registerAppResource(
       server,
-      "Immortel Product List",
+      "Floatic Product List",
       productListResourceUri,
-      { description: "Product listing widget for Immortel catalog" },
+      { description: "Product listing widget for Floatic catalog" },
       async () => ({
         contents: [{
           uri: productListResourceUri,
@@ -2097,7 +2097,7 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
       <meta charset="utf-8" />
       <meta name="openai-widget" content="true" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>Immortel Products</title>
+      <title>Floatic Products</title>
     </head>
     <body>
       <div id="root"></div>
@@ -2118,9 +2118,9 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
   
     registerAppResource(
       server,
-      "Immortel Checkout",
+      "Floatic Checkout",
       checkoutResourceUri,
-      { description: "Checkout widget for Immortel products" },
+      { description: "Checkout widget for Floatic products" },
       async () => ({
         contents: [{
           uri: checkoutResourceUri,
@@ -2131,7 +2131,7 @@ End card line: “The hands that held everyone deserve holding too. Putchi.”"
       <meta charset="utf-8" />
       <meta name="openai-widget" content="true" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>Immortel Checkout</title>
+      <title>Floatic Checkout</title>
     </head>
     <body>
       <div id="root"></div>

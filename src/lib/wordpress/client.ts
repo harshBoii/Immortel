@@ -10,12 +10,15 @@ type WordPressListResponse<T> = {
 export class WordPressClient {
   private base: string;
   private pluginBase: string;
+  /** Namespace of the plugin before it was renamed to Floatic (sites that haven't updated it yet). */
+  private legacyPluginBase: string;
   private headers: Record<string, string>;
 
   constructor(siteUrl: string, base64Credentials: string) {
     const normalized = siteUrl.trim().replace(/\/+$/g, "");
     this.base = `${normalized}/wp-json/wp/v2`;
-    this.pluginBase = `${normalized}/wp-json/immortel/v1`;
+    this.pluginBase = `${normalized}/wp-json/floatic/v1`;
+    this.legacyPluginBase = `${normalized}/wp-json/immortel/v1`;
     this.headers = {
       Authorization: `Basic ${base64Credentials}`,
       "Content-Type": "application/json",
@@ -96,12 +99,11 @@ export class WordPressClient {
     return this.request<any>(`/pages/${id}`, { method: "POST", body: JSON.stringify(data) });
   }
 
-  /** Immortel WordPress plugin endpoints (JSON-LD in <head>, llms.txt, real AI-bot visit logs). */
+  /** Floatic WordPress plugin endpoints (JSON-LD in <head>, llms.txt, real AI-bot visit logs). */
   async plugin<T>(path: string, options: RequestInit = {}): Promise<T> {
-    const res = await fetch(`${this.pluginBase}${path}`, {
-      ...options,
-      headers: { ...this.headers, ...(options.headers ?? {}) },
-    });
+    const init = { ...options, headers: { ...this.headers, ...(options.headers ?? {}) } };
+    let res = await fetch(`${this.pluginBase}${path}`, init);
+    if (res.status === 404) res = await fetch(`${this.legacyPluginBase}${path}`, init); // pre-rename plugin
     if (res.status === 404) throw new Error("WP_PLUGIN_MISSING");
     if (res.status === 401 || res.status === 403) throw new Error("WP_UNAUTHORIZED");
     if (!res.ok) throw new Error(`WP_PLUGIN_ERROR:${res.status}`);

@@ -455,7 +455,7 @@ function RegisterPageContent() {
             >
               <div className="mb-5 flex items-center justify-between gap-4">
                 <div className="flex flex-col">
-                  <div className="text-sm text-muted-foreground">Immortell onboarding</div>
+                  <div className="text-sm text-muted-foreground">Floatic onboarding</div>
                   <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
                     {stepMeta.title}
                   </h1>
@@ -528,7 +528,7 @@ function RegisterPageContent() {
                           type="text"
                           value={companyName}
                           onChange={(e) => setCompanyName(e.target.value)}
-                          placeholder="Immortell"
+                          placeholder="Floatic"
                           className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
                       </Field>
@@ -537,7 +537,7 @@ function RegisterPageContent() {
                           type="text"
                           value={companyDomain}
                           onChange={(e) => setCompanyDomain(e.target.value)}
-                          placeholder="immortell.com"
+                          placeholder="floatic.com"
                           className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
                       </Field>

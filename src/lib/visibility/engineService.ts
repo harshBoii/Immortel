@@ -1,6 +1,6 @@
 /**
- * Client for the Python engine service (ImmortelAI). It is the only component that calls engine
- * APIs; Immortel talks to it with a shared secret in both directions.
+ * Client for the Python engine service (FloaticAI). It is the only component that calls engine
+ * APIs; Floatic talks to it with a shared secret in both directions.
  */
 import type { Engine } from "./metrics";
 
@@ -11,7 +11,8 @@ export function engineBaseUrl(): string {
 }
 
 export function sharedSecret(): string {
-  return process.env.IMMORTEL_WEBHOOK_SECRET || process.env.AUTH_SECRET || "";
+  // FLOATIC_* is the current name; FLOATIC_* is still read so existing deployments keep working.
+  return process.env.FLOATIC_WEBHOOK_SECRET || process.env.IMMORTEL_WEBHOOK_SECRET || process.env.AUTH_SECRET || "";
 }
 
 /** Public base URL the engine service uses to call our webhooks. */
@@ -19,6 +20,7 @@ export function appBaseUrl(): string {
   return (
     process.env.APP_INTERNAL_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.FLOATIC_API_BASE_URL ||
     process.env.IMMORTEL_API_BASE_URL ||
     "http://localhost:3000"
   ).replace(/\/$/, "");
@@ -27,13 +29,19 @@ export function appBaseUrl(): string {
 export function verifyIncomingSecret(request: Request): boolean {
   const secret = sharedSecret();
   if (!secret) return true;
-  return request.headers.get("x-immortel-secret") === secret;
+  // x-floatic-secret is current; x-floatic-secret is accepted from an engine service not yet redeployed.
+  return (request.headers.get("x-floatic-secret") ?? request.headers.get("x-immortel-secret")) === secret;
+}
+
+/** The shared-secret headers. The legacy name is sent too until both services run the Floatic build. */
+export function secretHeaders(secret: string): Record<string, string> {
+  return { "x-floatic-secret": secret, "x-immortel-secret": secret };
 }
 
 function headers(): Record<string, string> {
   const h: Record<string, string> = { "Content-Type": "application/json" };
   const s = sharedSecret();
-  if (s) h["x-immortel-secret"] = s;
+  if (s) Object.assign(h, secretHeaders(s));
   return h;
 }
 

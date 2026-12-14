@@ -1,9 +1,9 @@
 'use client';
 
 import LoginBottomAnimation from '@/app/components/animations/login/bottom';
+import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import CurvedLoop from '@/app/components/animations/login/CircularText';
 import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -196,7 +196,7 @@ export default function AuthPage() {
 
   return (
     <div className="flex flex-col lg:flex-row h-screen w-screen font-sans">
-      {/* Left: 30% Immortel cover (80% width) · 30% slogans · 40% Lottie */}
+      {/* Left: 30% Floatic cover (80% width) · 30% slogans · 40% Lottie */}
       {/* ── LEFT PANEL ─────────────────────────────────────────────────────── */}
 <motion.div
   initial={{ opacity: 0, x: -50 }}
@@ -243,14 +243,7 @@ export default function AuthPage() {
       <div className="relative flex items-center justify-center">
         <div className="absolute w-36 h-36 rounded-full bg-gradient-to-br from-[var(--alien-glow-green)]/10 via-[var(--alien-core-green)]/6 to-transparent blur-2xl" />
         <div className="relative w-32 h-32 rounded-2xl bg-white border border-[var(--glass-border)] shadow-lg flex items-center justify-center">
-          <Image
-            src="/Immortel_Logo_Dark.png"
-            alt="Immortell"
-            fill
-            className="object-contain object-center p-2"
-            priority
-            sizes="128px"
-          />
+          <FloaticMark className="h-16 w-16 text-[#0a0a0a]" />
         </div>
         {/* Live status dot */}
         <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-background shadow-sm shadow-emerald-400/50 animate-pulse" />
@@ -259,7 +252,7 @@ export default function AuthPage() {
       {/* Brand name */}
       <div className="text-center">
         <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground">
-          Immortell
+          Floatic
         </h2>
         <p className="mt-1.5 text-xs text-muted-foreground font-mono tracking-widest uppercase">
           GEO · AEO · AI Radar
@@ -329,7 +322,7 @@ export default function AuthPage() {
   <div className="flex items-center gap-3 mt-1">
     <div className="h-px w-10 bg-gradient-to-r from-transparent to-[var(--alien-glow-green)]/16" />
     <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground/50">
-      Immortell
+      Floatic
     </span>
     <div className="h-px w-10 bg-gradient-to-l from-transparent to-[var(--alien-glow-green)]/16" />
   </div>
@@ -349,7 +342,7 @@ export default function AuthPage() {
       {/* Right Auth Section */}
       <div className="w-full lg:w-1/2 flex flex-col items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-6 sm:p-8 md:p-12 overflow-y-auto min-h-screen">
         <CurvedLoop
-          marqueeText="Immortell ✦ GEO · MCP · AI Radar"
+          marqueeText="Floatic ✦ GEO · MCP · AI Radar"
           speed={3}
           curveAmount={500}
           direction="right"

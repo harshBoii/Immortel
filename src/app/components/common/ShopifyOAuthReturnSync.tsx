@@ -17,7 +17,7 @@ export function ShopifyOAuthReturnSync() {
     if (searchParams?.get('shopify_connected') !== '1') return;
     ran.current = true;
 
-    window.dispatchEvent(new Event('immortel:refetch-context'));
+    window.dispatchEvent(new Event('floatic:refetch-context'));
 
     const url = new URL(window.location.href);
     url.searchParams.delete('shopify_connected');

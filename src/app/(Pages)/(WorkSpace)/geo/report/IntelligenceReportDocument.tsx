@@ -376,7 +376,7 @@ function Block({ children }: { children: ReactNode }) {
 function PageHeader({ company }: { company: string }) {
   return (
     <View style={s.pageHeader} fixed>
-      <Text style={s.pageHeaderBrand}>IMMORTELL</Text>
+      <Text style={s.pageHeaderBrand}>FLOATIC</Text>
       <Text style={s.pageHeaderTitle}>Intelligence Report · {company}</Text>
     </View>
   );
@@ -527,14 +527,14 @@ export function IntelligenceReportDocument({ data }: { data: ReportDocumentData 
   return (
     <Document
       title={`Intelligence Report — ${company}`}
-      author="Immortell"
+      author="Floatic"
       subject="GEO Intelligence Report"
     >
 
       {/* ── PAGE 1: Cover ──────────────────────────────────────────────────── */}
       <Page size="A4" style={s.coverPage}>
         <View style={s.coverBand}>
-          <Text style={s.coverBrandmark}>IMMORTELL</Text>
+          <Text style={s.coverBrandmark}>FLOATIC</Text>
           <View style={s.coverBandRule} />
           <Text style={s.coverBandTagline}>Answer Engine Intelligence Platform</Text>
         </View>

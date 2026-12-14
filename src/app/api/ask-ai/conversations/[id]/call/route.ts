@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { companyOr401, bad } from "@/lib/visibility/apiAuth";
 
 /**
- * "Call with Immortel AI": hands the lead to the Calls module with the chat summary as context.
+ * "Call with Floatic AI": hands the lead to the Calls module with the chat summary as context.
  * It does not dial automatically — it prepares the lead (notes, follow-up) and opens Calls → Leads,
  * where the existing AI-call action is used.
  */

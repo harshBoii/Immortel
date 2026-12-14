@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useTransition } from 'react';
+import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { Bell, Globe, ShoppingBag, Store, Clock, Settings, CreditCard, Gauge, ListChecks, MessagesSquare, Medal, MessageCircle, Swords, Link2, AlertTriangle, Bot, ListOrdered, FileBarChart, Users, Wrench, BookOpen, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { ThemePicker } from './ThemePicker';
@@ -681,15 +681,8 @@ export default function AppSidebar() {
       <aside className="w-16 flex-shrink-0 glass-sidebar flex flex-col items-center py-4 z-20">
         {/* Logo */}
         <div className="mb-5">
-          <div className="relative h-10 w-10 overflow-hidden rounded-xl">
-            <Image
-              src="/Immortel_Logo_Dark.png"
-              alt="Immortell"
-              fill
-              className="object-contain object-center"
-              sizes="40px"
-              priority
-            />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl text-foreground" title="Floatic">
+            <FloaticMark className="h-6 w-6" />
           </div>
         </div>
 

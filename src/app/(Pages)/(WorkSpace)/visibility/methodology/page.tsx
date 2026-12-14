@@ -37,7 +37,7 @@ export default async function MethodologyPage() {
         <Card title="Limitations">
           <ul className="list-disc space-y-1 pl-5">
             <li>Google AI Overviews has no official API and is not tracked.</li>
-            <li>The crawler check uses each bot&apos;s user agent from Immortel&apos;s servers; CDNs that verify bots by IP may treat real bots differently.</li>
+            <li>The crawler check uses each bot&apos;s user agent from Floatic&apos;s servers; CDNs that verify bots by IP may treat real bots differently.</li>
             <li>Wrong-fact detection only checks facts you confirm; claims it can&apos;t verify are labelled &quot;unverifiable&quot;, never &quot;wrong&quot;.</li>
             <li>Data before formula v1 (the legacy GEO radar) used a different, simulated method and is kept separate.</li>
           </ul>

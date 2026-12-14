@@ -132,8 +132,8 @@ export function useCurrentContext(): AppContextState {
 
   useEffect(() => {
     const handler = () => setFetchKey((k) => k + 1);
-    window.addEventListener('immortel:refetch-context', handler);
-    return () => window.removeEventListener('immortel:refetch-context', handler);
+    window.addEventListener('floatic:refetch-context', handler);
+    return () => window.removeEventListener('floatic:refetch-context', handler);
   }, []);
 
   return {

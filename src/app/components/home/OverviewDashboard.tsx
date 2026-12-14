@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import Link from "next/link";
 import WelcomeAnimation from "../animations/welcome";
 
@@ -98,25 +98,18 @@ export function OverviewDashboard({
           <section className="glass-card card-anime-float relative flex flex-col overflow-hidden rounded-2xl border border-[var(--glass-border)] p-6 md:p-8 lg:col-span-7 lg:min-h-[300px]">
             <div className="relative z-10 flex min-h-0 flex-1 flex-col">
               <div className="relative mb-5 min-h-[34.75rem] w-full sm:min-h-[5.5rem] lg:mb-7 lg:min-h-[28.5rem] lg:flex-1 ">
-                <div className="absolute inset-0">
-                  <Image
-                    src="/Immortel_Logo_Dark.png"
-                    alt="Immortel"
-                    fill
-                    className="object-cover object-center"
-                    sizes="(max-width: 1024px) 90vw, 640px"
-                    priority
-                  />
+                <div className="absolute inset-0 flex items-center justify-center text-foreground" role="img" aria-label="Floatic">
+                  <FloaticMark className="h-1/2 w-1/2 max-h-64 max-w-64" />
                 </div>
               </div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--sibling-accent)]">
-                Immortel
+                Floatic
               </p>
               <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
                 Own how AI talks about you.
               </h1>
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground md:text-[15px]">
-                Immortel is your company workspace for generative engine optimization: see LLM
+                Floatic is your company workspace for generative engine optimization: see LLM
                 citations, prioritize prompts and bounties, publish AEO-ready pages, and feed the
                 models with curated content and shop data—so answers in ChatGPT, Gemini, and
                 beyond stay aligned with your brand.

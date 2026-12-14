@@ -10,7 +10,7 @@ const themeScript = `
   var t = localStorage.getItem('theme');
   if (t === 'graphite') t = 'midnight';
   if (t !== 'dark' && t !== 'light' && t !== 'minimal' && t !== 'midnight' && t !== 'monochrome' && t !== 'paper') {
-    t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    t = 'monochrome';
   }
   var h = document.documentElement;
   h.classList.remove('dark', 'minimal', 'monochrome');
@@ -53,10 +53,10 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Immortel",
-  description: "Next.js app with Prisma and API routes",
+  title: "Floatic",
+  description: "Floatic — AI visibility and Ask AI for your brand.",
   icons: {
-    icon: "/Immortel_Logo_Dark.png",
+    icon: "/floatic-logo.svg",
   },
 };
 export default function RootLayout({

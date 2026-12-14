@@ -1,5 +1,5 @@
 /**
- * The public address of this Immortel app, used in install snippets and plugin downloads so customer sites
+ * The public address of this Floatic app, used in install snippets and plugin downloads so customer sites
  * load the widget from the app the owner actually signed up on.
  *
  * Configured addresses (NEXT_PUBLIC_APP_PRODUCTION_URL, then NEXT_PUBLIC_APP_URL) are only used when they

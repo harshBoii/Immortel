@@ -716,7 +716,7 @@ export default function CallsConfigDashboard({ initial }: { initial: CallConfig 
                   value={tryCompanyName}
                   onChange={(e) => setTryCompanyName(e.target.value)}
                   className={inputCls}
-                  placeholder="Immortell"
+                  placeholder="Floatic"
                 />
               </Field>
               <Field label="Product">

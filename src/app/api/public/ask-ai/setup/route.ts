@@ -3,7 +3,7 @@ import { invalidateSite, json, preflight, siteByKey } from "@/lib/askai/site";
 
 export const OPTIONS = preflight;
 
-/** Setup mode: the widget, opened with ?immortel_setup=<token> on the owner's site, reports detected theme + placement. */
+/** Setup mode: the widget, opened with ?floatic_setup=<token> (or the legacy ?immortel_setup=) on the owner's site, reports detected theme + placement. */
 export async function POST(request: Request) {
   const b = await request.json().catch(() => ({}));
   const site = await siteByKey(b.key);

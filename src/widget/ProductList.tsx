@@ -430,7 +430,7 @@ export default function ProductList({
         <div className="state-box">
           <div className="state-icon">🏂</div>
           <div className="state-text">// loading products...</div>
-          <div className="state-sub">fetching from immortel catalog</div>
+          <div className="state-sub">fetching from floatic catalog</div>
         </div>
       ) : products.length === 0 ? (
         <div className="state-box">

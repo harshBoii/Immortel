@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "@modelcontextprotocol/ext-apps";
 import ProductList from "./ProductList";
 
-const app = new App({ name: "Immortel Product List", version: "1.0.0" });
+const app = new App({ name: "Floatic Product List", version: "1.0.0" });
 
 const container =
   document.getElementById("root") ??

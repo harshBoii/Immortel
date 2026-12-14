@@ -290,7 +290,7 @@ export async function approveBountyToShopify(opts: {
       accessToken: shop.accessToken,
       namespace: PAYLOAD_NAMESPACE,
       key: PAYLOAD_KEY,
-      name: "Immortel Payload",
+      name: "Floatic Payload",
     });
   } catch (e) {
     const details =
@@ -364,7 +364,7 @@ export async function approveBountyToShopify(opts: {
     throw new Error(`Invalid JSON-LD payload: ${jsonLdStr.error}`);
   }
 
-  const immortelPayload = {
+  const floaticPayload = {
     bountyId: bounty.id,
     query: bounty.query,
     pageType: bounty.pageType,
@@ -396,7 +396,7 @@ export async function approveBountyToShopify(opts: {
     generationContext: bounty.generationContext,
   };
 
-  const payloadStr = jsonStringifyAndValidate(immortelPayload);
+  const payloadStr = jsonStringifyAndValidate(floaticPayload);
   if (!payloadStr.ok) {
     throw new Error(`Invalid metadata payload: ${payloadStr.error}`);
   }

@@ -93,7 +93,7 @@ export default function CompanyDevShopifyPage() {
       }
       setSaved(true);
       setApiSecret('');
-      window.dispatchEvent(new Event('immortel:refetch-context'));
+      window.dispatchEvent(new Event('floatic:refetch-context'));
       await load();
     } catch {
       setError('Save failed');
@@ -109,7 +109,7 @@ export default function CompanyDevShopifyPage() {
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
         OAuth credentials for your company’s Shopify app. When all four values are set,
-        Immortel uses them for install, callback, and webhooks; otherwise <code className="text-xs">SHOPIFY_*</code> env
+        Floatic uses them for install, callback, and webhooks; otherwise <code className="text-xs">SHOPIFY_*</code> env
         vars are used.
       </p>
 
