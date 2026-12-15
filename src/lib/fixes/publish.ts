@@ -13,7 +13,7 @@ import { slugify } from "@/lib/webflow/client";
 import { getWebflow } from "@/lib/webflow/connection";
 
 /** Publish where the company is connected: WordPress → Webflow (content) → manual copy-paste. */
-async function resolveTarget(companyId: string, type: string, preferred: string): Promise<string> {
+export async function resolveTarget(companyId: string, type: string, preferred: string): Promise<string> {
   if (preferred === "PITCH_LIST" || preferred === "MANUAL") return preferred;
   const wp = await prisma.wordPressIntegration.findUnique({ where: { tenantId: companyId }, select: { status: true } });
   if (wp?.status === "active") return "WORDPRESS";

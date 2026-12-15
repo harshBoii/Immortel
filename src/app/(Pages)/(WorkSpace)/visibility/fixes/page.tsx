@@ -10,7 +10,7 @@ export default async function FixesPage({ searchParams }: { searchParams: Promis
   if (!session?.companyId) redirect("/login");
   const { id } = await searchParams;
   return (
-    <Page title="Fix queue" subtitle="Your weekly to-do list. Every fix links to the prompts, answers, sources and chats behind it. Drafts are generated automatically; nothing is published without your approval.">
+    <Page title="Fix queue" subtitle="Things that keep AI apps from recommending you, most important first. Pick one to see what's wrong and fix it. Nothing goes live without your approval.">
       <FixQueue initialId={id} />
     </Page>
   );

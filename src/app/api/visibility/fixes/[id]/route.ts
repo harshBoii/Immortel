@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { companyOr401, bad, errorMessage } from "@/lib/visibility/apiAuth";
-import { draftContent, publishFix, rollbackFix, transitionFix } from "@/lib/fixes/publish";
+import { draftContent, publishFix, resolveTarget, rollbackFix, transitionFix } from "@/lib/fixes/publish";
 import type { FixStatus } from "@/lib/fixes/priority";
 
 export const maxDuration = 120;
@@ -15,7 +15,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     include: { evidence: true, events: { orderBy: { at: "desc" } } },
   });
   if (!fix) return bad("Not found", 404);
-  return NextResponse.json({ fix });
+  // Where "publish" will actually go, so the UI can say it plainly.
+  const publishTo = await resolveTarget(auth.companyId, fix.type, fix.publishTarget);
+  return NextResponse.json({ fix, publishTo });
 }
 
 const ACTIONS: Record<string, FixStatus> = { submit: "IN_REVIEW", approve: "APPROVED", back_to_draft: "DRAFT", dismiss: "DISMISSED", reopen: "DRAFT" };
