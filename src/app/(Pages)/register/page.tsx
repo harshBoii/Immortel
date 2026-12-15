@@ -1,21 +1,16 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { LazyMotion, domAnimation, m } from 'framer-motion';
+import { Check } from 'lucide-react';
 import {
-  PURCHASABLE_PLAN_OPTIONS,
-  getPlanOption,
-  type PlanId,
-} from '@/lib/subscription/plans';
-
-type CouponValidation = {
-  valid: true;
-  plan: string;
-  planName: string;
-  amountDue: 0;
-};
+  SIGNUP_TIERS,
+  getSignupTier,
+  widgetPricing,
+  type SignupTierId,
+} from '@/lib/subscription/signup-tiers';
 
 type CmsChoice = 'Shopify' | 'WordPress' | 'Other' | 'None';
 
@@ -26,7 +21,6 @@ const AUTH_SUBMIT_GLASS_CLASS =
   'relative w-full overflow-hidden rounded-xl border border-white/35 bg-gradient-to-r from-[var(--sibling-primary)]/78 to-[var(--sibling-primary-dark)]/82 py-3.5 font-semibold text-primary-foreground backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_24px_-2px_rgba(21,29,53,0.12)] transition-all hover:border-white/45 hover:from-[var(--sibling-primary)]/88 hover:to-[var(--sibling-primary-dark)]/90 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_32px_-2px_rgba(21,29,53,0.16)] dark:border-white/15 dark:from-[var(--sibling-primary)]/72 dark:to-[var(--sibling-primary-dark)]/76 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_28px_-2px_rgba(0,0,0,0.45)] dark:hover:border-white/25 disabled:cursor-not-allowed disabled:opacity-50 [text-shadow:0_1px_2px_rgba(0,0,0,0.18)]';
 
 function RegisterPageContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [step, setStep] = useState<StepId>('account');
@@ -51,15 +45,8 @@ function RegisterPageContent() {
   // Stored after successful registration — used by payment step
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
 
-  // Only consulted when the user has no coupon — a valid code always wins.
-  const [selectedPlan, setSelectedPlan] = useState<PlanId | null>(null);
-
-  const [couponOpen, setCouponOpen] = useState(false);
-  const [couponCode, setCouponCode] = useState('');
-  const [couponValidation, setCouponValidation] = useState<CouponValidation | null>(null);
-  const [couponError, setCouponError] = useState<string | null>(null);
-  const [couponValidating, setCouponValidating] = useState(false);
-  const [couponRedeeming, setCouponRedeeming] = useState(false);
+  // Same three plans as the landing pricing cards. Every choice saves a card.
+  const [selectedPlan, setSelectedPlan] = useState<SignupTierId | null>(null);
 
   // payment step is the last real step but we don't include it in the
   // progress bar denominator — it's a "done, now pay" confirmation screen.
@@ -95,15 +82,15 @@ function RegisterPageContent() {
       },
       plan: {
         title: 'Pick your plan',
-        subtitle: 'Choose the tier that fits your team. You can change later.',
+        subtitle: 'The widget is free. Pick how you want to grow. You can change later.',
       },
       launch: {
         title: 'Ready to start the setup?',
         subtitle: "I'll auto-build your company profile from your website.",
       },
       payment: {
-        title: 'One last step — subscription',
-        subtitle: 'Your account is ready. Activate it with a subscription.',
+        title: 'One last step: save a card',
+        subtitle: 'Your account is ready. Save a card to open your workspace. Nothing is charged today.',
       },
     };
     return meta[step];
@@ -144,12 +131,7 @@ function RegisterPageContent() {
         return 'Site URL is required for WordPress.';
     }
     if (current === 'plan') {
-      // Every account needs an entitlement: a valid code, or a purchased plan.
-      if (!couponValidation && !selectedPlan) {
-        return couponCode.trim()
-          ? 'That coupon code is not valid. Fix it, or pick a plan to purchase.'
-          : 'Enter a coupon code, or pick a plan to purchase.';
-      }
+      if (!selectedPlan) return 'Pick a plan to continue.';
     }
     return null;
   }
@@ -190,56 +172,8 @@ function RegisterPageContent() {
     goNext();
   }
 
-  async function validateCouponInput(code: string) {
-    const trimmed = code.trim();
-    if (!trimmed) {
-      setCouponValidation(null);
-      setCouponError(null);
-      return;
-    }
-
-    setCouponValidating(true);
-    setCouponError(null);
-    try {
-      const res = await fetch('/api/subscription/coupon/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: trimmed }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setCouponValidation(null);
-        setCouponError(
-          data?.error ??
-            (res.status === 404 || res.status === 405
-              ? 'Coupon validation is unavailable. Please try again after the latest app update is deployed.'
-              : 'Could not validate coupon. Please try again.')
-        );
-        return;
-      }
-      if (data?.valid) {
-        setCouponValidation(data as CouponValidation);
-        setCouponError(null);
-      } else {
-        setCouponValidation(null);
-        setCouponError(data?.error ?? 'Invalid coupon code.');
-      }
-    } catch {
-      setCouponValidation(null);
-      setCouponError('Could not validate coupon. Please try again.');
-    } finally {
-      setCouponValidating(false);
-    }
-  }
-
-  function clearCoupon() {
-    setCouponCode('');
-    setCouponValidation(null);
-    setCouponError(null);
-  }
-
   // Called at the 'launch' review step.
-  // Creates the company (status: PENDING) and gets back a Dodo checkoutUrl.
+  // Creates the company (status: PENDING) and gets back a Dodo card-save checkoutUrl.
   async function handleStartSetup() {
     setError(null);
     setSuccess(null);
@@ -259,9 +193,7 @@ function RegisterPageContent() {
           requestedCmsName: cmsChoice === 'Other' ? requestedCmsName : undefined,
           shopDomain: cmsChoice === 'Shopify' ? shopDomain : undefined,
           wordpressSiteUrl: cmsChoice === 'WordPress' ? wordpressSiteUrl : undefined,
-          ...(couponValidation
-            ? { couponCode: couponCode.trim() }
-            : { plan: selectedPlan }),
+          plan: selectedPlan,
         }),
       });
 
@@ -270,11 +202,6 @@ function RegisterPageContent() {
       if (!registerRes.ok) {
         setError(registerData?.error ?? 'Signup failed. Please try again.');
         setLoading(false);
-        return;
-      }
-
-      if (registerData?.couponActivated) {
-        router.push('/login?registered=1');
         return;
       }
 
@@ -300,33 +227,7 @@ function RegisterPageContent() {
     window.location.href = checkoutUrl;
   }
 
-  async function handleRedeemCoupon() {
-    if (!couponValidation || !couponCode.trim()) return;
-    setCouponRedeeming(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/subscription/coupon/redeem', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ code: couponCode.trim() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setCouponError(data?.error ?? 'Could not redeem coupon. Please try again.');
-        return;
-      }
-      router.push('/login?registered=1');
-    } catch {
-      setCouponError('Could not redeem coupon. Please try again.');
-    } finally {
-      setCouponRedeeming(false);
-    }
-  }
-
-  const selectedPlanOption = selectedPlan
-    ? PURCHASABLE_PLAN_OPTIONS.find((p) => p.id === selectedPlan)
-    : null;
+  const selectedTier = selectedPlan ? getSignupTier(selectedPlan) : null;
 
   const review = useMemo(() => {
     const cmsLabel =
@@ -335,11 +236,7 @@ function RegisterPageContent() {
         : cmsChoice === 'None'
           ? 'None'
           : cmsChoice;
-    const planLabel = couponValidation
-      ? `${couponValidation.planName} ($0 — coupon)`
-      : selectedPlanOption
-        ? `${selectedPlanOption.name} (${selectedPlanOption.priceLabel})`
-        : '—';
+    const planLabel = selectedTier ? selectedTier.name : '—';
     return [
       { k: 'Email', v: email.trim() || '—' },
       { k: 'Company', v: companyName.trim() || '—' },
@@ -363,8 +260,7 @@ function RegisterPageContent() {
     websiteUrl,
     shopDomain,
     wordpressSiteUrl,
-    couponValidation,
-    selectedPlanOption,
+    selectedTier,
   ]);
 
   return (
@@ -628,95 +524,63 @@ function RegisterPageContent() {
 
                   {step === 'plan' ? (
                     <div className="grid gap-4">
-                      <CouponField
-                        alwaysVisible
-                        open={couponOpen}
-                        onOpenChange={setCouponOpen}
-                        code={couponCode}
-                        onCodeChange={setCouponCode}
-                        error={couponError}
-                        validating={couponValidating}
-                        validation={couponValidation}
-                        onApply={() => void validateCouponInput(couponCode)}
-                        onClear={clearCoupon}
-                      />
-                      {couponValidation ? (
-                        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-                          <div className="text-sm font-semibold text-foreground">
-                            {couponValidation.planName} unlocked — $0 due
-                          </div>
-                          <ul className="mt-2 grid gap-1.5 text-sm text-muted-foreground">
-                            {getPlanOption(
-                              couponValidation.plan as Parameters<typeof getPlanOption>[0]
-                            ).highlights.map((line) => (
-                              <li key={line} className="flex items-center gap-2">
-                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                                {line}
-                              </li>
-                            ))}
-                          </ul>
-                          <p className="mt-3 text-xs text-muted-foreground">
-                            Your code covers the full plan — no purchase needed.
-                          </p>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex items-center gap-3">
-                            <span className="h-px flex-1 bg-[var(--glass-border)]" />
-                            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                              No code?
-                            </span>
-                            <span className="h-px flex-1 bg-[var(--glass-border)]" />
-                          </div>
-
-                          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
-                            Only purchase a plan if you don&apos;t have a coupon code. If you
-                            do have one, enter it above instead — you&apos;d be paying for
-                            something your code already covers.
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {PURCHASABLE_PLAN_OPTIONS.map((option) => {
-                              const selected = selectedPlan === option.id;
-                              return (
-                                <button
-                                  key={option.id}
-                                  type="button"
-                                  onClick={() =>
-                                    setSelectedPlan(selected ? null : option.id)
-                                  }
-                                  className={`rounded-xl border px-4 py-3 text-left transition-all ${
-                                    selected
-                                      ? 'border-[var(--sibling-primary)] bg-[var(--sibling-primary)]/10 ring-2 ring-[var(--sibling-primary)]/40'
-                                      : 'border-[var(--glass-border)] bg-[var(--glass-hover)] hover:border-[var(--sibling-primary)]/30'
-                                  }`}
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                        {SIGNUP_TIERS.map((tier) => {
+                          const selected = selectedPlan === tier.id;
+                          return (
+                            <button
+                              key={tier.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setSelectedPlan(tier.id)}
+                              className={`flex flex-col rounded-xl border p-4 text-left transition-all ${
+                                selected
+                                  ? 'border-[var(--sibling-primary)] bg-[var(--sibling-primary)]/10 ring-2 ring-[var(--sibling-primary)]/40'
+                                  : tier.featured
+                                    ? 'border-[var(--sibling-primary)]/35 bg-[var(--glass-hover)] hover:border-[var(--sibling-primary)]/60'
+                                    : 'border-[var(--glass-border)] bg-[var(--glass-hover)] hover:border-[var(--sibling-primary)]/30'
+                              }`}
+                            >
+                              <span className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                                {tier.label}
+                              </span>
+                              <span className="mt-2 text-base font-semibold text-foreground">
+                                {tier.name}
+                              </span>
+                              <span className="mt-1 flex items-baseline gap-1.5">
+                                <span
+                                  className={`font-semibold text-foreground ${tier.customPrice ? 'text-lg' : 'text-2xl'}`}
                                 >
-                                  <div className="flex items-center justify-between gap-3">
-                                    <span className="text-sm font-semibold text-foreground">
-                                      {option.name}
-                                    </span>
-                                    <span className="shrink-0 text-sm font-semibold text-[var(--sibling-primary)]">
-                                      {option.priceLabel}
-                                    </span>
-                                  </div>
-                                  <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-snug text-muted-foreground">
-                                    {option.highlights.map((line) => (
-                                      <li key={line} className="flex items-center gap-1.5">
-                                        <span className="h-1 w-1 shrink-0 rounded-full bg-[var(--sibling-primary)]" />
-                                        {line}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            One-time payment. Add-ons for extra monthly usage are available
-                            later from your workspace.
-                          </p>
-                        </>
-                      )}
+                                  {tier.price}
+                                </span>
+                                <span className="text-xs text-muted-foreground">{tier.priceUnit}</span>
+                              </span>
+                              <span className="mt-2 text-xs leading-snug text-muted-foreground">
+                                {tier.description}
+                              </span>
+                              <ul className="mt-3 grid gap-1.5 text-xs leading-snug text-muted-foreground">
+                                {tier.bullets.map((line) => (
+                                  <li key={line} className="flex items-start gap-1.5">
+                                    <Check className="mt-px h-3.5 w-3.5 shrink-0 text-[var(--sibling-primary)]" aria-hidden />
+                                    {line}
+                                  </li>
+                                ))}
+                              </ul>
+                              <span className="mt-auto pt-3 text-[0.7rem] text-muted-foreground/80">
+                                {tier.note}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground">
+                        Whichever plan you pick, you&apos;ll save a card next. Nothing is
+                        charged today; usage is only billed after your{' '}
+                        {widgetPricing.freeAiEnquiries} free AI enquiries.
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        All prices in {widgetPricing.currency}.
+                      </p>
                     </div>
                   ) : null}
 
@@ -741,10 +605,8 @@ function RegisterPageContent() {
                       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] p-4 text-sm text-muted-foreground">
                         When you hit{' '}
                         <span className="font-semibold text-foreground">Start setup</span>, we'll
-                        create your workspace
-                        {couponValidation
-                          ? ` and activate your ${couponValidation.planName} subscription ($0).`
-                          : ' and take you to secure checkout to activate your plan.'}
+                        create your workspace and take you to secure checkout to save a card.
+                        Nothing is charged today.
                       </div>
                     </div>
                   ) : null}
@@ -774,8 +636,8 @@ function RegisterPageContent() {
                         </div>
                         <ul className="grid gap-2 text-sm text-muted-foreground">
                           {[
-                            selectedPlanOption
-                              ? `${selectedPlanOption.name} — ${selectedPlanOption.priceLabel}, one-time`
+                            selectedTier
+                              ? `${selectedTier.name} plan (${selectedTier.price} ${selectedTier.priceUnit})`
                               : 'Your selected plan',
                             'Full GEO workspace for ' + (companyName.trim() || 'your company'),
                             'Auto-seed from your website',
@@ -796,8 +658,9 @@ function RegisterPageContent() {
                       </div>
 
                       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground">
-                        You&apos;ll be redirected to our secure payment page. Your workspace
-                        activates as soon as payment is confirmed.
+                        You&apos;ll be redirected to our secure payment page to save a card.
+                        You won&apos;t be charged today. Your workspace opens as soon as the card
+                        is saved.
                       </div>
                     </div>
                   ) : null}
@@ -845,31 +708,17 @@ function RegisterPageContent() {
                       </m.button>
                     ) : (
                       // payment step
-                      couponValidation ? (
-                        <m.button
-                          type="button"
-                          onClick={() => void handleRedeemCoupon()}
-                          disabled={couponRedeeming}
-                          whileHover={{ scale: 1.02, y: -2 }}
-                          whileTap={{ scale: 0.98 }}
-                          transition={{ duration: 0.15 }}
-                          className={AUTH_SUBMIT_GLASS_CLASS}
-                        >
-                          {couponRedeeming ? 'Activating…' : 'Activate subscription →'}
-                        </m.button>
-                      ) : (
-                        <m.button
-                          type="button"
-                          onClick={handleGoToPayment}
-                          disabled={!checkoutUrl}
-                          whileHover={{ scale: 1.02, y: -2 }}
-                          whileTap={{ scale: 0.98 }}
-                          transition={{ duration: 0.15 }}
-                          className={AUTH_SUBMIT_GLASS_CLASS}
-                        >
-                          Proceed to payment →
-                        </m.button>
-                      )
+                      <m.button
+                        type="button"
+                        onClick={handleGoToPayment}
+                        disabled={!checkoutUrl}
+                        whileHover={{ scale: 1.02, y: -2 }}
+                        whileTap={{ scale: 0.98 }}
+                        transition={{ duration: 0.15 }}
+                        className={AUTH_SUBMIT_GLASS_CLASS}
+                      >
+                        Save card →
+                      </m.button>
                     )}
                     <Link
                       href="/landing"
@@ -903,91 +752,6 @@ export default function RegisterPage() {
     >
       <RegisterPageContent />
     </Suspense>
-  );
-}
-
-function CouponField({
-  alwaysVisible = false,
-  open,
-  onOpenChange,
-  code,
-  onCodeChange,
-  error,
-  validating,
-  validation,
-  onApply,
-  onClear,
-}: {
-  alwaysVisible?: boolean;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  code: string;
-  onCodeChange: (code: string) => void;
-  error: string | null;
-  validating: boolean;
-  validation: CouponValidation | null;
-  onApply: () => void;
-  onClear: () => void;
-}) {
-  const showInput = alwaysVisible || open;
-
-  return (
-    <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] p-4">
-      {alwaysVisible ? (
-        <div className="text-sm font-semibold text-foreground">Have a coupon code?</div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => onOpenChange(!open)}
-          className="text-sm font-semibold text-foreground hover:text-[var(--sibling-primary)]"
-        >
-          {open ? '− Hide coupon code' : '+ Have a coupon code?'}
-        </button>
-      )}
-      {showInput ? (
-        <div className="mt-3 grid gap-3">
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              value={code}
-              onChange={(e) => onCodeChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  onApply();
-                }
-              }}
-              placeholder="Enter coupon code"
-              className="flex-1 rounded-xl border border-[var(--glass-border)] bg-background/40 px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-            />
-            <button
-              type="button"
-              onClick={onApply}
-              disabled={validating || !code.trim()}
-              className="rounded-xl border border-[var(--glass-border)] bg-background/40 px-4 py-3 text-sm font-semibold text-foreground disabled:opacity-50"
-            >
-              {validating ? 'Checking…' : 'Apply'}
-            </button>
-            {validation || code ? (
-              <button
-                type="button"
-                onClick={onClear}
-                className="rounded-xl border border-[var(--glass-border)] bg-background/40 px-4 py-3 text-sm text-muted-foreground"
-              >
-                Clear
-              </button>
-            ) : null}
-          </div>
-          {error ? (
-            <p className="text-sm text-destructive">{error}</p>
-          ) : validation ? (
-            <p className="text-sm text-emerald-600 dark:text-emerald-400">
-              Valid coupon for {validation.planName} — $0 due.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
   );
 }
 

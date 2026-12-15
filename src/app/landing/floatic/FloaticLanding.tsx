@@ -53,6 +53,7 @@ import {
   saveChoices,
   trackEvent,
   widgetPricing,
+  SIGNUP_TIERS,
   type AeoResult,
 } from "./floatic-lib";
 
@@ -205,13 +206,11 @@ function AeoChecker() {
 }
 
 function planBodies() {
-  const queryPrice = (widgetPricing.trackedQueryPriceCents / 100).toFixed(2);
-  const free = widgetPricing.freeAiEnquiries;
-  return [
-    { key: "free", featured: false, body: <><span className="plan-label">YOUR STARTING POINT</span><h3>Free</h3><p className="plan-price">${widgetPricing.widgetPriceCents}<span>for the widget</span></p><p className="plan-description">A small addition to your site. A new way to ask.</p><ul><li><Check />{free} free AI enquiries</li><li><Check />Your site’s colours and fonts</li><li><Check />Hero or footer placement</li></ul><p className="plan-note">Your first {free} enquiries are included.</p></> },
-    { key: "payg", featured: true, body: <><span className="plan-label">KEEP THE CONVERSATION GOING</span><h3>Pay as you go</h3><p className="plan-price">${queryPrice}<span>per tracked query</span></p><p className="plan-description">When your free enquiries end, only your usage grows.</p><ul><li><Check />Widget stays free</li><li><Check />Usage-based query pricing</li><li><Check />Same widget, same site identity</li></ul><p className="plan-note">Applies after the {free} free AI enquiries.</p></> },
-    { key: "enterprise", featured: false, body: <><span className="plan-label">LOOK BEYOND THE CONVERSATION</span><h3>Enterprise</h3><p className="plan-price plan-price-custom">Let’s scope it<span>tailored pricing</span></p><p className="plan-description">A closer look at the questions your market isn’t answering.</p><ul><li><Check />AEO whitespace research</li><li><Check />Explore underserved topics and questions</li><li><Check />Research tailored to your product</li></ul><p className="plan-note">A research-led plan with scope agreed separately.</p></> },
-  ];
+  return SIGNUP_TIERS.map((t) => ({
+    key: t.id,
+    featured: t.featured,
+    body: <><span className="plan-label">{t.label}</span><h3>{t.name}</h3><p className={`plan-price${t.customPrice ? " plan-price-custom" : ""}`}>{t.price}<span>{t.priceUnit}</span></p><p className="plan-description">{t.description}</p><ul>{t.bullets.map((b) => <li key={b}><Check />{b}</li>)}</ul><p className="plan-note">{t.note}</p></>,
+  }));
 }
 
 function TestimonialCard({ t }: { t: Testimonial }) {

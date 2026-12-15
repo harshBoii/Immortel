@@ -3,15 +3,9 @@ import { NextResponse } from "next/server";
 import { SubscriptionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { redeemCouponForCompany, validateCouponCode } from "@/lib/subscription/coupon";
-import { createPlanCheckoutSession } from "@/lib/subscription/dodo-checkout";
-import { triggerGeoAutoSeed } from "@/lib/subscription/trigger-geo-auto-seed";
-import {
-  getSubscriptionFieldsForPlan,
-  isDealifyPlan,
-  isPlanId,
-  type DealifyPlanId,
-} from "@/lib/subscription/plans";
+import { createCardMandateCheckoutSession } from "@/lib/subscription/dodo-checkout";
+import { getSubscriptionFieldsForPlan } from "@/lib/subscription/plans";
+import { isSignupTierId } from "@/lib/subscription/signup-tiers";
 
 type CmsChoice = "Shopify" | "WordPress" | "Other" | "None";
 
@@ -60,7 +54,6 @@ export async function POST(request: Request) {
       shopDomain,
       wordpressSiteUrl,
       plan: planRaw,
-      couponCode: couponCodeRaw,
     }: {
       email?: unknown;
       password?: unknown;
@@ -72,7 +65,6 @@ export async function POST(request: Request) {
       shopDomain?: unknown;
       wordpressSiteUrl?: unknown;
       plan?: unknown;
-      couponCode?: unknown;
     } = body ?? {};
 
     if (typeof email !== "string" || !email.trim()) {
@@ -102,41 +94,15 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    // Signup has exactly two routes in: redeem a valid coupon, or buy a Dealify plan.
-    // There is deliberately no free fallback — the free tier is reserved for legacy
-    // accounts and internal teams, and is provisioned manually rather than at signup.
-    const couponCode =
-      typeof couponCodeRaw === "string" ? couponCodeRaw.trim() : "";
-    const hasCoupon = couponCode.length > 0;
-
-    if (hasCoupon) {
-      const couponValidation = await validateCouponCode(couponCode);
-      if (!couponValidation.valid) {
-        return NextResponse.json(
-          { error: couponValidation.error, code: couponValidation.code },
-          { status: 400 }
-        );
-      }
+    // Signup offers the public tiers (Free / Pay as you go / Enterprise). Whichever is
+    // picked, the customer saves a card before the workspace opens.
+    if (!isSignupTierId(planRaw)) {
+      return NextResponse.json(
+        { error: "Choose a plan to continue.", code: "PLAN_REQUIRED" },
+        { status: 400 }
+      );
     }
-
-    let purchasePlan: DealifyPlanId | null = null;
-    if (!hasCoupon) {
-      if (
-        typeof planRaw !== "string" ||
-        !isPlanId(planRaw) ||
-        !isDealifyPlan(planRaw)
-      ) {
-        return NextResponse.json(
-          {
-            error:
-              "Enter a valid coupon code, or choose a plan to purchase.",
-            code: "PLAN_REQUIRED",
-          },
-          { status: 400 }
-        );
-      }
-      purchasePlan = planRaw;
-    }
+    const tier = planRaw;
 
     const cms = (typeof cmsChoice === "string" ? cmsChoice : "Other") as CmsChoice;
     if (!["Shopify", "WordPress", "Other", "None"].includes(cms)) {
@@ -206,66 +172,8 @@ export async function POST(request: Request) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    if (hasCoupon) {
-      const { company, redemption } = await prisma.$transaction(async (tx) => {
-        const created = await tx.company.create({
-          data: {
-            name: companyName.trim(),
-            slug,
-            domain: domainNormalized,
-            website: websiteNormalized,
-            email: emailNormalized,
-            userName: emailNormalized,
-            password: hashedPassword,
-            requestedCmsIntegrations,
-            wordpressRequestedSiteUrl: cms === "WordPress" ? wpSiteNormalized : null,
-          },
-          select: { id: true, name: true, email: true },
-        });
-
-        if (cms === "Shopify" && shopDomainNormalized) {
-          await tx.companyIntegrationCms.create({
-            data: {
-              companyId: created.id,
-              provider: "Shopify",
-              expectedShopDomain: shopDomainNormalized,
-            },
-          });
-        }
-
-        await tx.geoDataSource.create({
-          data: {
-            companyId: created.id,
-            sourceType: "URL",
-            label: "Website URL",
-            rawContent: websiteNormalized,
-            isActive: true,
-          },
-        });
-
-        const redemptionResult = await redeemCouponForCompany({
-          companyId: created.id,
-          code: couponCode,
-          tx,
-        });
-
-        return { company: created, redemption: redemptionResult };
-      });
-
-      await triggerGeoAutoSeed(company.id);
-      await setAuthCookie(company.id);
-
-      return NextResponse.json({
-        success: true,
-        couponActivated: true,
-        plan: redemption.plan,
-        planName: redemption.planName,
-      });
-    }
-
-    // Paid signup: the subscription starts PENDING and is only activated by the
-    // payment.succeeded webhook, so an abandoned checkout never yields usable quota.
-    const plan = purchasePlan!;
+    // The subscription starts PENDING and is only activated by the subscription.active
+    // webhook once the card is saved, so an abandoned checkout never yields usable quota.
     const company = await prisma.company.create({
       data: {
         name: companyName.trim(),
@@ -279,9 +187,10 @@ export async function POST(request: Request) {
         wordpressRequestedSiteUrl: cms === "WordPress" ? wpSiteNormalized : null,
         subscription: {
           create: {
-            ...getSubscriptionFieldsForPlan(plan),
+            ...getSubscriptionFieldsForPlan("FREE"),
             status: SubscriptionStatus.PENDING,
             provider: "dodopayments",
+            metadata: { signupTier: tier },
           },
         },
       },
@@ -312,9 +221,9 @@ export async function POST(request: Request) {
 
     let checkoutUrl: string;
     try {
-      checkoutUrl = await createPlanCheckoutSession({
+      checkoutUrl = await createCardMandateCheckoutSession({
         companyId: company.id,
-        plan,
+        tier,
         customerEmail: emailNormalized,
         customerName: companyName.trim(),
         // /signup/success does not exist; the plan page is authenticated (the cookie is
@@ -322,7 +231,7 @@ export async function POST(request: Request) {
         returnUrl: `${appUrl}/workspace/plan?checkout=success`,
       });
     } catch (err) {
-      console.error("[register] plan checkout", err);
+      console.error("[register] card checkout", err);
       return NextResponse.json(
         { error: "Payment configuration is incomplete. Please contact support." },
         { status: 500 }
@@ -331,7 +240,7 @@ export async function POST(request: Request) {
 
     await setAuthCookie(company.id);
 
-    return NextResponse.json({ checkoutUrl, plan });
+    return NextResponse.json({ checkoutUrl, tier });
   } catch (err) {
     console.error("Register error:", err);
     return NextResponse.json(
