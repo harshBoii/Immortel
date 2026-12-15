@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { GuidedSetup } from "./guided-setup/GuidedSetup";
+import type { SetupStepKey } from "./guided-setup/setup-api";
 
 type Step = { key: string; title: string; detail: string; done: boolean; href: string; cta: string; optional?: boolean };
 
@@ -38,6 +40,7 @@ export async function SetupChecklist({ companyId }: { companyId: string }) {
         <h2 className="text-sm font-semibold text-foreground">Set up AI Visibility</h2>
         <span className="text-xs text-muted-foreground">{doneCount} of {required.length} done</span>
       </div>
+      <GuidedSetup steps={steps.filter((s) => !s.optional).map((s) => ({ key: s.key as SetupStepKey, done: s.done }))} />
       <ol className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {steps.map((s, i) => (
           <li key={s.key} className={`flex items-start gap-3 rounded-lg border p-3 ${s === next ? "border-primary/40 bg-background/60" : "border-[var(--glass-border)] bg-[var(--glass)]"}`}>

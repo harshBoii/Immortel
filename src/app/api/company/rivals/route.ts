@@ -169,25 +169,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, rivalId: existing.id, created: false });
   }
 
-  // Enforce quota and create link atomically.
+  // No cap on competitors: plans don't limit usage. Create the link.
   try {
-    const created = await prisma.$transaction(async (tx) => {
-      const plan = await tx.companyPlan.findUnique({
-        where: { companyId },
-        select: { maxRivalsAllowed: true },
-      });
-      const max = plan?.maxRivalsAllowed ?? 10;
-      const count = await tx.companyRival.count({ where: { companyId } });
-      if (count >= max) {
-        const err = new Error(`Rival limit reached (${max}).`);
-        (err as any).code = "RIVAL_LIMIT_REACHED";
-        throw err;
-      }
-
-      return await tx.companyRival.create({
-        data: { companyId, rivalCompanyId: rivalCompany.id },
-        select: { id: true },
-      });
+    const created = await prisma.companyRival.create({
+      data: { companyId, rivalCompanyId: rivalCompany.id },
+      select: { id: true },
     });
 
     // Best-effort enrichment after link creation (don’t block rival creation if microservice fails).
@@ -199,13 +185,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, rivalId: created.id, created: true });
   } catch (e) {
-    const code = (e as any)?.code;
-    if (code === "RIVAL_LIMIT_REACHED") {
-      return NextResponse.json(
-        { success: false, error: (e as Error).message },
-        { status: 409 }
-      );
-    }
     // Unique constraint race: treat as success.
     const msg = String((e as any)?.message ?? "");
     if (msg.toLowerCase().includes("unique constraint")) {
