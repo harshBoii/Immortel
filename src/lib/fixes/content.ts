@@ -138,6 +138,12 @@ async function dataMinePayload(companyId: string, question: string) {
     },
     intelligence: { product_docs: productDocs.trim(), market_research: marketResearch.trim(), customer_feedback: customerFeedback.trim() },
     query: question,
+    // Required by the pipeline; a single answer page has no topic cluster to link into.
+    topic: null,
+    topic_pages: [],
+    topic_page_names: [],
+    content_type: "BLOG",
+    page_type: /\bvs\.?\b|\bversus\b|\balternatives?\b/i.test(question) ? "COMPARISON" : "USE_CASE",
     existing_slugs: profile?.existingSlugs ?? [],
   };
 }
@@ -154,7 +160,12 @@ export async function writeAiArticle(fixId: string, companyId: string): Promise<
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(280_000),
   });
-  if (!res.ok) throw new Error(`The writing service failed (${res.status}). Try again in a minute.`);
+  if (!res.ok) {
+    console.error("[fixes/content] /aeo/page", res.status, (await res.text().catch(() => "")).slice(0, 1000));
+    throw new Error(
+      res.status >= 500 ? "The writing service is having trouble. Try again in a minute." : `The writing service couldn't take this request (${res.status}).`
+    );
+  }
   const out = (await res.json()) as { page?: GeneratorPage | null; slug?: string | null; status?: string; rejection_reason?: string | null };
   const page = out.page;
   if (!page?.body?.trim()) {

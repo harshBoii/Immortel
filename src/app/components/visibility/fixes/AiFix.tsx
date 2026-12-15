@@ -48,8 +48,10 @@ export function AiFix({ id }: { id: string }) {
         <QuestionCard question={question}>
           <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
             <Database className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            Floatic writes a full article that answers this, using only what&apos;s in your{" "}
-            <Link href="/geo/data-mine" className="text-primary hover:underline">Data Mine</Link>: your profile, products, sources and confirmed facts. Nothing is made up; if something isn&apos;t there, it won&apos;t be in the article.
+            <span>
+              Floatic writes a full article that answers this, using only what&apos;s in your{" "}
+              <Link href="/geo/data-mine" className="text-primary hover:underline">Data Mine</Link>: your profile, products, sources and confirmed facts. Nothing is made up; if something isn&apos;t there, it won&apos;t be in the article.
+            </span>
           </p>
         </QuestionCard>
       </div>
