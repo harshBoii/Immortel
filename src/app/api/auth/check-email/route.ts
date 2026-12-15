@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { findIncompleteSignup } from "@/lib/subscription/incomplete-signup";
 
 export async function POST(request: Request) {
   let body: { email?: unknown };
@@ -14,6 +15,12 @@ export async function POST(request: Request) {
   }
 
   const emailNormalized = body.email.trim().toLowerCase();
+
+  // Started signup but never saved a card: let them carry on, not "already registered".
+  if (await findIncompleteSignup(emailNormalized)) {
+    return NextResponse.json({ available: true, resuming: true });
+  }
+
   const existing = await prisma.company.findUnique({
     where: { email: emailNormalized },
     select: { id: true },

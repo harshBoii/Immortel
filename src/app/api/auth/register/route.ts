@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { createCardMandateCheckoutSession } from "@/lib/subscription/dodo-checkout";
 import { getSubscriptionFieldsForPlan } from "@/lib/subscription/plans";
 import { isSignupTierId } from "@/lib/subscription/signup-tiers";
+import { findIncompleteSignup } from "@/lib/subscription/incomplete-signup";
 
 type CmsChoice = "Shopify" | "WordPress" | "Other" | "None";
 
@@ -110,10 +111,29 @@ export async function POST(request: Request) {
     }
 
     const emailNormalized = email.trim().toLowerCase();
-    const existing = await prisma.company.findUnique({
-      where: { email: emailNormalized },
-      select: { id: true },
-    });
+    // An unfinished signup (account made, card never saved) is resumed, not refused,
+    // once the person proves it is theirs with the password they chose the first time.
+    const incomplete = await findIncompleteSignup(emailNormalized);
+    if (incomplete) {
+      const ok =
+        !!incomplete.password && (await bcrypt.compare(password, incomplete.password));
+      if (!ok) {
+        return NextResponse.json(
+          {
+            error:
+              "You started signing up with this email before. Enter the same password you used then to pick up where you left off.",
+            code: "RESUME_PASSWORD_MISMATCH",
+          },
+          { status: 401 }
+        );
+      }
+    }
+    const existing = incomplete
+      ? null
+      : await prisma.company.findUnique({
+          where: { email: emailNormalized },
+          select: { id: true },
+        });
     if (existing) {
       return NextResponse.json(
         { error: "This email is already registered", code: "EMAIL_EXISTS" },
@@ -172,50 +192,64 @@ export async function POST(request: Request) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // The subscription starts PENDING and is only activated by the subscription.active
-    // webhook once the card is saved, so an abandoned checkout never yields usable quota.
-    const company = await prisma.company.create({
-      data: {
+    let company: { id: string };
+    if (incomplete) {
+      company = await resumeIncompleteSignup({
+        companyId: incomplete.id,
+        tier,
         name: companyName.trim(),
-        slug,
         domain: domainNormalized,
         website: websiteNormalized,
-        email: emailNormalized,
-        userName: emailNormalized,
-        password: hashedPassword,
         requestedCmsIntegrations,
         wordpressRequestedSiteUrl: cms === "WordPress" ? wpSiteNormalized : null,
-        subscription: {
-          create: {
-            ...getSubscriptionFieldsForPlan("FREE"),
-            status: SubscriptionStatus.PENDING,
-            provider: "dodopayments",
-            metadata: { signupTier: tier },
+        shopDomain: cms === "Shopify" ? shopDomainNormalized : null,
+      });
+    } else {
+      // The subscription starts PENDING and is only activated by the subscription.active
+      // webhook once the card is saved, so an abandoned checkout never yields usable quota.
+      company = await prisma.company.create({
+        data: {
+          name: companyName.trim(),
+          slug,
+          domain: domainNormalized,
+          website: websiteNormalized,
+          email: emailNormalized,
+          userName: emailNormalized,
+          password: hashedPassword,
+          requestedCmsIntegrations,
+          wordpressRequestedSiteUrl: cms === "WordPress" ? wpSiteNormalized : null,
+          subscription: {
+            create: {
+              ...getSubscriptionFieldsForPlan("FREE"),
+              status: SubscriptionStatus.PENDING,
+              provider: "dodopayments",
+              metadata: { signupTier: tier },
+            },
           },
         },
-      },
-      select: { id: true, name: true, email: true },
-    });
+        select: { id: true, name: true, email: true },
+      });
 
-    if (cms === "Shopify" && shopDomainNormalized) {
-      await prisma.companyIntegrationCms.create({
+      if (cms === "Shopify" && shopDomainNormalized) {
+        await prisma.companyIntegrationCms.create({
+          data: {
+            companyId: company.id,
+            provider: "Shopify",
+            expectedShopDomain: shopDomainNormalized,
+          },
+        });
+      }
+
+      await prisma.geoDataSource.create({
         data: {
           companyId: company.id,
-          provider: "Shopify",
-          expectedShopDomain: shopDomainNormalized,
+          sourceType: "URL",
+          label: "Website URL",
+          rawContent: websiteNormalized,
+          isActive: true,
         },
       });
     }
-
-    await prisma.geoDataSource.create({
-      data: {
-        companyId: company.id,
-        sourceType: "URL",
-        label: "Website URL",
-        rawContent: websiteNormalized,
-        isActive: true,
-      },
-    });
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
 
@@ -248,4 +282,82 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+/**
+ * Bring an unfinished signup up to date with what was just entered, then let the
+ * caller open a fresh card checkout. Email, slug and password stay as they were.
+ */
+async function resumeIncompleteSignup(opts: {
+  companyId: string;
+  tier: string;
+  name: string;
+  domain: string;
+  website: string;
+  requestedCmsIntegrations: string[];
+  wordpressRequestedSiteUrl: string | null;
+  shopDomain: string | null;
+}) {
+  const { companyId } = opts;
+  await prisma.$transaction(async (tx) => {
+    await tx.company.update({
+      where: { id: companyId },
+      data: {
+        name: opts.name,
+        domain: opts.domain,
+        website: opts.website,
+        requestedCmsIntegrations: opts.requestedCmsIntegrations,
+        wordpressRequestedSiteUrl: opts.wordpressRequestedSiteUrl,
+      },
+    });
+
+    await tx.subscription.update({
+      where: { companyId },
+      data: {
+        ...getSubscriptionFieldsForPlan("FREE"),
+        status: SubscriptionStatus.PENDING,
+        provider: "dodopayments",
+        metadata: { signupTier: opts.tier },
+      },
+    });
+
+    if (opts.shopDomain) {
+      const shopify = await tx.companyIntegrationCms.findFirst({
+        where: { companyId, provider: "Shopify" },
+        select: { id: true },
+      });
+      if (shopify) {
+        await tx.companyIntegrationCms.update({
+          where: { id: shopify.id },
+          data: { expectedShopDomain: opts.shopDomain },
+        });
+      } else {
+        await tx.companyIntegrationCms.create({
+          data: { companyId, provider: "Shopify", expectedShopDomain: opts.shopDomain },
+        });
+      }
+    }
+
+    const source = await tx.geoDataSource.findFirst({
+      where: { companyId, sourceType: "URL", label: "Website URL" },
+      select: { id: true },
+    });
+    if (source) {
+      await tx.geoDataSource.update({
+        where: { id: source.id },
+        data: { rawContent: opts.website, isActive: true },
+      });
+    } else {
+      await tx.geoDataSource.create({
+        data: {
+          companyId,
+          sourceType: "URL",
+          label: "Website URL",
+          rawContent: opts.website,
+          isActive: true,
+        },
+      });
+    }
+  });
+  return { id: companyId };
 }

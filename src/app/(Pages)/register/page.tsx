@@ -20,6 +20,42 @@ const easeMist = [0.17, 0.99, 0.28, 1] as const;
 const AUTH_SUBMIT_GLASS_CLASS =
   'relative w-full overflow-hidden rounded-xl border border-white/35 bg-gradient-to-r from-[var(--sibling-primary)]/78 to-[var(--sibling-primary-dark)]/82 py-3.5 font-semibold text-primary-foreground backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_24px_-2px_rgba(21,29,53,0.12)] transition-all hover:border-white/45 hover:from-[var(--sibling-primary)]/88 hover:to-[var(--sibling-primary-dark)]/90 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_32px_-2px_rgba(21,29,53,0.16)] dark:border-white/15 dark:from-[var(--sibling-primary)]/72 dark:to-[var(--sibling-primary-dark)]/76 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_28px_-2px_rgba(0,0,0,0.45)] dark:hover:border-white/25 disabled:cursor-not-allowed disabled:opacity-50 [text-shadow:0_1px_2px_rgba(0,0,0,0.18)]';
 
+/**
+ * Unfinished-signup draft, kept in this browser so someone who leaves mid-way comes back
+ * to the step they reached. The password is never stored: they re-enter it on step 1.
+ */
+const DRAFT_KEY = 'floatic.signup-draft.v1';
+const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+type SignupDraft = {
+  savedAt: number;
+  furthestStep: StepId;
+  email: string;
+  companyName: string;
+  companyDomain: string;
+  cmsChoice: CmsChoice;
+  requestedCmsName: string;
+  websiteUrl: string;
+  shopDomain: string;
+  wordpressSiteUrl: string;
+  selectedPlan: SignupTierId | null;
+};
+
+function readDraft(): SignupDraft | null {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as SignupDraft;
+    if (!d?.email || Date.now() - d.savedAt > DRAFT_TTL_MS) {
+      window.localStorage.removeItem(DRAFT_KEY);
+      return null;
+    }
+    return d;
+  } catch {
+    return null;
+  }
+}
+
 function RegisterPageContent() {
   const searchParams = useSearchParams();
 
@@ -56,6 +92,68 @@ function RegisterPageContent() {
   );
   const stepIndex = stepOrder.indexOf(step);
 
+  // Furthest step reached; on return we jump back there once the password is re-entered.
+  const [furthestStep, setFurthestStep] = useState<StepId>('account');
+  const [draftLoaded, setDraftLoaded] = useState(false);
+
+  useEffect(() => {
+    const d = readDraft();
+    if (d) {
+      setEmail(d.email);
+      setCompanyName(d.companyName);
+      setCompanyDomain(d.companyDomain);
+      setCmsChoice(d.cmsChoice);
+      setRequestedCmsName(d.requestedCmsName);
+      setWebsiteUrl(d.websiteUrl);
+      setShopDomain(d.shopDomain);
+      setWordpressSiteUrl(d.wordpressSiteUrl);
+      setSelectedPlan(d.selectedPlan);
+      setFurthestStep(d.furthestStep === 'payment' ? 'launch' : d.furthestStep);
+      if (d.furthestStep !== 'account') {
+        setSuccess('Welcome back! Enter your password and we\'ll take you to where you left off.');
+      }
+    }
+    setDraftLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (stepOrder.indexOf(step) > stepOrder.indexOf(furthestStep)) setFurthestStep(step);
+  }, [step, furthestStep, stepOrder]);
+
+  useEffect(() => {
+    if (!draftLoaded || !email.trim()) return;
+    const draft: SignupDraft = {
+      savedAt: Date.now(),
+      furthestStep,
+      email: email.trim(),
+      companyName,
+      companyDomain,
+      cmsChoice,
+      requestedCmsName,
+      websiteUrl,
+      shopDomain,
+      wordpressSiteUrl,
+      selectedPlan,
+    };
+    try {
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      /* storage full or blocked: resuming just won't be available */
+    }
+  }, [
+    draftLoaded,
+    furthestStep,
+    email,
+    companyName,
+    companyDomain,
+    cmsChoice,
+    requestedCmsName,
+    websiteUrl,
+    shopDomain,
+    wordpressSiteUrl,
+    selectedPlan,
+  ]);
+
   // Progress only counts the first 6 steps (account → launch).
   // The payment step shows 100% progress.
   const PROGRESS_STEPS = 6;
@@ -85,8 +183,8 @@ function RegisterPageContent() {
         subtitle: 'The widget is free. Pick how you want to grow. You can change later.',
       },
       launch: {
-        title: 'Ready to start the setup?',
-        subtitle: "I'll auto-build your company profile from your website.",
+        title: 'Review, then save a card',
+        subtitle: 'Nothing is charged today. Your workspace opens once the card is saved.',
       },
       payment: {
         title: 'One last step: save a card',
@@ -143,6 +241,7 @@ function RegisterPageContent() {
       return;
     }
 
+    let resumingAccount = false;
     if (step === 'account') {
       setLoading(true);
       setError(null);
@@ -154,6 +253,13 @@ function RegisterPageContent() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data?.available === false) {
+          // A finished account: the saved draft is no longer needed.
+          if (data?.code === 'EMAIL_EXISTS') {
+            try {
+              window.localStorage.removeItem(DRAFT_KEY);
+            } catch {}
+            setFurthestStep('account');
+          }
           setError(
             data?.code === 'EMAIL_EXISTS'
               ? 'This email is already registered. Please log in instead.'
@@ -161,12 +267,30 @@ function RegisterPageContent() {
           );
           return;
         }
+        resumingAccount = data?.resuming === true;
       } catch {
         setError('Could not verify email. Please try again.');
         return;
       } finally {
         setLoading(false);
       }
+    }
+
+    // Coming back to an unfinished signup: skip straight to the furthest step reached.
+    if (step === 'account' && stepOrder.indexOf(furthestStep) > 1) {
+      setError(null);
+      setSuccess(
+        resumingAccount
+          ? 'Picked up where you left off. Use the same password as last time.'
+          : 'Picked up where you left off.'
+      );
+      setStep(furthestStep);
+      return;
+    }
+    if (step === 'account' && resumingAccount) {
+      setSuccess('Welcome back. Use the same password as last time to finish signing up.');
+      setStep('company');
+      return;
     }
 
     goNext();
@@ -200,6 +324,10 @@ function RegisterPageContent() {
       const registerData = await registerRes.json().catch(() => ({}));
 
       if (!registerRes.ok) {
+        if (registerData?.code === 'RESUME_PASSWORD_MISMATCH') {
+          setPassword('');
+          setStep('account');
+        }
         setError(registerData?.error ?? 'Signup failed. Please try again.');
         setLoading(false);
         return;
@@ -212,7 +340,9 @@ function RegisterPageContent() {
       }
 
       setCheckoutUrl(registerData.checkoutUrl);
-      goNext(); // → 'payment'
+      goNext(); // → 'payment' (only visible for a moment, with a fallback button)
+      // Straight to Dodo's card form: no extra click between review and card entry.
+      window.location.href = registerData.checkoutUrl;
     } catch (e) {
       console.error(e);
       setError('Something went sideways. Try again.');
@@ -347,7 +477,7 @@ function RegisterPageContent() {
             className="flex min-h-[72vh] items-center justify-center"
           >
             <div
-              className={`w-full ${step === 'plan' ? 'max-w-5xl' : 'max-w-xl'}`}
+              className={`w-full ${step === 'plan' ? 'max-w-2xl' : 'max-w-xl'}`}
             >
               <div className="mb-5 flex items-center justify-between gap-4">
                 <div className="flex flex-col">
@@ -524,58 +654,57 @@ function RegisterPageContent() {
 
                   {step === 'plan' ? (
                     <div className="grid gap-4">
-                      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                      <div role="radiogroup" aria-label="Plan" className="grid gap-3">
                         {SIGNUP_TIERS.map((tier) => {
                           const selected = selectedPlan === tier.id;
                           return (
                             <button
                               key={tier.id}
                               type="button"
-                              aria-pressed={selected}
+                              role="radio"
+                              aria-checked={selected}
                               onClick={() => setSelectedPlan(tier.id)}
-                              className={`flex flex-col rounded-xl border p-4 text-left transition-all ${
+                              className={`grid w-full gap-4 rounded-xl border p-5 text-left transition-all sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-6 ${
                                 selected
                                   ? 'border-[var(--sibling-primary)] bg-[var(--sibling-primary)]/10 ring-2 ring-[var(--sibling-primary)]/40'
-                                  : tier.featured
-                                    ? 'border-[var(--sibling-primary)]/35 bg-[var(--glass-hover)] hover:border-[var(--sibling-primary)]/60'
-                                    : 'border-[var(--glass-border)] bg-[var(--glass-hover)] hover:border-[var(--sibling-primary)]/30'
+                                  : 'border-[var(--glass-border)] bg-[var(--glass-hover)] hover:border-[var(--sibling-primary)]/40'
                               }`}
                             >
-                              <span className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                {tier.label}
-                              </span>
-                              <span className="mt-2 text-base font-semibold text-foreground">
-                                {tier.name}
-                              </span>
-                              <span className="mt-1 flex items-baseline gap-1.5">
-                                <span
-                                  className={`font-semibold text-foreground ${tier.customPrice ? 'text-lg' : 'text-2xl'}`}
-                                >
-                                  {tier.price}
+                              <div className="min-w-0">
+                                <span className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                                  {tier.label}
                                 </span>
-                                <span className="text-xs text-muted-foreground">{tier.priceUnit}</span>
-                              </span>
-                              <span className="mt-2 text-xs leading-snug text-muted-foreground">
-                                {tier.description}
-                              </span>
-                              <ul className="mt-3 grid gap-1.5 text-xs leading-snug text-muted-foreground">
-                                {tier.bullets.map((line) => (
-                                  <li key={line} className="flex items-start gap-1.5">
-                                    <Check className="mt-px h-3.5 w-3.5 shrink-0 text-[var(--sibling-primary)]" aria-hidden />
-                                    {line}
-                                  </li>
-                                ))}
-                              </ul>
-                              <span className="mt-auto pt-3 text-[0.7rem] text-muted-foreground/80">
-                                {tier.note}
-                              </span>
+                                <div className="mt-1.5 text-lg font-semibold text-foreground">
+                                  {tier.name}
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                                  <span className="whitespace-nowrap text-2xl font-semibold text-foreground">
+                                    {tier.price}
+                                  </span>
+                                  <span className="text-sm text-muted-foreground">{tier.priceUnit}</span>
+                                </div>
+                                <p className="mt-2 text-sm leading-snug text-muted-foreground">
+                                  {tier.description}
+                                </p>
+                              </div>
+                              <div className="flex min-w-0 flex-col justify-between gap-3 sm:border-l sm:border-[var(--glass-border)] sm:pl-6">
+                                <ul className="grid gap-2 text-sm leading-snug text-foreground/85">
+                                  {tier.bullets.map((line) => (
+                                    <li key={line} className="flex items-start gap-2">
+                                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sibling-primary)]" aria-hidden />
+                                      {line}
+                                    </li>
+                                  ))}
+                                </ul>
+                                <span className="text-xs text-muted-foreground">{tier.note}</span>
+                              </div>
                             </button>
                           );
                         })}
                       </div>
                       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground">
-                        Whichever plan you pick, you&apos;ll save a card next. Nothing is
-                        charged today; usage is only billed after your{' '}
+                        Whichever plan you pick, you&apos;ll add a card at the end of signup.
+                        Nothing is charged today; usage is only billed after your{' '}
                         {widgetPricing.freeAiEnquiries} free AI enquiries.
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -603,10 +732,11 @@ function RegisterPageContent() {
                         </div>
                       </div>
                       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] p-4 text-sm text-muted-foreground">
-                        When you hit{' '}
-                        <span className="font-semibold text-foreground">Start setup</span>, we'll
-                        create your workspace and take you to secure checkout to save a card.
-                        Nothing is charged today.
+                        Next, you&apos;ll enter your card on our secure payment page (Dodo
+                        Payments). It&apos;s saved for usage billing only:{' '}
+                        <span className="font-semibold text-foreground">$0 today</span>, and
+                        nothing is billed until your first {widgetPricing.freeAiEnquiries} AI
+                        enquiries are used.
                       </div>
                     </div>
                   ) : null}
@@ -658,9 +788,8 @@ function RegisterPageContent() {
                       </div>
 
                       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground">
-                        You&apos;ll be redirected to our secure payment page to save a card.
-                        You won&apos;t be charged today. Your workspace opens as soon as the card
-                        is saved.
+                        Taking you to the secure card form… If nothing happens, use the button
+                        below. You won&apos;t be charged today.
                       </div>
                     </div>
                   ) : null}
@@ -704,7 +833,7 @@ function RegisterPageContent() {
                         transition={{ duration: 0.15 }}
                         className={AUTH_SUBMIT_GLASS_CLASS}
                       >
-                        {loading ? 'Creating workspace…' : 'Start setup →'}
+                        {loading ? 'Opening secure checkout…' : 'Add card →'}
                       </m.button>
                     ) : (
                       // payment step
