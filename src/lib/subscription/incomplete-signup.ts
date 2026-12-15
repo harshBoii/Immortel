@@ -4,8 +4,8 @@ import { prisma } from "@/lib/prisma";
 /**
  * A signup is "incomplete" when the account was created at the last onboarding step but
  * the card was never saved: its subscription is still PENDING (checkout abandoned) or
- * FAILED. Such an email must not be treated as "already registered": the person
- * finishes signup instead, after proving it is theirs with the password they chose.
+ * FAILED. Such an email must not be treated as "already registered": whoever signs up
+ * with it again finishes that signup, and the password they enter now replaces the old one.
  */
 const INCOMPLETE_STATUSES: SubscriptionStatus[] = [
   SubscriptionStatus.PENDING,
@@ -17,7 +17,6 @@ export async function findIncompleteSignup(emailNormalized: string) {
     where: { email: emailNormalized },
     select: {
       id: true,
-      password: true,
       subscription: { select: { id: true, status: true } },
     },
   });

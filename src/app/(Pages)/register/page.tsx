@@ -12,9 +12,7 @@ import {
   type SignupTierId,
 } from '@/lib/subscription/signup-tiers';
 
-type CmsChoice = 'Shopify' | 'WordPress' | 'Other' | 'None';
-
-type StepId = 'account' | 'company' | 'cms' | 'site' | 'plan' | 'launch' | 'payment';
+type StepId = 'account' | 'company' | 'site' | 'plan' | 'launch' | 'payment';
 
 const easeMist = [0.17, 0.99, 0.28, 1] as const;
 const AUTH_SUBMIT_GLASS_CLASS =
@@ -33,11 +31,7 @@ type SignupDraft = {
   email: string;
   companyName: string;
   companyDomain: string;
-  cmsChoice: CmsChoice;
-  requestedCmsName: string;
   websiteUrl: string;
-  shopDomain: string;
-  wordpressSiteUrl: string;
   selectedPlan: SignupTierId | null;
 };
 
@@ -67,12 +61,8 @@ function RegisterPageContent() {
   const [companyName, setCompanyName] = useState('');
   const [companyDomain, setCompanyDomain] = useState('');
 
-  const [cmsChoice, setCmsChoice] = useState<CmsChoice>('Shopify');
-  const [requestedCmsName, setRequestedCmsName] = useState('');
 
   const [websiteUrl, setWebsiteUrl] = useState('');
-  const [shopDomain, setShopDomain] = useState('');
-  const [wordpressSiteUrl, setWordpressSiteUrl] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +77,7 @@ function RegisterPageContent() {
   // payment step is the last real step but we don't include it in the
   // progress bar denominator — it's a "done, now pay" confirmation screen.
   const stepOrder: StepId[] = useMemo(
-    () => ['account', 'company', 'cms', 'site', 'plan', 'launch', 'payment'],
+    () => ['account', 'company', 'site', 'plan', 'launch', 'payment'],
     []
   );
   const stepIndex = stepOrder.indexOf(step);
@@ -102,19 +92,17 @@ function RegisterPageContent() {
       setEmail(d.email);
       setCompanyName(d.companyName);
       setCompanyDomain(d.companyDomain);
-      setCmsChoice(d.cmsChoice);
-      setRequestedCmsName(d.requestedCmsName);
       setWebsiteUrl(d.websiteUrl);
-      setShopDomain(d.shopDomain);
-      setWordpressSiteUrl(d.wordpressSiteUrl);
       setSelectedPlan(d.selectedPlan);
-      setFurthestStep(d.furthestStep === 'payment' ? 'launch' : d.furthestStep);
+      // Older drafts may point at steps that no longer exist (e.g. the removed CMS step).
+      const restored = d.furthestStep === 'payment' ? 'launch' : d.furthestStep;
+      setFurthestStep(stepOrder.includes(restored) ? restored : 'site');
       if (d.furthestStep !== 'account') {
         setSuccess('Welcome back! Enter your password and we\'ll take you to where you left off.');
       }
     }
     setDraftLoaded(true);
-  }, []);
+  }, [stepOrder]);
 
   useEffect(() => {
     if (stepOrder.indexOf(step) > stepOrder.indexOf(furthestStep)) setFurthestStep(step);
@@ -128,11 +116,7 @@ function RegisterPageContent() {
       email: email.trim(),
       companyName,
       companyDomain,
-      cmsChoice,
-      requestedCmsName,
       websiteUrl,
-      shopDomain,
-      wordpressSiteUrl,
       selectedPlan,
     };
     try {
@@ -146,17 +130,13 @@ function RegisterPageContent() {
     email,
     companyName,
     companyDomain,
-    cmsChoice,
-    requestedCmsName,
     websiteUrl,
-    shopDomain,
-    wordpressSiteUrl,
     selectedPlan,
   ]);
 
   // Progress only counts the first 6 steps (account → launch).
   // The payment step shows 100% progress.
-  const PROGRESS_STEPS = 6;
+  const PROGRESS_STEPS = 5;
   const progressIndex = Math.min(stepIndex, PROGRESS_STEPS - 1);
   const progress = progressIndex / (PROGRESS_STEPS - 1);
 
@@ -170,13 +150,9 @@ function RegisterPageContent() {
         title: "Tell me who we're building for",
         subtitle: "Name + domain = your brand's home base.",
       },
-      cms: {
-        title: 'What stack are we vibing with?',
-        subtitle: "Pick your CMS. If it's 'other', just type it in.",
-      },
       site: {
         title: 'Connect the dots',
-        subtitle: "Drop your website. If you're using a store/CMS, add the domain too.",
+        subtitle: 'Drop your website. It powers the auto-setup.',
       },
       plan: {
         title: 'Pick your plan',
@@ -219,14 +195,8 @@ function RegisterPageContent() {
       if (!companyName.trim()) return 'Company name is required.';
       if (!companyDomain.trim()) return 'Company domain is required (e.g. example.com).';
     }
-    if (current === 'cms') {
-      if (cmsChoice === 'Other' && !requestedCmsName.trim()) return 'Tell us which CMS you want.';
-    }
     if (current === 'site') {
       if (!websiteUrl.trim()) return 'Website URL is required.';
-      if (cmsChoice === 'Shopify' && !shopDomain.trim()) return 'Shop domain is required for Shopify.';
-      if (cmsChoice === 'WordPress' && !wordpressSiteUrl.trim())
-        return 'Site URL is required for WordPress.';
     }
     if (current === 'plan') {
       if (!selectedPlan) return 'Pick a plan to continue.';
@@ -280,15 +250,13 @@ function RegisterPageContent() {
     if (step === 'account' && stepOrder.indexOf(furthestStep) > 1) {
       setError(null);
       setSuccess(
-        resumingAccount
-          ? 'Picked up where you left off. Use the same password as last time.'
-          : 'Picked up where you left off.'
+        'Picked up where you left off.'
       );
       setStep(furthestStep);
       return;
     }
     if (step === 'account' && resumingAccount) {
-      setSuccess('Welcome back. Use the same password as last time to finish signing up.');
+      setSuccess('Welcome back. Let\'s finish setting up your account.');
       setStep('company');
       return;
     }
@@ -313,10 +281,8 @@ function RegisterPageContent() {
           companyName,
           companyDomain,
           websiteUrl,
-          cmsChoice,
-          requestedCmsName: cmsChoice === 'Other' ? requestedCmsName : undefined,
-          shopDomain: cmsChoice === 'Shopify' ? shopDomain : undefined,
-          wordpressSiteUrl: cmsChoice === 'WordPress' ? wordpressSiteUrl : undefined,
+          // CMS is no longer asked at signup; it can be connected later in the workspace.
+          cmsChoice: 'None',
           plan: selectedPlan,
         }),
       });
@@ -324,10 +290,6 @@ function RegisterPageContent() {
       const registerData = await registerRes.json().catch(() => ({}));
 
       if (!registerRes.ok) {
-        if (registerData?.code === 'RESUME_PASSWORD_MISMATCH') {
-          setPassword('');
-          setStep('account');
-        }
         setError(registerData?.error ?? 'Signup failed. Please try again.');
         setLoading(false);
         return;
@@ -360,38 +322,15 @@ function RegisterPageContent() {
   const selectedTier = selectedPlan ? getSignupTier(selectedPlan) : null;
 
   const review = useMemo(() => {
-    const cmsLabel =
-      cmsChoice === 'Other'
-        ? requestedCmsName.trim() || 'Other'
-        : cmsChoice === 'None'
-          ? 'None'
-          : cmsChoice;
     const planLabel = selectedTier ? selectedTier.name : '—';
     return [
       { k: 'Email', v: email.trim() || '—' },
       { k: 'Company', v: companyName.trim() || '—' },
       { k: 'Domain', v: companyDomain.trim() || '—' },
       { k: 'Plan', v: planLabel },
-      { k: 'CMS', v: cmsLabel },
       { k: 'Website', v: websiteUrl.trim() || '—' },
-      ...(cmsChoice === 'Shopify'
-        ? [{ k: 'Shop domain', v: shopDomain.trim() || '—' }]
-        : []),
-      ...(cmsChoice === 'WordPress'
-        ? [{ k: 'WP site', v: wordpressSiteUrl.trim() || '—' }]
-        : []),
     ];
-  }, [
-    cmsChoice,
-    requestedCmsName,
-    email,
-    companyName,
-    companyDomain,
-    websiteUrl,
-    shopDomain,
-    wordpressSiteUrl,
-    selectedTier,
-  ]);
+  }, [email, companyName, companyDomain, websiteUrl, selectedTier]);
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -441,8 +380,8 @@ function RegisterPageContent() {
                 />
                 <div className="grid grid-cols-2 gap-4">
                   <AestheticCard
-                    title="CMS aware"
-                    body="Shopify / WordPress / other — we log it."
+                    title="$0 today"
+                    body="The widget is free. Usage is billed only after your free enquiries."
                     tone="purple"
                     floatDelay={0.05}
                     className="translate-y-4"
@@ -570,46 +509,8 @@ function RegisterPageContent() {
                     </div>
                   ) : null}
 
-                  {step === 'cms' ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Field label="CMS / Store" hint="Pick one. No overthinking.">
-                        <select
-                          value={cmsChoice}
-                          onChange={(e) => setCmsChoice(e.target.value as CmsChoice)}
-                          className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                        >
-                          <option value="None">None</option>
-                          <option value="Shopify">Shopify</option>
-                          <option value="WordPress">WordPress</option>
-                          <option value="Other">Request other</option>
-                        </select>
-                      </Field>
-                      {cmsChoice === 'Other' ? (
-                        <Field label="Which CMS?" hint="Type it like you mean it.">
-                          <input
-                            type="text"
-                            value={requestedCmsName}
-                            onChange={(e) => setRequestedCmsName(e.target.value)}
-                            placeholder="Webflow, Sanity, Contentful…"
-                            className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          />
-                        </Field>
-                      ) : cmsChoice === 'None' ? (
-                        <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground flex items-center">
-                          No CMS integration for now — you can connect one later.
-                        </div>
-                      ) : (
-                        <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground flex items-center">
-                          {cmsChoice === 'Shopify'
-                            ? 'Nice. We can plug into Shopify quickly.'
-                            : 'WordPress? Classic. Still goes hard.'}
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-
                   {step === 'site' ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid gap-4">
                       <Field label="Website URL" hint="This powers the auto-setup.">
                         <input
                           type="text"
@@ -619,36 +520,6 @@ function RegisterPageContent() {
                           className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
                       </Field>
-                      {cmsChoice === 'Shopify' ? (
-                        <Field label="Shop domain" hint="Usually *.myshopify.com">
-                          <input
-                            type="text"
-                            value={shopDomain}
-                            onChange={(e) => setShopDomain(e.target.value)}
-                            placeholder="your-shop.myshopify.com"
-                            className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          />
-                        </Field>
-                      ) : null}
-                      {cmsChoice === 'WordPress' ? (
-                        <Field label="WordPress site URL" hint="Where the WP lives.">
-                          <input
-                            type="text"
-                            value={wordpressSiteUrl}
-                            onChange={(e) => setWordpressSiteUrl(e.target.value)}
-                            placeholder="https://blog.your-site.com"
-                            className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          />
-                        </Field>
-                      ) : null}
-                      {cmsChoice === 'Other' ? (
-                        <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground flex items-center md:col-span-1">
-                          You're requesting:{' '}
-                          <span className="ml-2 font-semibold text-foreground">
-                            {requestedCmsName.trim() || '—'}
-                          </span>
-                        </div>
-                      ) : null}
                     </div>
                   ) : null}
 
@@ -771,13 +642,6 @@ function RegisterPageContent() {
                               : 'Your selected plan',
                             'Full GEO workspace for ' + (companyName.trim() || 'your company'),
                             'Auto-seed from your website',
-                            cmsChoice === 'None'
-                              ? 'No CMS integration (connect later)'
-                              : 'CMS integration (' +
-                                (cmsChoice === 'Other'
-                                  ? requestedCmsName.trim() || 'Custom'
-                                  : cmsChoice) +
-                                ')',
                           ].map((item) => (
                             <li key={item} className="flex items-center gap-2">
                               <span className="h-1.5 w-1.5 rounded-full bg-[var(--sibling-primary)] shrink-0" />
@@ -809,7 +673,6 @@ function RegisterPageContent() {
                   <div className="flex flex-col sm:flex-row gap-3 sm:items-center w-30">
                     {step === 'account' ||
                     step === 'company' ||
-                    step === 'cms' ||
                     step === 'site' ||
                     step === 'plan' ? (
                       <m.button

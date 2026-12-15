@@ -111,23 +111,10 @@ export async function POST(request: Request) {
     }
 
     const emailNormalized = email.trim().toLowerCase();
-    // An unfinished signup (account made, card never saved) is resumed, not refused,
-    // once the person proves it is theirs with the password they chose the first time.
+    // An unfinished signup (account made, card never saved) is resumed, not refused.
+    // The password entered now replaces the old one: signup does not verify email
+    // ownership, so this grants nothing beyond registering a fresh, unused email would.
     const incomplete = await findIncompleteSignup(emailNormalized);
-    if (incomplete) {
-      const ok =
-        !!incomplete.password && (await bcrypt.compare(password, incomplete.password));
-      if (!ok) {
-        return NextResponse.json(
-          {
-            error:
-              "You started signing up with this email before. Enter the same password you used then to pick up where you left off.",
-            code: "RESUME_PASSWORD_MISMATCH",
-          },
-          { status: 401 }
-        );
-      }
-    }
     const existing = incomplete
       ? null
       : await prisma.company.findUnique({
@@ -196,6 +183,7 @@ export async function POST(request: Request) {
     if (incomplete) {
       company = await resumeIncompleteSignup({
         companyId: incomplete.id,
+        password: hashedPassword,
         tier,
         name: companyName.trim(),
         domain: domainNormalized,
@@ -286,10 +274,11 @@ export async function POST(request: Request) {
 
 /**
  * Bring an unfinished signup up to date with what was just entered, then let the
- * caller open a fresh card checkout. Email, slug and password stay as they were.
+ * caller open a fresh card checkout. The newest password wins; email and slug stay.
  */
 async function resumeIncompleteSignup(opts: {
   companyId: string;
+  password: string;
   tier: string;
   name: string;
   domain: string;
@@ -303,6 +292,7 @@ async function resumeIncompleteSignup(opts: {
     await tx.company.update({
       where: { id: companyId },
       data: {
+        password: opts.password,
         name: opts.name,
         domain: opts.domain,
         website: opts.website,
