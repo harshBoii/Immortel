@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Lightbulb, Loader2, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Globe, Lightbulb, Loader2, Plus, X } from "lucide-react";
 import {
   STEP_COPY,
   addCompetitor,
@@ -18,7 +18,11 @@ import {
   suggestFacts,
   suggestPrompts,
   type Fact,
+  PROFILE_LABEL,
+  isFilled,
+  profileValue,
   type Profile,
+  type ProfileField,
   type SetupStepKey,
   type SuggestedPrompt,
 } from "./setup-api";
@@ -27,15 +31,13 @@ const INPUT =
   "w-full rounded-xl border border-[var(--glass-border)] bg-background/40 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40";
 const PRIMARY =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50";
-const SECONDARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] px-4 py-2.5 text-sm font-medium text-foreground hover:bg-[var(--glass-hover)] disabled:opacity-50";
 
 type StepProps = { onDone: () => void; onSkip: () => void };
 
 function Why({ step }: { step: SetupStepKey }) {
   return (
-    <div className="flex gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-3 text-sm text-foreground/85">
-      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+    <div className="flex gap-2.5 rounded-xl border border-sky-500/25 bg-sky-500/[0.08] px-3.5 py-3 text-sm text-foreground/85">
+      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-sky-500 dark:text-sky-400" aria-hidden />
       <p>
         <span className="font-semibold text-foreground">Why we ask: </span>
         {STEP_COPY[step].why}
@@ -58,6 +60,32 @@ function Footer({ busy, primary, onPrimary, onSkip, disabled }: { busy?: boolean
   );
 }
 
+/** The "we read your website" panel: prominent, with live status and a re-read action. */
+function WebsitePanel({ state, onRead, idleText }: { state: "idle" | "reading" | "done" | "failed"; onRead: () => void; idleText: string }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+          {state === "reading" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : state === "done" ? <Check className="h-4 w-4" aria-hidden /> : <Globe className="h-4 w-4" aria-hidden />}
+        </span>
+        <div className="min-w-0 text-sm">
+          <div className="font-semibold text-foreground">
+            {state === "reading" ? "Reading your website…" : state === "done" ? "Filled in from your website" : state === "failed" ? "Couldn't read your website" : idleText}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {state === "reading" ? "About a minute. You can type below meanwhile; we won't overwrite it." : state === "done" ? "Check it and edit anything that's off." : state === "failed" ? "Fill it in below, or try again." : "We'll fill in what we can; you just check it."}
+          </div>
+        </div>
+      </div>
+      {state !== "reading" ? (
+        <button type="button" onClick={onRead} className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+          {state === "done" ? "Read again" : state === "failed" ? "Try again" : "Read my website"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function ErrorLine({ error }: { error: string | null }) {
   return error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null;
 }
@@ -66,30 +94,46 @@ function ErrorLine({ error }: { error: string | null }) {
 
 function ProfileStep({ onDone, onSkip }: StepProps) {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [reading, setReading] = useState(false);
+  // Fields we already had when the step opened are shown, not asked; "Edit" reopens one.
+  const [asking, setAsking] = useState<Set<ProfileField>>(new Set());
+  const [site, setSite] = useState<"idle" | "reading" | "done" | "failed">("idle");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const autoRead = useRef(false);
 
-  useEffect(() => {
-    getProfile()
-      .then((p) => setProfile(p ?? { canonicalName: "", oneLiner: "", category: "", targetAudiences: [] }))
-      .catch(() => setProfile({ canonicalName: "", oneLiner: "", category: "", targetAudiences: [] }))
-      .finally(() => setLoading(false));
-  }, []);
-
-  async function readSite() {
-    setReading(true);
+  const readSite = useCallback(async () => {
+    setSite("reading");
     setError(null);
     try {
       await readWebsiteIntoProfile();
-      setProfile(await getProfile());
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setReading(false);
+      const fresh = await getProfile();
+      // Fill only what's still empty: anything typed meanwhile wins.
+      setProfile((cur) => {
+        if (!cur) return fresh;
+        const merged = { ...cur };
+        for (const f of PROFILE_FIELDS) if (!isFilled(cur, f) && isFilled(fresh, f)) (merged as Record<string, unknown>)[f] = fresh[f];
+        return merged;
+      });
+      setSite("done");
+    } catch {
+      setSite("failed");
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    getProfile()
+      .catch(() => ({ canonicalName: "", oneLiner: "", category: "", targetAudiences: [] }) as Profile)
+      .then((p) => {
+        setProfile(p);
+        const missing = PROFILE_FIELDS.filter((f) => !isFilled(p, f));
+        setAsking(new Set(missing));
+        // Read the website by default whenever something is missing.
+        if (missing.length && !autoRead.current) {
+          autoRead.current = true;
+          void readSite();
+        }
+      });
+  }, [readSite]);
 
   async function save() {
     if (!profile?.canonicalName.trim()) {
@@ -108,45 +152,64 @@ function ProfileStep({ onDone, onSkip }: StepProps) {
     }
   }
 
-  if (loading || !profile) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!profile) return <p className="text-sm text-muted-foreground">Loading what we already know…</p>;
   const set = (patch: Partial<Profile>) => setProfile({ ...profile, ...patch });
+  const known = PROFILE_FIELDS.filter((f) => !asking.has(f));
+
+  const input = (f: ProfileField) => (
+    <label key={f} className="grid gap-1.5 text-sm">
+      <span className="font-medium text-foreground">{f === "oneLiner" ? "What you do, in one line" : PROFILE_LABEL[f]}</span>
+      <input
+        className={INPUT}
+        value={profileValue(profile, f)}
+        onChange={(e) =>
+          set(
+            f === "targetAudiences"
+              ? { targetAudiences: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) }
+              : ({ [f]: e.target.value } as Partial<Profile>)
+          )
+        }
+        placeholder={PLACEHOLDER[f]}
+      />
+    </label>
+  );
 
   return (
     <>
-      <button type="button" onClick={() => void readSite()} disabled={reading} className={`${SECONDARY} mb-4 w-full`}>
-        {reading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-        {reading ? "Reading your website… (about a minute)" : "Fill this in from my website"}
-      </button>
-      <div className="grid gap-3">
-        <label className="grid gap-1.5 text-sm">
-          <span className="font-medium text-foreground">Brand name</span>
-          <input className={INPUT} value={profile.canonicalName} onChange={(e) => set({ canonicalName: e.target.value })} placeholder="Acme" />
-        </label>
-        <label className="grid gap-1.5 text-sm">
-          <span className="font-medium text-foreground">What you do, in one line</span>
-          <input className={INPUT} value={profile.oneLiner} onChange={(e) => set({ oneLiner: e.target.value })} placeholder="Handmade leather bags for travellers" />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium text-foreground">Category</span>
-            <input className={INPUT} value={profile.category} onChange={(e) => set({ category: e.target.value })} placeholder="Leather goods" />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            <span className="font-medium text-foreground">Who buys from you</span>
-            <input
-              className={INPUT}
-              value={profile.targetAudiences.join(", ")}
-              onChange={(e) => set({ targetAudiences: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
-              placeholder="Travellers, gift buyers"
-            />
-          </label>
+      {known.length ? (
+        <div className="mb-4 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] p-3.5">
+          <div className="mb-2 text-xs font-medium text-muted-foreground">We already have this</div>
+          <dl className="grid gap-1.5 text-sm">
+            {known.map((f) => (
+              <div key={f} className="flex items-baseline justify-between gap-3">
+                <dt className="shrink-0 text-muted-foreground">{PROFILE_LABEL[f]}</dt>
+                <dd className="flex min-w-0 items-baseline gap-2">
+                  <span className="truncate text-foreground">{profileValue(profile, f)}</span>
+                  <button type="button" onClick={() => setAsking(new Set([...asking, f]))} className="shrink-0 text-xs text-primary hover:underline">
+                    Edit
+                  </button>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      </div>
+      ) : null}
+      {asking.size || site !== "idle" ? <WebsitePanel state={site} onRead={() => void readSite()} idleText="Fill this in from my website" /> : null}
+      {asking.size ? <div className="grid gap-3">{PROFILE_FIELDS.filter((f) => asking.has(f)).map(input)}</div> : null}
+      {!asking.size ? <p className="text-sm text-muted-foreground">That&apos;s everything we need here. Looks right?</p> : null}
       <ErrorLine error={error} />
-      <Footer busy={saving} primary="Save and continue" onPrimary={() => void save()} onSkip={onSkip} />
+      <Footer busy={saving} primary={asking.size ? "Save and continue" : "Looks right, continue"} onPrimary={() => void save()} onSkip={onSkip} disabled={site === "reading" && !profile.canonicalName.trim()} />
     </>
   );
 }
+
+const PROFILE_FIELDS: ProfileField[] = ["canonicalName", "oneLiner", "category", "targetAudiences"];
+const PLACEHOLDER: Record<ProfileField, string> = {
+  canonicalName: "Acme",
+  oneLiner: "Handmade leather bags for travellers",
+  category: "Leather goods",
+  targetAudiences: "Travellers, gift buyers",
+};
 
 /* ---------------- competitors ---------------- */
 
@@ -210,28 +273,37 @@ function FactsStep({ onDone, onSkip }: StepProps) {
   const [facts, setFacts] = useState<Fact[] | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [decided, setDecided] = useState<Record<string, "yes" | "skip">>({});
-  const [reading, setReading] = useState(false);
+  const [site, setSite] = useState<"idle" | "reading" | "done" | "failed">("idle");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [own, setOwn] = useState({ label: "", value: "" });
+  const autoRead = useRef(false);
 
-  useEffect(() => {
-    listFactsToReview().then(setFacts).catch(() => setFacts([]));
-  }, []);
-
-  async function readSite() {
-    setReading(true);
+  const readSite = useCallback(async () => {
+    setSite("reading");
     setError(null);
     try {
       const r = await suggestFacts();
       if (r.siteError) setError(`We couldn't read every page: ${r.siteError}`);
       setFacts(await listFactsToReview());
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setReading(false);
+      setSite("done");
+    } catch {
+      setSite("failed");
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    listFactsToReview()
+      .catch(() => [] as Fact[])
+      .then((list) => {
+        setFacts(list);
+        // Nothing to review yet: read the website by default.
+        if (!list.length && !autoRead.current) {
+          autoRead.current = true;
+          void readSite();
+        }
+      });
+  }, [readSite]);
 
   async function save() {
     setSaving(true);
@@ -255,13 +327,15 @@ function FactsStep({ onDone, onSkip }: StepProps) {
 
   return (
     <>
+      <WebsitePanel state={site} onRead={() => void readSite()} idleText="Find my facts on my website" />
       {facts === null ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : facts.length === 0 ? (
-        <button type="button" onClick={() => void readSite()} disabled={reading} className={`${SECONDARY} w-full`}>
-          {reading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-          {reading ? "Reading your website for facts… (can take a couple of minutes)" : "Find my facts on my website"}
-        </button>
+        site === "reading" ? (
+          <p className="text-sm text-muted-foreground">Looking for prices, plans and company details. This can take a couple of minutes.</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">No facts to check yet. Add one of your own below.</p>
+        )
       ) : (
         <ul className="grid max-h-[42vh] gap-2 overflow-y-auto pr-1">
           {facts.map((f) => (

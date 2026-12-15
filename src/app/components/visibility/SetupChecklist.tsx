@@ -3,14 +3,14 @@ import { prisma } from "@/lib/prisma";
 import { GuidedSetup } from "./guided-setup/GuidedSetup";
 import type { SetupStepKey } from "./guided-setup/setup-api";
 
-type Step = { key: string; title: string; detail: string; done: boolean; href: string; cta: string; optional?: boolean };
+export type Step = { key: string; title: string; detail: string; done: boolean; href: string; cta: string; optional?: boolean };
 
 /**
  * Getting started with AI Visibility — the order a new company sets things up in. Every step is done in the
  * product (profile from the website, competitors, facts from the website, suggested prompts, crawler check,
  * first run). Shown until the required steps are done.
  */
-export async function SetupChecklist({ companyId }: { companyId: string }) {
+export async function getSetupSteps(companyId: string): Promise<Step[]> {
   const [be, rivals, facts, toReview, prompts, audit, batch, site] = await Promise.all([
     prisma.brandEntity.findUnique({ where: { companyId }, select: { canonicalName: true, oneLiner: true } }),
     prisma.companyRival.count({ where: { companyId } }),
@@ -30,6 +30,15 @@ export async function SetupChecklist({ companyId }: { companyId: string }) {
     { key: "run", title: "First measurement", detail: batch ? "Done" : "Ask the engines your prompts (a few rupees per run) — use “Run now” above.", done: Boolean(batch), href: "/", cta: "Run now ↑" },
     { key: "widget", title: "Ask AI on your site", detail: site ? `Widget ${site.status.toLowerCase()}` : "Optional: real engine answers in your site's footer, with lead capture.", done: site?.status === "LIVE", href: "/ask-ai/setup", cta: "Set up", optional: true },
   ];
+  return steps;
+}
+
+/** Run now is only useful once everything before the first measurement is set up. */
+export function readyToMeasure(steps: Step[]): boolean {
+  return steps.filter((s) => !s.optional && s.key !== "run").every((s) => s.done);
+}
+
+export function SetupChecklist({ steps }: { steps: Step[] }) {
   const required = steps.filter((s) => !s.optional);
   const doneCount = required.filter((s) => s.done).length;
   if (doneCount === required.length) return null;

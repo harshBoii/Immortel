@@ -12,6 +12,10 @@ import { SetupChat } from "./SetupChat";
  * Step by step (one small modal per step) or a chat with Floatic AI. Both skip steps
  * already done and save through the same APIs.
  */
+/** Both ways in look the same: neither is the "real" option. */
+const CHOICE =
+  "inline-flex items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/15 px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-primary/25";
+
 export function GuidedSetup({ steps }: { steps: SetupStepState[] }) {
   const router = useRouter();
   const [mode, setMode] = useState<"ui" | "chat" | null>(null);
@@ -49,14 +53,14 @@ export function GuidedSetup({ steps }: { steps: SetupStepState[] }) {
           <button
             type="button"
             onClick={() => setMode("ui")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--glass-border)] px-3 py-2 text-xs font-semibold text-foreground hover:bg-[var(--glass-hover)]"
+            className={CHOICE}
           >
             <ListChecks className="h-4 w-4" aria-hidden /> Step by step
           </button>
           <button
             type="button"
             onClick={() => setMode("chat")}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
+            className={CHOICE}
           >
             <MessagesSquare className="h-4 w-4" aria-hidden /> Chat with Floatic AI
           </button>

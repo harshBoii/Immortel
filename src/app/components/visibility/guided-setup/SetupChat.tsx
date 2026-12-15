@@ -17,9 +17,27 @@ import {
   startFirstRun,
   suggestFacts,
   suggestPrompts,
+  PROFILE_LABEL,
+  isFilled,
+  profileValue,
   type Profile,
+  type ProfileField,
   type SetupStepKey,
 } from "./setup-api";
+
+const PROFILE_FIELDS: ProfileField[] = ["canonicalName", "oneLiner", "category", "targetAudiences"];
+const ASK_LINE: Record<ProfileField, string> = {
+  canonicalName: "What's your brand name?",
+  oneLiner: "What do you do, in one line? Imagine telling a friend.",
+  category: "Which category are you in? Think of the shelf a shop would put you on.",
+  targetAudiences: "Who buys from you? Separate them with commas.",
+};
+const PLACEHOLDER_LINE: Record<ProfileField, string> = {
+  canonicalName: "Your brand name",
+  oneLiner: "e.g. Handmade leather bags for travellers",
+  category: "e.g. Leather goods",
+  targetAudiences: "e.g. Travellers, gift buyers",
+};
 
 type Msg = { id: number; from: "ai" | "user"; text: string; kind?: "why" | "working" | "error" };
 type Ask = { buttons: string[]; placeholder?: string };
@@ -97,41 +115,52 @@ export function SetupChat({ steps, onClose }: { steps: SetupStepKey[]; onClose: 
     async function profileStep() {
       say("Let's start with your name tag: who you are and what you do.");
       say(STEP_COPY.profile.why, "why");
-      const how = await question({ buttons: ["Read my website", "I'll type it", SKIP] });
-      if (how === SKIP) return;
-      let p: Profile = { canonicalName: "", oneLiner: "", category: "", targetAudiences: [] };
-      if (how === "Read my website") {
-        const ok = await work("Reading your website… this takes about a minute.", async () => {
+      // Start from what we already know (profile + the name given at signup); never re-ask it.
+      let p: Profile = await getProfile().catch(() => ({ canonicalName: "", oneLiner: "", category: "", targetAudiences: [] }));
+      let missing = PROFILE_FIELDS.filter((f) => !isFilled(p, f));
+
+      // Read the website by default for anything missing; the owner checks it after.
+      if (missing.length) {
+        const ok = await work("I'm reading your website to fill in the rest. This takes about a minute.", async () => {
           await readWebsiteIntoProfile();
           return true;
         });
-        const found = ok ? await getProfile().catch(() => null) : null;
-        if (found) {
-          p = found;
-          say(
-            `Here's what I found:\n• Name: ${p.canonicalName || "(not found)"}\n• What you do: ${p.oneLiner || "(not found)"}\n• Category: ${p.category || "(not found)"}\n• Buyers: ${p.targetAudiences.join(", ") || "(not found)"}`
-          );
-          const ok2 = await question({ buttons: ["Looks right", "Let me fix it"] });
-          if (ok2 === "Looks right" && p.canonicalName) {
-            changed.current = true;
-            say("Great, saved.");
-            return;
+        if (ok) {
+          const fresh = await getProfile().catch(() => null);
+          if (fresh) for (const f of PROFILE_FIELDS) if (!isFilled(p, f) && isFilled(fresh, f)) (p as Record<string, unknown>)[f] = fresh[f];
+          missing = PROFILE_FIELDS.filter((f) => !isFilled(p, f));
+        }
+      }
+
+      const known = PROFILE_FIELDS.filter((f) => isFilled(p, f));
+      if (known.length) {
+        say(`Here's what I have:\n${known.map((f) => `• ${PROFILE_LABEL[f]}: ${profileValue(p, f)}`).join("\n")}`);
+      }
+
+      // Ask only for what's still missing.
+      for (const f of missing) {
+        say(ASK_LINE[f]);
+        const a = await question({ buttons: f === "canonicalName" ? [] : ["Skip"], placeholder: PLACEHOLDER_LINE[f] });
+        if (a === "Skip") continue;
+        p = f === "targetAudiences"
+          ? { ...p, targetAudiences: a.split(",").map((s) => s.trim()).filter(Boolean) }
+          : { ...p, [f]: a };
+      }
+
+      if (known.length) {
+        const ok = await question({ buttons: ["Looks right", "Change something"] });
+        if (ok === "Change something") {
+          for (const f of known) {
+            say(`${PROFILE_LABEL[f]}: “${profileValue(p, f)}”. Type a new one, or keep it.`);
+            const a = await question({ buttons: ["Keep it"], placeholder: PLACEHOLDER_LINE[f] });
+            if (a === "Keep it") continue;
+            p = f === "targetAudiences"
+              ? { ...p, targetAudiences: a.split(",").map((s) => s.trim()).filter(Boolean) }
+              : { ...p, [f]: a };
           }
         }
       }
-      const keep = "Keep it";
-      say(p.canonicalName ? `What's your brand name? I have “${p.canonicalName}”.` : "What's your brand name?");
-      const name = await question({ buttons: p.canonicalName ? [keep] : [], placeholder: "Your brand name" });
-      if (name !== keep) p.canonicalName = name;
-      say(p.oneLiner ? `What do you do, in one line? I have “${p.oneLiner}”.` : "What do you do, in one line? Imagine telling a friend.");
-      const line = await question({ buttons: p.oneLiner ? [keep] : ["Skip"], placeholder: "What you do, in one line" });
-      if (line !== keep && line !== "Skip") p.oneLiner = line;
-      say("Which category are you in? Think of the shelf a shop would put you on.");
-      const cat = await question({ buttons: p.category ? [keep] : ["Skip"], placeholder: "e.g. Leather goods" });
-      if (cat !== keep && cat !== "Skip") p.category = cat;
-      say("And who buys from you? Separate them with commas.");
-      const aud = await question({ buttons: p.targetAudiences.length ? [keep] : ["Skip"], placeholder: "e.g. Travellers, gift buyers" });
-      if (aud !== keep && aud !== "Skip") p.targetAudiences = aud.split(",").map((s) => s.trim()).filter(Boolean);
+
       if (!p.canonicalName.trim()) {
         say("I'll need at least your brand name. Let's come back to this one later.");
         return;
@@ -176,11 +205,9 @@ export function SetupChat({ steps, onClose }: { steps: SetupStepKey[]; onClose: 
 
     async function factsStep() {
       intro("facts");
-      const go = await question({ buttons: ["Find my facts", SKIP] });
-      if (go === SKIP) return;
       let facts = await listFactsToReview().catch(() => []);
       if (!facts.length) {
-        const r = await work("Reading your website for facts… this can take a couple of minutes.", () => suggestFacts());
+        const r = await work("I'm reading your website for prices, plans and company details. This can take a couple of minutes.", () => suggestFacts());
         if (r?.siteError) say(`I couldn't read every page (${r.siteError}), but here's what I found.`);
         facts = await listFactsToReview().catch(() => []);
       }
@@ -313,8 +340,8 @@ export function SetupChat({ steps, onClose }: { steps: SetupStepKey[]; onClose: 
               <div className="max-w-[80%] whitespace-pre-line rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm text-primary-foreground">{m.text}</div>
             </div>
           ) : m.kind === "why" ? (
-            <div key={m.id} className="flex max-w-[88%] gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-2 text-sm text-foreground/85">
-              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+            <div key={m.id} className="flex max-w-[88%] gap-2 rounded-2xl border border-sky-500/25 bg-sky-500/[0.08] px-3.5 py-2 text-sm text-foreground/85">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-sky-500 dark:text-sky-400" aria-hidden />
               <span><span className="font-semibold text-foreground">Why: </span>{m.text}</span>
             </div>
           ) : (

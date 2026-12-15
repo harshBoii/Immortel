@@ -59,15 +59,41 @@ export type Profile = {
   targetAudiences: string[];
 };
 
-export async function getProfile(): Promise<Profile | null> {
-  const d = await call<{ brandEntity: Partial<Profile> | null }>("/api/geo/brand-entity");
-  if (!d.brandEntity) return null;
+/**
+ * What we already know about the company: the saved profile, with the name given at
+ * signup as a fallback, so setup never asks again for something the owner entered.
+ */
+export async function getProfile(): Promise<Profile> {
+  const [entity, ctx] = await Promise.all([
+    call<{ brandEntity: Partial<Profile> | null }>("/api/geo/brand-entity").catch(() => ({ brandEntity: null })),
+    call<{ company: { name?: string } | null }>("/api/app-context").catch(() => ({ company: null })),
+  ]);
+  const be = entity.brandEntity ?? {};
   return {
-    canonicalName: d.brandEntity.canonicalName ?? "",
-    oneLiner: d.brandEntity.oneLiner ?? "",
-    category: d.brandEntity.category ?? "",
-    targetAudiences: d.brandEntity.targetAudiences ?? [],
+    canonicalName: be.canonicalName || ctx.company?.name || "",
+    oneLiner: be.oneLiner ?? "",
+    category: be.category ?? "",
+    targetAudiences: be.targetAudiences ?? [],
   };
+}
+
+export type ProfileField = keyof Profile;
+
+export const PROFILE_LABEL: Record<ProfileField, string> = {
+  canonicalName: "Brand name",
+  oneLiner: "What you do",
+  category: "Category",
+  targetAudiences: "Who buys from you",
+};
+
+export function isFilled(p: Profile, f: ProfileField): boolean {
+  const v = p[f];
+  return Array.isArray(v) ? v.length > 0 : Boolean(v.trim());
+}
+
+export function profileValue(p: Profile, f: ProfileField): string {
+  const v = p[f];
+  return Array.isArray(v) ? v.join(", ") : v;
 }
 
 /** Reads the company website through the enrichment service (can take a minute). */

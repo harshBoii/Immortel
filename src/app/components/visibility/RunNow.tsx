@@ -7,7 +7,7 @@ import { btnPrimary } from "./ui";
 type Batch = { id: string; status: string; plannedCalls: number; completedCalls: number; failedCalls: number; costUsd: number; createdAt: string };
 
 /** "Run now" + live progress of the current batch. Refreshes the page when the batch finishes. */
-export function RunNow({ initial }: { initial?: Batch | null }) {
+export function RunNow({ initial, lockedReason }: { initial?: Batch | null; lockedReason?: string | null }) {
   const router = useRouter();
   const [batch, setBatch] = useState<Batch | null>(initial ?? null);
   const [error, setError] = useState<{ text: string; plan: boolean } | null>(null);
@@ -42,9 +42,16 @@ export function RunNow({ initial }: { initial?: Batch | null }) {
   const done = (batch?.completedCalls ?? 0) + (batch?.failedCalls ?? 0);
   return (
     <div className="flex flex-col items-end gap-1">
-      <button className={btnPrimary} onClick={run} disabled={busy || running} data-testid="run-now">
+      <button
+        className={`${btnPrimary} disabled:cursor-not-allowed disabled:opacity-50`}
+        onClick={run}
+        disabled={busy || running || Boolean(lockedReason)}
+        title={lockedReason ?? undefined}
+        data-testid="run-now"
+      >
         {running ? "Running…" : busy ? "Starting…" : "Run now"}
       </button>
+      {lockedReason && !running ? <p className="text-[11px] text-muted-foreground">{lockedReason}</p> : null}
       {running && batch ? (
         <div className="w-56">
           <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
