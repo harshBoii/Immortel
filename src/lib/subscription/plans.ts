@@ -1,4 +1,5 @@
 import type { SubscriptionPlan } from "@prisma/client";
+import { readDodoEnv } from "@/lib/subscription/dodo-env";
 
 /**
  * Plan quotas.
@@ -203,8 +204,8 @@ const DODO_PLAN_PRODUCT_ENV: Record<DealifyPlanId, string> = {
 /** Dealify plans are sold as a single one-time charge, not a recurring subscription. */
 export function getDodoPlanProductId(plan: DealifyPlanId): string {
   const envKey = DODO_PLAN_PRODUCT_ENV[plan];
-  const productId = process.env[envKey];
-  if (!productId?.trim()) {
+  const productId = readDodoEnv(envKey);
+  if (!productId) {
     throw new Error(`${envKey} is not configured`);
   }
   return productId.trim();
@@ -327,8 +328,8 @@ const DODO_ADD_ON_PRODUCT_ENV: Record<AddOnId, string> = {
 
 export function getDodoAddOnProductId(addOn: AddOnId): string {
   const envKey = DODO_ADD_ON_PRODUCT_ENV[addOn];
-  const productId = process.env[envKey];
-  if (!productId?.trim()) {
+  const productId = readDodoEnv(envKey);
+  if (!productId) {
     throw new Error(`${envKey} is not configured`);
   }
   return productId.trim();

@@ -12,13 +12,14 @@ import {
   isStackableAddOn,
 } from "@/lib/subscription/plans";
 import { triggerGeoAutoSeed } from "@/lib/subscription/trigger-geo-auto-seed";
+import { readDodoEnv } from "@/lib/subscription/dodo-env";
 
 const dodo = new DodoPayments({
-  bearerToken: process.env.DODO_PAYMENTS_API_KEY!,
-  environment: (process.env.DODO_PAYMENTS_ENVIRONMENT ?? "test_mode") as
+  bearerToken: readDodoEnv("DODO_PAYMENTS_API_KEY"),
+  environment: (readDodoEnv("DODO_PAYMENTS_ENVIRONMENT") || "test_mode") as
     | "test_mode"
     | "live_mode",
-  webhookKey: process.env.DODO_PAYMENTS_WEBHOOK_SECRET!,
+  webhookKey: readDodoEnv("DODO_PAYMENTS_WEBHOOK_SECRET"),
 });
 
 const EVENT_STATUS_MAP: Record<string, SubscriptionStatus> = {
