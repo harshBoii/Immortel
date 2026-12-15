@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { createCardMandateCheckoutSession } from "@/lib/subscription/dodo-checkout";
 import { tierFromMetadata } from "@/lib/subscription/get-summary";
 import { getSubscriptionFieldsForPlan } from "@/lib/subscription/plans";
+import { syncCardFromDodo } from "@/lib/subscription/sync-card";
 
 /**
  * Save a card from inside the workspace: used when signup's card checkout was abandoned
@@ -37,6 +38,17 @@ export async function POST() {
   }
   if (company.subscription?.status === SubscriptionStatus.ACTIVE) {
     return NextResponse.json({ error: "A card is already saved." }, { status: 409 });
+  }
+
+  // Dodo may already hold a card whose webhook never reached us: use it rather than
+  // asking for (and creating) a second one.
+  try {
+    const existing = await syncCardFromDodo(company.id, company.email);
+    if (existing.cardSaved) {
+      return NextResponse.json({ error: "A card is already saved.", alreadySaved: true }, { status: 409 });
+    }
+  } catch (err) {
+    console.warn("[subscription/checkout] card pre-check failed:", err);
   }
 
   const tier = tierFromMetadata(company.subscription?.metadata);

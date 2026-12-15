@@ -1,7 +1,7 @@
 import DodoPayments from "dodopayments";
 import { getDodoEnvironment, readDodoEnv } from "@/lib/subscription/dodo-env";
 
-function getDodoClient() {
+export function getDodoClient() {
   const apiKey = readDodoEnv("DODO_PAYMENTS_API_KEY");
   if (!apiKey) throw new Error("DODO_PAYMENTS_API_KEY is not configured");
   return new DodoPayments({ bearerToken: apiKey, environment: getDodoEnvironment() });

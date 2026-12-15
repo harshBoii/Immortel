@@ -32,6 +32,12 @@ type SummaryResponse = {
   error?: string;
 };
 
+type CardStatus = {
+  cardSaved: boolean;
+  card: { brand: string; last4: string; type: string | null } | null;
+  activated: boolean;
+};
+
 type PaymentRow = {
   id: string;
   date: string;
@@ -75,6 +81,8 @@ function WorkspacePlanContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [cameBack, setCameBack] = useState(false);
   const polls = useRef(0);
+  const [cardStatus, setCardStatus] = useState<CardStatus | null>(null);
+  const [cardCheckFailed, setCardCheckFailed] = useState(false);
   const [payments, setPayments] = useState<PaymentRow[] | null>(null);
   const [paymentsError, setPaymentsError] = useState<string | null>(null);
 
@@ -98,6 +106,7 @@ function WorkspacePlanContent() {
   useEffect(() => {
     void loadPayments();
   }, [loadPayments]);
+
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -125,6 +134,30 @@ function WorkspacePlanContent() {
     void load();
   }, [load]);
 
+  // Ask Dodo for the saved card. If Dodo has it but our webhook never arrived, the
+  // server activates the workspace on the spot and we reload the plan.
+  const checkCard = useCallback(async () => {
+    try {
+      const res = await fetch("/api/subscription/card", { credentials: "include" });
+      const json = (await res.json().catch(() => ({}))) as CardStatus & { error?: string };
+      if (!res.ok) {
+        setCardCheckFailed(true);
+        return null;
+      }
+      setCardCheckFailed(false);
+      setCardStatus(json);
+      if (json.activated) await load();
+      return json;
+    } catch {
+      setCardCheckFailed(true);
+      return null;
+    }
+  }, [load]);
+
+  useEffect(() => {
+    void checkCard();
+  }, [checkCard]);
+
   // Back from Dodo: the card is confirmed by webhook, which can take a few seconds.
   useEffect(() => {
     if (!returnedFromCheckout) return;
@@ -132,11 +165,11 @@ function WorkspacePlanContent() {
     window.history.replaceState({}, "", "/workspace/plan");
     const timer = window.setInterval(async () => {
       polls.current += 1;
-      const json = await load();
-      if (json?.subscription?.cardSaved || polls.current >= 10) window.clearInterval(timer);
+      const card = await checkCard();
+      if (card?.cardSaved || polls.current >= 10) window.clearInterval(timer);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [returnedFromCheckout, load]);
+  }, [returnedFromCheckout, checkCard]);
 
   async function saveCard() {
     setBusy("card");
@@ -144,6 +177,11 @@ function WorkspacePlanContent() {
     try {
       const res = await fetch("/api/subscription/checkout", { method: "POST", credentials: "include" });
       const json = await res.json().catch(() => ({}));
+      if (json.alreadySaved) {
+        await checkCard();
+        await load();
+        return;
+      }
       if (!res.ok || !json.checkoutUrl) {
         setActionError(json.error ?? "Could not open the card form");
         return;
@@ -180,6 +218,8 @@ function WorkspacePlanContent() {
   }
 
   const sub = data?.subscription ?? null;
+  const cardSaved = cardStatus?.cardSaved ?? sub?.cardSaved ?? false;
+  const cardKnown = cardStatus !== null || cardCheckFailed;
   const enquiries = data?.enquiries;
   const queryPrice = enquiries ? (enquiries.trackedQueryPriceCents / 100).toFixed(2) : null;
 
@@ -209,6 +249,7 @@ function WorkspacePlanContent() {
           onClick={() => {
             void load();
             void loadPayments();
+            void checkCard();
           }}
           disabled={loading}
           className="inline-flex items-center gap-2 self-start rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-2 text-sm font-medium text-foreground hover:bg-[var(--glass)] transition-colors disabled:opacity-50"
@@ -218,17 +259,9 @@ function WorkspacePlanContent() {
         </button>
       </div>
 
-      {cameBack && sub ? (
-        <div
-          className={`mb-6 rounded-xl border px-4 py-3 text-sm ${
-            sub.cardSaved
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              : "border-[var(--glass-border)] bg-[var(--glass-hover)] text-muted-foreground"
-          }`}
-        >
-          {sub.cardSaved
-            ? "Card saved. Your workspace is active."
-            : "Confirming your card with our payment provider… this usually takes a few seconds."}
+      {cameBack && sub && !cardSaved ? (
+        <div className="mb-6 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground">
+          Confirming your card with our payment provider… this usually takes a few seconds.
         </div>
       ) : null}
 
@@ -274,34 +307,70 @@ function WorkspacePlanContent() {
             </section>
           ) : null}
 
-          {!sub.cardSaved && !sub.premium ? (
-            <section className={`${CARD} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between`}>
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Save a card to activate your workspace</h2>
-                <p className="mt-1 text-sm text-muted-foreground max-w-xl">
-                  Nothing is charged today. Your card is kept for usage billing, which only starts after your{" "}
-                  {enquiries?.free} free AI enquiries.
-                </p>
+          <section className={CARD}>
+            <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              Payment method
+            </h3>
+            {!cardKnown && !sub.cardSaved ? (
+              <p className="mt-3 text-sm text-muted-foreground">Checking your saved card…</p>
+            ) : cardSaved ? (
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                    <Check className="h-5 w-5" aria-hidden />
+                  </span>
+                  <div>
+                    <div className="text-base font-semibold text-foreground">
+                      {cardStatus?.card
+                        ? `${cardStatus.card.brand} •••• ${cardStatus.card.last4}`
+                        : "Card saved"}
+                      {cardStatus?.card?.type ? (
+                        <span className="ml-2 text-sm font-normal capitalize text-muted-foreground">
+                          {cardStatus.card.type}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Saved and active. Nothing has been charged; usage billing only starts after your{" "}
+                      {enquiries?.free} free AI enquiries.
+                    </p>
+                  </div>
+                </div>
+                <span className="self-start rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 sm:self-center">
+                  Card on file
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => void saveCard()}
-                disabled={busy === "card"}
-                className="shrink-0 rounded-xl bg-[var(--sibling-primary)] px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-              >
-                {busy === "card" ? "Opening…" : "Save card →"}
-              </button>
-            </section>
-          ) : null}
+            ) : sub.premium ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                No card on file. Your Premium plan is active without one.
+              </p>
+            ) : (
+              <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="text-base font-semibold text-foreground">No card saved yet</div>
+                  <p className="mt-1 text-sm text-muted-foreground max-w-xl">
+                    Save a card to activate your workspace. Nothing is charged today; usage billing only
+                    starts after your {enquiries?.free} free AI enquiries.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void saveCard()}
+                  disabled={busy === "card"}
+                  className="shrink-0 rounded-xl bg-[var(--sibling-primary)] px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                >
+                  {busy === "card" ? "Opening…" : "Save card →"}
+                </button>
+              </div>
+            )}
+          </section>
 
           <section>
             <div className="mb-4 flex items-baseline justify-between gap-3">
               <h3 className="text-sm font-semibold text-foreground">
                 {sub.tier ? "Your plan" : "Plans"}
               </h3>
-              {sub.cardSaved ? (
-                <span className="text-xs text-muted-foreground">Card on file</span>
-              ) : null}
+
             </div>
             <div className="grid gap-3">
               {data.tiers.map((tier) => {

@@ -247,8 +247,12 @@ async function processEvent(
     );
   }
 
+  // Only a real transition to ACTIVE seeds; the plan page may already have activated
+  // the workspace by asking Dodo directly (see sync-card), and seeding twice is wasteful.
   const isNewSignup =
-    isActivation && data.metadata?.intent !== "plan_change";
+    isActivation &&
+    data.metadata?.intent !== "plan_change" &&
+    company.subscription?.status !== SubscriptionStatus.ACTIVE;
 
   if (isNewSignup) {
     await triggerGeoAutoSeed(company.id);
