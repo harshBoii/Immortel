@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { IntegrationProvider } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isPremium } from "@/lib/subscription/premium";
 
 export async function GET() {
   const session = await getSession();
@@ -36,6 +37,7 @@ export async function GET() {
         email: true,
         isOrg: true,
         organizationId: true,
+        subscription: { select: { plan: true, status: true, metadata: true } },
         organization: {
           select: {
             id: true,
@@ -121,9 +123,11 @@ export async function GET() {
     });
   }
 
+  // Expose only the Premium flag, never the raw subscription row.
+  const { subscription: companySubscription, ...companyFields } = company ?? {};
   return NextResponse.json({
     success: true,
-    company,
+    company: company ? { ...companyFields, premium: isPremium(companySubscription) } : null,
     shopify: shop,
     shopifyConnectUrl,
     expectedShopDomain,

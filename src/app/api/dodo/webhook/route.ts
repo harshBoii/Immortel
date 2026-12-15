@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import DodoPayments from "dodopayments";
 import { prisma } from "@/lib/prisma";
-import { SubscriptionStatus } from "@prisma/client";
+import { SubscriptionStatus, type Prisma } from "@prisma/client";
 import { activateDealifyPlan } from "@/lib/subscription/activate-dealify";
 import {
   ADD_ON_CONFIG,
@@ -75,8 +75,19 @@ async function processEvent(
       metadata?: Record<string, string>;
       created_at?: string;
       customer?: { email?: string };
+      total_amount?: number;
     };
   };
+
+  // Any real charge (above $0) makes the workspace Premium. Runs before the intent
+  // branches so it applies to plan purchases, add-ons and future usage charges alike.
+  if (type === "payment.succeeded" && (data.total_amount ?? 0) > 0) {
+    await markPremium({
+      companyId: data.metadata?.companyId,
+      customerEmail: data.customer?.email,
+      paidAt: data.created_at,
+    }).catch((err) => console.error("[dodo/webhook] markPremium failed:", err));
+  }
 
   // Dealify plans are sold as a one-time charge, so their activation arrives as
   // payment.succeeded rather than any subscription.* event.
@@ -416,4 +427,46 @@ async function processAddOnEvent(opts: {
   console.log(
     `[dodo/webhook] ✓ add-on ${addOn} ×${nextQuantity} active for company ${companyId}`
   );
+}
+
+async function markPremium(opts: {
+  companyId?: string;
+  customerEmail?: string;
+  paidAt?: string;
+}) {
+  const company =
+    (opts.companyId
+      ? await prisma.company.findUnique({ where: { id: opts.companyId }, select: { id: true } })
+      : null) ??
+    (opts.customerEmail
+      ? await prisma.company.findUnique({
+          where: { email: opts.customerEmail.toLowerCase() },
+          select: { id: true },
+        })
+      : null);
+  if (!company) return;
+
+  const sub = await prisma.subscription.findUnique({
+    where: { companyId: company.id },
+    select: { id: true, metadata: true },
+  });
+  if (!sub) return;
+
+  const meta =
+    sub.metadata && typeof sub.metadata === "object" && !Array.isArray(sub.metadata)
+      ? (sub.metadata as Record<string, unknown>)
+      : {};
+  if (typeof meta.premiumSince === "string") return;
+
+  const paidAt = opts.paidAt ? new Date(opts.paidAt) : new Date();
+  await prisma.subscription.update({
+    where: { id: sub.id },
+    data: {
+      metadata: {
+        ...meta,
+        premiumSince: (Number.isNaN(paidAt.getTime()) ? new Date() : paidAt).toISOString(),
+      } as Prisma.InputJsonObject,
+    },
+  });
+  console.log(`[dodo/webhook] ✓ company ${company.id} is now Premium`);
 }

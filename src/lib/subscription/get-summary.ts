@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { FEATURES, USAGE_FIELD, type Feature } from "@/lib/subscription/effective-quota";
 import { ensureCurrentUsagePeriod } from "@/lib/subscription/rollover";
+import { isPremium, premiumSince } from "@/lib/subscription/premium";
 import {
   SIGNUP_TIERS,
   getSignupTier,
@@ -56,13 +57,23 @@ export async function getSubscriptionSummary(companyId: string) {
     return { subscription: null, tiers: SIGNUP_TIERS, usage: null, enquiries };
   }
 
-  const tier = tierFromMetadata(sub.metadata);
+  const premium = isPremium(sub);
+  // Paid Dealify workspaces predate the public tiers: unless they picked one since,
+  // they are shown as Premium rather than as Free.
+  const hasChosenTier = isSignupTierId(
+    sub.metadata && typeof sub.metadata === "object"
+      ? (sub.metadata as Record<string, unknown>).signupTier
+      : undefined
+  );
+  const tier: SignupTierId | null = premium && !hasChosenTier ? null : tierFromMetadata(sub.metadata);
   const usageRecord = sub.usage[0] ?? null;
 
   return {
     subscription: {
       tier,
-      tierName: getSignupTier(tier).name,
+      tierName: tier ? getSignupTier(tier).name : "Premium",
+      premium,
+      premiumSince: premiumSince(sub),
       status: sub.status,
       /** A card is on file once Dodo confirmed the mandate (subscription ACTIVE). */
       cardSaved: sub.status === "ACTIVE",

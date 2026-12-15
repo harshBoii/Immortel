@@ -842,7 +842,7 @@ export default function AppSidebar() {
                       {company.name}
                     </span>
                     <span className="shrink-0 rounded-full bg-[var(--sibling-primary)]/12 px-2 py-0.5 text-[9px] font-bold text-[var(--sibling-primary)] uppercase tracking-wide">
-                      Workspace
+                      {company.premium ? 'Premium' : 'Workspace'}
                     </span>
                   </div>
                   <p className="text-[10px] text-muted-foreground/60 truncate">{company.email}</p>

@@ -56,3 +56,49 @@ export async function createCardMandateCheckoutSession(opts: {
 
   return requireCheckoutUrl(session.checkout_url);
 }
+
+export type PaymentHistoryItem = {
+  id: string;
+  date: string;
+  amountCents: number;
+  currency: string;
+  status: string;
+  description: string;
+  invoiceUrl: string | null;
+};
+
+const INTENT_LABEL: Record<string, string> = {
+  plan_purchase: "Plan purchase",
+  addon_purchase: "Add-on",
+  card_mandate: "Card saved",
+  plan_change: "Plan change",
+};
+
+/**
+ * Payment history for a workspace, read live from Dodo (we keep no local ledger).
+ * Customers are matched by billing email; $0 card authorisations are left out.
+ */
+export async function listPaymentHistory(customerEmail: string): Promise<PaymentHistoryItem[]> {
+  const dodo = getDodoClient();
+  const customers = await dodo.customers.list({ email: customerEmail, page_size: 10 });
+  const items: PaymentHistoryItem[] = [];
+
+  for (const customer of customers.items) {
+    const page = await dodo.payments.list({ customer_id: customer.customer_id, page_size: 100 });
+    for (const p of page.items) {
+      if (!p.total_amount) continue;
+      const intent = (p.metadata as Record<string, string> | undefined)?.intent ?? "";
+      items.push({
+        id: p.payment_id,
+        date: p.created_at,
+        amountCents: p.total_amount,
+        currency: String(p.currency),
+        status: p.status ?? "unknown",
+        description: INTENT_LABEL[intent] ?? (p.subscription_id ? "Usage charge" : "Payment"),
+        invoiceUrl: p.invoice_url ?? null,
+      });
+    }
+  }
+
+  return items.sort((a, b) => b.date.localeCompare(a.date));
+}

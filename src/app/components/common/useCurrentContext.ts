@@ -8,6 +8,8 @@ type CompanySummary = {
   email: string;
   isOrg?: boolean;
   organizationId?: string | null;
+  /** Has paid (Dealify tier or a successful charge). Shown as a badge. */
+  premium?: boolean;
 };
 
 type OrgCompanyRow = { id: string; name: string; isOrg: boolean };

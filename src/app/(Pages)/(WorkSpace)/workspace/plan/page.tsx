@@ -2,15 +2,17 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, CreditCard, RefreshCw } from "lucide-react";
+import { Check, CreditCard, Crown, ExternalLink, RefreshCw } from "lucide-react";
 import type { SignupTier, SignupTierId } from "@/lib/subscription/signup-tiers";
 import { COMPANY } from "@/app/landing/floatic/floatic-company";
 
 type SummaryResponse = {
   success?: boolean;
   subscription: {
-    tier: SignupTierId;
+    tier: SignupTierId | null;
     tierName: string;
+    premium: boolean;
+    premiumSince: string | null;
     status: string;
     cardSaved: boolean;
   } | null;
@@ -30,6 +32,32 @@ type SummaryResponse = {
   error?: string;
 };
 
+type PaymentRow = {
+  id: string;
+  date: string;
+  amountCents: number;
+  currency: string;
+  status: string;
+  description: string;
+  invoiceUrl: string | null;
+};
+
+function formatMoney(cents: number, currency: string) {
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+function paymentStatusLabel(status: string) {
+  if (status === "succeeded") return "Paid";
+  if (status === "failed") return "Failed";
+  if (status === "cancelled") return "Cancelled";
+  if (status === "processing") return "Processing";
+  return status.replace(/_/g, " ");
+}
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
@@ -47,6 +75,29 @@ function WorkspacePlanContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [cameBack, setCameBack] = useState(false);
   const polls = useRef(0);
+  const [payments, setPayments] = useState<PaymentRow[] | null>(null);
+  const [paymentsError, setPaymentsError] = useState<string | null>(null);
+
+  const loadPayments = useCallback(async () => {
+    setPaymentsError(null);
+    try {
+      const res = await fetch("/api/subscription/payments", { credentials: "include" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPaymentsError(json.error ?? "Could not load payment history.");
+        setPayments([]);
+        return;
+      }
+      setPayments((json.payments ?? []) as PaymentRow[]);
+    } catch {
+      setPaymentsError("Could not load payment history.");
+      setPayments([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPayments();
+  }, [loadPayments]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -140,14 +191,25 @@ function WorkspacePlanContent() {
             <CreditCard className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase tracking-wider">Workspace</span>
           </div>
-          <h1 className="text-2xl font-semibold text-foreground">Plan & usage</h1>
+          <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold text-foreground">
+            Plan & usage
+            {data?.subscription?.premium ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                <Crown className="h-3.5 w-3.5" aria-hidden />
+                Premium
+              </span>
+            ) : null}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground max-w-lg">
             The widget is free. Every plan includes every feature; plans only change how usage is billed.
           </p>
         </div>
         <button
           type="button"
-          onClick={() => void load()}
+          onClick={() => {
+            void load();
+            void loadPayments();
+          }}
           disabled={loading}
           className="inline-flex items-center gap-2 self-start rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-2 text-sm font-medium text-foreground hover:bg-[var(--glass)] transition-colors disabled:opacity-50"
         >
@@ -196,7 +258,23 @@ function WorkspacePlanContent() {
 
       {data && sub ? (
         <div className="grid gap-8">
-          {!sub.cardSaved ? (
+          {sub.premium ? (
+            <section className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-6">
+              <div className="flex items-start gap-3">
+                <Crown className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" aria-hidden />
+                <div>
+                  <h2 className="text-base font-semibold text-foreground">You&apos;re a Premium workspace</h2>
+                  <p className="mt-1 text-sm text-muted-foreground max-w-xl">
+                    Thanks for paying for Floatic
+                    {sub.premiumSince ? ` since ${formatDate(sub.premiumSince)}` : ""}. Every feature is
+                    unlocked with no usage limits. Your usage and payments are below.
+                  </p>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          {!sub.cardSaved && !sub.premium ? (
             <section className={`${CARD} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between`}>
               <div>
                 <h2 className="text-base font-semibold text-foreground">Save a card to activate your workspace</h2>
@@ -218,7 +296,9 @@ function WorkspacePlanContent() {
 
           <section>
             <div className="mb-4 flex items-baseline justify-between gap-3">
-              <h3 className="text-sm font-semibold text-foreground">Your plan</h3>
+              <h3 className="text-sm font-semibold text-foreground">
+                {sub.tier ? "Your plan" : "Plans"}
+              </h3>
               {sub.cardSaved ? (
                 <span className="text-xs text-muted-foreground">Card on file</span>
               ) : null}
@@ -323,6 +403,58 @@ function WorkspacePlanContent() {
               </div>
             </section>
           ) : null}
+          <section>
+            <h3 className="mb-4 text-sm font-semibold text-foreground">Payment history</h3>
+            {payments === null ? (
+              <p className="text-sm text-muted-foreground">Loading payments…</p>
+            ) : paymentsError ? (
+              <p className="text-sm text-destructive">{paymentsError}</p>
+            ) : payments.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--glass-border)] bg-[var(--glass)] p-5 text-sm text-muted-foreground">
+                {sub.premium
+                  ? "No card payments on record here. If you joined with a partner code, that purchase was made through the partner."
+                  : "No payments yet. Saving a card costs $0 and isn't listed here."}
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-xl border border-[var(--glass-border)]">
+                <ul className="divide-y divide-[var(--glass-border)]">
+                  {payments.map((p) => (
+                    <li
+                      key={p.id}
+                      className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 bg-[var(--glass-hover)] px-4 py-3 text-sm sm:grid-cols-[8rem_1fr_auto_auto_auto]"
+                    >
+                      <span className="text-muted-foreground">{formatDate(p.date)}</span>
+                      <span className="font-medium text-foreground">{p.description}</span>
+                      <span className="tabular-nums text-foreground">{formatMoney(p.amountCents, p.currency)}</span>
+                      <span
+                        className={`text-xs font-semibold ${
+                          p.status === "succeeded"
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : p.status === "failed" || p.status === "cancelled"
+                              ? "text-destructive"
+                              : "text-muted-foreground"
+                        }`}
+                      >
+                        {paymentStatusLabel(p.status)}
+                      </span>
+                      {p.invoiceUrl ? (
+                        <a
+                          href={p.invoiceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sibling-primary)] hover:underline"
+                        >
+                          Invoice <ExternalLink className="h-3 w-3" aria-hidden />
+                        </a>
+                      ) : (
+                        <span />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
         </div>
       ) : null}
     </div>
