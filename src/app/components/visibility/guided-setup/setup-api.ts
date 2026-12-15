@@ -150,6 +150,9 @@ export async function addFact(label: string, value: string): Promise<void> {
 
 /* ---------- prompts ---------- */
 
+/** Most questions setup lets an owner pick (the checklist counts this step done at 5). */
+export const MAX_SETUP_PROMPTS = 5;
+
 export type SuggestedPrompt = { query: string; set: string; reason: string; footer: boolean };
 
 export async function suggestPrompts(): Promise<SuggestedPrompt[]> {

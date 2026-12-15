@@ -25,6 +25,7 @@ import {
   type ProfileField,
   type SetupStepKey,
   type SuggestedPrompt,
+  MAX_SETUP_PROMPTS,
 } from "./setup-api";
 
 const INPUT =
@@ -386,7 +387,7 @@ function PromptsStep({ onDone, onSkip }: StepProps) {
     suggestPrompts()
       .then((p) => {
         setList(p);
-        setPicked(new Set(p.slice(0, 8).map((_, i) => i)));
+        setPicked(new Set(p.slice(0, MAX_SETUP_PROMPTS).map((_, i) => i)));
       })
       .catch((e) => {
         setError((e as Error).message);
@@ -394,7 +395,15 @@ function PromptsStep({ onDone, onSkip }: StepProps) {
       });
   }, []);
 
+  const customLines = custom.split("\n").map((s) => s.trim()).filter((s) => s.length >= 5);
+  const total = picked.size + customLines.length;
+  const full = total >= MAX_SETUP_PROMPTS;
+
   async function save() {
+    if (total > MAX_SETUP_PROMPTS) {
+      setError(`Pick up to ${MAX_SETUP_PROMPTS} questions. Untick some, or remove a line you typed.`);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -402,7 +411,7 @@ function PromptsStep({ onDone, onSkip }: StepProps) {
         const p = list![i];
         await addPrompt({ query: p.query, set: p.set, reason: p.reason, footer: p.footer, suggested: true });
       }
-      for (const q of custom.split("\n").map((s) => s.trim()).filter((s) => s.length >= 5)) {
+      for (const q of customLines) {
         await addPrompt({ query: q, suggested: false });
       }
       onDone();
@@ -416,7 +425,7 @@ function PromptsStep({ onDone, onSkip }: StepProps) {
   const toggle = (i: number) => {
     const next = new Set(picked);
     if (next.has(i)) next.delete(i);
-    else next.add(i);
+    else if (!full) next.add(i);
     setPicked(next);
   };
 
@@ -427,13 +436,21 @@ function PromptsStep({ onDone, onSkip }: StepProps) {
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Thinking of questions your buyers ask…
         </p>
       ) : (
+        <>
+        <div className="mb-2 flex items-baseline justify-between gap-3 text-xs">
+          <span className="text-muted-foreground">Pick up to {MAX_SETUP_PROMPTS}. You can add more later under Prompts.</span>
+          <span className={`shrink-0 font-semibold tabular-nums ${full ? "text-primary" : "text-muted-foreground"}`}>
+            {Math.min(total, MAX_SETUP_PROMPTS)} of {MAX_SETUP_PROMPTS} picked
+          </span>
+        </div>
         <ul className="grid max-h-[40vh] gap-1.5 overflow-y-auto pr-1">
           {list.map((p, i) => (
             <li key={p.query}>
               <button
                 type="button"
                 onClick={() => toggle(i)}
-                className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-sm ${picked.has(i) ? "border-primary/50 bg-primary/10 text-foreground" : "border-[var(--glass-border)] text-muted-foreground"}`}
+                disabled={!picked.has(i) && full}
+                className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-45 ${picked.has(i) ? "border-primary/50 bg-primary/10 text-foreground" : "border-[var(--glass-border)] text-muted-foreground"}`}
               >
                 <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${picked.has(i) ? "border-primary bg-primary text-primary-foreground" : "border-[var(--glass-border)]"}`}>
                   {picked.has(i) ? <Check className="h-3 w-3" aria-hidden /> : null}
@@ -443,20 +460,22 @@ function PromptsStep({ onDone, onSkip }: StepProps) {
             </li>
           ))}
         </ul>
+        </>
       )}
       <textarea
         className={`${INPUT} mt-3 min-h-[64px]`}
         value={custom}
         onChange={(e) => setCustom(e.target.value)}
-        placeholder="Add your own questions, one per line"
+        placeholder={full && !custom.trim() ? `You've picked ${MAX_SETUP_PROMPTS}. Untick one to add your own.` : "Add your own questions, one per line"}
+        disabled={full && !custom.trim()}
       />
       <ErrorLine error={error} />
       <Footer
         busy={saving}
-        primary={`Track ${picked.size + custom.split("\n").filter((s) => s.trim().length >= 5).length} questions`}
+        primary={`Track ${total} question${total === 1 ? "" : "s"}`}
         onPrimary={() => void save()}
         onSkip={onSkip}
-        disabled={picked.size === 0 && !custom.trim()}
+        disabled={total === 0 || total > MAX_SETUP_PROMPTS}
       />
     </>
   );

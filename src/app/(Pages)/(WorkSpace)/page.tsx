@@ -23,14 +23,12 @@ function Tile({ label, row, kind, prev }: { label: string; row?: Row; kind: "men
   if (!row) return <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-4"><p className="text-xs text-muted-foreground">{label}</p><NotEnoughData n={0} /></div>;
   const value = kind === "mention" ? row.mentionRate : kind === "sov" ? row.sov : row.ownCitationRate;
   const range = kind === "mention" ? rangeText(row.rangeLow != null ? { low: row.rangeLow, high: row.rangeHigh! } : null) : kind === "own" ? rangeText(row.ownCitationLow != null ? { low: row.ownCitationLow, high: row.ownCitationHigh! } : null) : null;
-  const thin = row.n >= THIN_N && row.n < MIN_N;
   return (
     <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] p-4" data-testid={`tile-${kind}`}>
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
       {row.n < THIN_N ? <div className="mt-2"><NotEnoughData n={row.n} min={MIN_N} /></div> : (
         <>
-          <p className={`mt-1 text-2xl font-bold tabular-nums ${thin ? "text-foreground/50" : "text-foreground"}`}>{pct(value)}</p>
-          {thin ? <p className="text-[11px] text-amber-700 dark:text-amber-300">Thin data — treat as a rough range</p> : null}
+          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{pct(value)}</p>
           {kind === "mention" ? <p className="text-xs">{delta(row, prev)}</p> : null}
           <HonestLabel n={row.n} range={range} from={row.windowStart} to={row.windowEnd} note={kind === "sov" ? `${row.mentions} of your mentions vs tracked competitors` : undefined} />
         </>

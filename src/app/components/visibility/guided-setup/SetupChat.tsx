@@ -23,6 +23,7 @@ import {
   type Profile,
   type ProfileField,
   type SetupStepKey,
+  MAX_SETUP_PROMPTS,
 } from "./setup-api";
 
 const PROFILE_FIELDS: ProfileField[] = ["canonicalName", "oneLiner", "category", "targetAudiences"];
@@ -249,16 +250,22 @@ export function SetupChat({ steps, onClose }: { steps: SetupStepKey[]; onClose: 
       const list = await work("Thinking of questions your buyers ask…", () => suggestPrompts());
       if (!list) return;
       if (list.length) {
-        say(list.slice(0, 12).map((p, i) => `${i + 1}. ${p.query}`).join("\n"));
+        say(list.slice(0, MAX_SETUP_PROMPTS).map((p, i) => `${i + 1}. ${p.query}`).join("\n"));
       }
       let added = 0;
-      const buttons = list.length ? ["Track all of them", "Just the first 5", "Done"] : ["Done"];
-      say(list.length ? "Track these? You can also type your own question." : "Type a question your customers might ask an AI.");
-      while (true) {
-        const a = await question({ buttons, placeholder: "Or type your own question" });
+      const topLabel = `Track the top ${MAX_SETUP_PROMPTS}`;
+      say(
+        list.length
+          ? `You can track up to ${MAX_SETUP_PROMPTS} for now. Tap “${topLabel}”, or type your own question.`
+          : `Type a question your customers might ask an AI (up to ${MAX_SETUP_PROMPTS}).`
+      );
+      while (added < MAX_SETUP_PROMPTS) {
+        const left = MAX_SETUP_PROMPTS - added;
+        const buttons = list.length && added === 0 ? [topLabel, "Done"] : ["Done"];
+        const a = await question({ buttons, placeholder: `Or type your own question (${left} left)` });
         if (a === "Done" || a === SKIP) break;
-        if (a === "Track all of them" || a === "Just the first 5") {
-          const pick = list.slice(0, a === "Just the first 5" ? 5 : 12);
+        if (a === topLabel) {
+          const pick = list.slice(0, left);
           await work(`Adding ${pick.length} questions…`, async () => {
             for (const p of pick) {
               await addPrompt({ query: p.query, set: p.set, reason: p.reason, footer: p.footer, suggested: true });
@@ -273,9 +280,10 @@ export function SetupChat({ steps, onClose }: { steps: SetupStepKey[]; onClose: 
         }
         if (await work("Adding…", () => addPrompt({ query: a, suggested: false }).then(() => true))) {
           added++;
-          say("Added. Another one, or tap Done.");
+          if (added < MAX_SETUP_PROMPTS) say(`Added. ${MAX_SETUP_PROMPTS - added} left: another one, or tap Done.`);
         }
       }
+      if (added >= MAX_SETUP_PROMPTS) say(`That's ${MAX_SETUP_PROMPTS}, the most for now. You can add more later under Prompts.`);
       if (added) {
         changed.current = true;
         say(`Tracking ${added} question${added === 1 ? "" : "s"}.`);
