@@ -1,111 +1,84 @@
 import { prisma } from "@/lib/prisma";
-import {
-  ADD_ON_OPTIONS,
-  PLAN_OPTIONS,
-  PURCHASABLE_PLAN_OPTIONS,
-  canPurchaseAddOns,
-  getAddOnOption,
-  isAddOnId,
-  isDealifyPlan,
-  type PlanId,
-} from "@/lib/subscription/plans";
-import {
-  FEATURES,
-  USAGE_FIELD,
-  resolveEffectiveQuotas,
-  type Feature,
-} from "@/lib/subscription/effective-quota";
+import { FEATURES, USAGE_FIELD, type Feature } from "@/lib/subscription/effective-quota";
 import { ensureCurrentUsagePeriod } from "@/lib/subscription/rollover";
+import {
+  SIGNUP_TIERS,
+  getSignupTier,
+  isSignupTierId,
+  widgetPricing,
+  type SignupTierId,
+} from "@/lib/subscription/signup-tiers";
 
 const FEATURE_LABEL: Record<Feature, string> = {
   radarScans: "Radar scans",
-  bountyGenerator: "Bounty generator",
-  seoPageGeneration: "SEO page generation",
-  rivalsAnalysis: "Rivals analysis",
+  bountyGenerator: "Bounty generations",
+  seoPageGeneration: "SEO pages",
+  rivalsAnalysis: "Rival analyses",
 };
 
+/** The plan a workspace is on: recorded at signup or on the plan page; Free if unknown. */
+export function tierFromMetadata(metadata: unknown): SignupTierId {
+  const raw =
+    metadata && typeof metadata === "object"
+      ? (metadata as Record<string, unknown>).signupTier
+      : undefined;
+  return isSignupTierId(raw) ? raw : "free";
+}
+
+/**
+ * Plan & usage for the workspace plan page. Plans are the public ones from the landing
+ * page (Free / Pay as you go / Enterprise); features have no quotas, so usage is shown
+ * as activity counts. AI enquiries are counted against the free allowance.
+ */
 export async function getSubscriptionSummary(companyId: string) {
   await ensureCurrentUsagePeriod(companyId);
 
-  const sub = await prisma.subscription.findUnique({
-    where: { companyId },
-    include: {
-      usage: { orderBy: { periodStart: "desc" }, take: 1 },
-      addOns: { where: { isActive: true } },
-    },
-  });
+  const [sub, enquiriesUsed] = await Promise.all([
+    prisma.subscription.findUnique({
+      where: { companyId },
+      include: { usage: { orderBy: { periodStart: "desc" }, take: 1 } },
+    }),
+    // An "AI enquiry" = an Ask AI conversation in which the visitor asked something.
+    prisma.askAiSession.count({
+      where: { companyId, optedOut: false, visitorTurns: { gt: 0 } },
+    }),
+  ]);
+
+  const enquiries = {
+    used: enquiriesUsed,
+    free: widgetPricing.freeAiEnquiries,
+    freeRemaining: Math.max(0, widgetPricing.freeAiEnquiries - enquiriesUsed),
+    trackedQueryPriceCents: widgetPricing.trackedQueryPriceCents,
+    currency: widgetPricing.currency,
+  };
 
   if (!sub) {
-    return {
-      subscription: null,
-      usage: null,
-      features: [],
-      addOns: [],
-      plans: PURCHASABLE_PLAN_OPTIONS,
-      availableAddOns: [],
-      canPurchaseAddOns: false,
-    };
+    return { subscription: null, tiers: SIGNUP_TIERS, usage: null, enquiries };
   }
 
+  const tier = tierFromMetadata(sub.metadata);
   const usageRecord = sub.usage[0] ?? null;
-  const quotas = resolveEffectiveQuotas(sub, sub.addOns);
-
-  const features = FEATURES.map((feature) => {
-    const used = usageRecord?.[USAGE_FIELD[feature]] ?? 0;
-    const quota = quotas[feature];
-    const remaining = Math.max(0, quota - used);
-    const percentUsed =
-      quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
-
-    return {
-      key: feature,
-      label: FEATURE_LABEL[feature],
-      used,
-      quota,
-      remaining,
-      percentUsed,
-    };
-  });
-
-  const plan = sub.plan as PlanId;
-  const planOption = PLAN_OPTIONS.find((p) => p.id === plan);
-  const addOnsUnlocked = canPurchaseAddOns(plan);
 
   return {
     subscription: {
-      plan,
-      planName: planOption?.name ?? sub.plan,
-      priceLabel: planOption?.priceLabel ?? null,
+      tier,
+      tierName: getSignupTier(tier).name,
       status: sub.status,
-      currency: sub.currency,
-      priceAmount: sub.priceAmount,
-      currentPeriodStart: sub.currentPeriodStart?.toISOString() ?? null,
-      // The Dealify term is an internal entitlement detail — never send it to a client.
-      currentPeriodEnd: isDealifyPlan(plan)
-        ? null
-        : (sub.currentPeriodEnd?.toISOString() ?? null),
-      provider: sub.provider,
+      /** A card is on file once Dodo confirmed the mandate (subscription ACTIVE). */
+      cardSaved: sub.status === "ACTIVE",
     },
+    tiers: SIGNUP_TIERS,
     usage: usageRecord
       ? {
           periodStart: usageRecord.periodStart.toISOString(),
           periodEnd: usageRecord.periodEnd.toISOString(),
+          activity: FEATURES.map((feature) => ({
+            key: feature,
+            label: FEATURE_LABEL[feature],
+            used: usageRecord[USAGE_FIELD[feature]] ?? 0,
+          })),
         }
       : null,
-    features,
-    addOns: sub.addOns.filter((a) => isAddOnId(a.addOnType)).map((a) => {
-      const option = getAddOnOption(a.addOnType as never);
-      return {
-        type: a.addOnType,
-        label: option.name,
-        description: option.description,
-        priceLabel: option.priceLabel,
-        quantity: a.quantity,
-        stackable: option.stackable,
-      };
-    }),
-    plans: PURCHASABLE_PLAN_OPTIONS,
-    availableAddOns: addOnsUnlocked ? ADD_ON_OPTIONS : [],
-    canPurchaseAddOns: addOnsUnlocked,
+    enquiries,
   };
 }

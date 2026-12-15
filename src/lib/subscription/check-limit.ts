@@ -1,12 +1,18 @@
 import { prisma } from "@/lib/prisma";
-import {
-  resolveEffectiveQuotas,
-  USAGE_FIELD,
-  type Feature,
-} from "@/lib/subscription/effective-quota";
+import { type Feature } from "@/lib/subscription/effective-quota";
 import { ensureCurrentUsagePeriod } from "@/lib/subscription/rollover";
 
 export type { Feature };
+
+/**
+ * Access gate for metered features.
+ *
+ * The old per-feature quotas (from the Dealify tiers) are gone: every plan (Free, Pay as
+ * you go, Enterprise) gets every feature. The only requirement is an ACTIVE subscription,
+ * which a workspace gets once its card is saved at signup. Usage is still counted (see
+ * increment-usage) so pay-as-you-go billing has the numbers.
+ */
+const INACTIVE_REASON = "Save a card to activate your workspace (Plan & usage).";
 
 export class SubscriptionLimitError extends Error {
   constructor(
@@ -21,47 +27,27 @@ export class SubscriptionLimitError extends Error {
 export async function requireLimit(companyId: string, feature: Feature) {
   const limit = await checkLimit(companyId, feature);
   if (!limit.allowed) {
-    const usage =
-      "used" in limit &&
-      typeof limit.used === "number" &&
-      typeof limit.quota === "number" &&
-      typeof limit.remaining === "number"
-        ? { used: limit.used, quota: limit.quota, remaining: limit.remaining }
-        : undefined;
-    throw new SubscriptionLimitError(
-      "reason" in limit && limit.reason ? limit.reason : "Quota exceeded",
-      usage
-    );
+    throw new SubscriptionLimitError(limit.reason ?? INACTIVE_REASON);
   }
   return limit;
 }
 
-export async function checkLimit(companyId: string, feature: Feature) {
+type LimitResult =
+  | { allowed: true; reason?: undefined; used?: undefined; quota?: undefined; remaining?: undefined }
+  | { allowed: false; reason: string; used?: undefined; quota?: undefined; remaining?: undefined };
+
+// `feature` is kept so call sites stay unchanged and per-feature rules can return later.
+export async function checkLimit(companyId: string, _feature: Feature): Promise<LimitResult> {
+  // Keeps the current usage row in place so incrementUsage has somewhere to count.
   await ensureCurrentUsagePeriod(companyId);
 
   const sub = await prisma.subscription.findUnique({
     where: { companyId },
-    include: {
-      usage: { orderBy: { periodStart: "desc" }, take: 1 },
-      addOns: { where: { isActive: true } },
-    },
+    select: { status: true },
   });
 
   if (!sub || sub.status !== "ACTIVE") {
-    return { allowed: false, reason: "No active subscription" };
+    return { allowed: false, reason: INACTIVE_REASON };
   }
-
-  const usageRecord = sub.usage[0];
-  const used = usageRecord?.[USAGE_FIELD[feature]] ?? 0;
-  const effectiveQuota = resolveEffectiveQuotas(sub, sub.addOns)[feature];
-  const remaining = effectiveQuota - used;
-
-  return {
-    allowed: remaining > 0,
-    used,
-    quota: effectiveQuota,
-    remaining: Math.max(0, remaining),
-    percentUsed:
-      effectiveQuota > 0 ? Math.round((used / effectiveQuota) * 100) : 0,
-  };
+  return { allowed: true };
 }
