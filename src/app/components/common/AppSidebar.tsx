@@ -5,7 +5,7 @@ import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Globe, ShoppingBag, Store, Clock, Settings, CreditCard, Gauge, ListChecks, MessagesSquare, Medal, MessageCircle, Swords, Link2, AlertTriangle, Bot, ListOrdered, FileBarChart, Users, Wrench, BookOpen, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Bell, Globe, ShoppingBag, Store, Clock, Settings, CreditCard, UserRound, Gauge, ListChecks, MessagesSquare, Medal, MessageCircle, Swords, Link2, AlertTriangle, Bot, ListOrdered, FileBarChart, Users, Wrench, BookOpen, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { ThemePicker } from './ThemePicker';
 import { useCurrentContext } from './useCurrentContext';
 import { Skeleton } from './Skeleton';
@@ -520,6 +520,7 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
         <>
           <SectionLabel label="Billing" />
           <SecondaryNavItem icon={CreditCard} label="Plan & usage" href="/workspace/plan" />
+          <SecondaryNavItem icon={UserRound} label="Account & sign-in" href="/workspace/account" />
           <SectionLabel label="Connection" />
           <SecondaryNavItem icon={Globe}  label="Connectors" href="/connection" exact />
           <SectionLabel label="Integration Tutorials" />

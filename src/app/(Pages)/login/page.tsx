@@ -4,7 +4,8 @@ import LoginBottomAnimation from '@/app/components/animations/login/bottom';
 import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import CurvedLoop from '@/app/components/animations/login/CircularText';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { GoogleButton, GOOGLE_ERRORS } from '@/app/components/common/GoogleButton';
 import { useRouter } from 'next/navigation';
 
 const WORKSPACE_TYPES = [
@@ -55,6 +56,23 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // Back from Google without signing in: explain what happened.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const flag = q.get('google');
+    if (!flag) return;
+    if (flag === 'not_connected') {
+      const mail = q.get('email') ?? '';
+      if (mail) setLoginEmail(mail);
+      setError(
+        `There's already a Floatic account for ${mail || 'this email'}, but Google isn't connected to it yet. Log in with your password below, then connect Google in Workspace → Account & sign-in.`
+      );
+    } else if (GOOGLE_ERRORS[flag]) {
+      setError(GOOGLE_ERRORS[flag]);
+    }
+    window.history.replaceState({}, '', '/login');
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -442,6 +460,16 @@ export default function AuthPage() {
                   </button>
                 </div>
 
+                {loginVariant === 'company' ? (
+                  <div className="mb-4 space-y-4">
+                    <GoogleButton intent="login" />
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="h-px flex-1 bg-[var(--glass-border)]" />
+                      or with your email
+                      <span className="h-px flex-1 bg-[var(--glass-border)]" />
+                    </div>
+                  </div>
+                ) : null}
                 <form
                   onSubmit={loginVariant === 'company' ? handleLogin : handleOrgLogin}
                   className="space-y-2"
@@ -630,22 +658,6 @@ export default function AuthPage() {
               </motion.form>
             )}
           </AnimatePresence>
-
-          <div className="flex items-center my-6">
-            <div className="flex-grow h-px bg-[var(--glass-border)]" />
-            <span className="px-3 text-muted-foreground text-xs">OR</span>
-            <div className="flex-grow h-px bg-[var(--glass-border)]" />
-          </div>
-
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02, y: -1 }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full flex items-center justify-center gap-2 border border-[var(--glass-border)] bg-[var(--glass-hover)] py-3 rounded-xl hover:shadow-md transition-all text-foreground"
-          >
-            <img src="https://www.svgrepo.com/show/355037/google.svg" alt="Google" className="w-5 h-5" />
-            <span className="font-medium">Continue with Google</span>
-          </motion.button>
 
           <motion.p
             className="text-center text-muted-foreground mt-6"

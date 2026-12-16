@@ -7,6 +7,7 @@ import { createCardMandateCheckoutSession } from "@/lib/subscription/dodo-checko
 import { getSubscriptionFieldsForPlan } from "@/lib/subscription/plans";
 import { isSignupTierId } from "@/lib/subscription/signup-tiers";
 import { findIncompleteSignup } from "@/lib/subscription/incomplete-signup";
+import { clearPendingGoogleSignup, getPendingGoogleSignup } from "@/lib/google-oauth";
 
 type CmsChoice = "Shopify" | "WordPress" | "Other" | "None";
 
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
       shopDomain,
       wordpressSiteUrl,
       plan: planRaw,
+      google: useGoogle,
     }: {
       email?: unknown;
       password?: unknown;
@@ -66,12 +68,25 @@ export async function POST(request: Request) {
       shopDomain?: unknown;
       wordpressSiteUrl?: unknown;
       plan?: unknown;
+      google?: unknown;
     } = body ?? {};
+
+    // Signing up with Google: the email comes from Google (verified), and no password is needed.
+    const google = useGoogle === true ? await getPendingGoogleSignup() : null;
+    if (useGoogle === true && !google) {
+      return NextResponse.json(
+        { error: "Your Google sign-in expired. Choose Continue with Google again.", code: "GOOGLE_EXPIRED" },
+        { status: 400 }
+      );
+    }
 
     if (typeof email !== "string" || !email.trim()) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
-    if (typeof password !== "string" || password.length < 8) {
+    if (google && email.trim().toLowerCase() !== google.email) {
+      return NextResponse.json({ error: "Use the email of the Google account you chose." }, { status: 400 });
+    }
+    if (!google && (typeof password !== "string" || password.length < 8)) {
       return NextResponse.json(
         { error: "Password must be at least 8 characters" },
         { status: 400 }
@@ -177,7 +192,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword =
+      typeof password === "string" && password.length >= 8 ? await bcrypt.hash(password, 10) : null;
 
     let company: { id: string };
     if (incomplete) {
@@ -260,6 +276,19 @@ export async function POST(request: Request) {
       );
     }
 
+    if (google) {
+      // Connect the Google account used to sign up, so "Continue with Google" signs them in next time.
+      const taken = await prisma.companyGoogleLogin.findUnique({ where: { googleSub: google.sub } });
+      if (!taken || taken.companyId === company.id) {
+        await prisma.companyGoogleLogin.upsert({
+          where: { companyId: company.id },
+          create: { companyId: company.id, googleSub: google.sub, googleEmail: google.email },
+          update: { googleSub: google.sub, googleEmail: google.email },
+        });
+      }
+      await clearPendingGoogleSignup();
+    }
+
     await setAuthCookie(company.id);
 
     return NextResponse.json({ checkoutUrl, tier });
@@ -278,7 +307,8 @@ export async function POST(request: Request) {
  */
 async function resumeIncompleteSignup(opts: {
   companyId: string;
-  password: string;
+  /** Null when resuming with Google: the password set earlier (if any) is kept. */
+  password: string | null;
   tier: string;
   name: string;
   domain: string;
@@ -292,7 +322,7 @@ async function resumeIncompleteSignup(opts: {
     await tx.company.update({
       where: { id: companyId },
       data: {
-        password: opts.password,
+        ...(opts.password ? { password: opts.password } : {}),
         name: opts.name,
         domain: opts.domain,
         website: opts.website,

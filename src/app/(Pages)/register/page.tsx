@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { LazyMotion, domAnimation, m } from 'framer-motion';
 import { Check } from 'lucide-react';
+import { GoogleButton, GoogleMark, GOOGLE_ERRORS } from '@/app/components/common/GoogleButton';
 import {
   SIGNUP_TIERS,
   getSignupTier,
@@ -85,6 +86,33 @@ function RegisterPageContent() {
   // Furthest step reached; on return we jump back there once the password is re-entered.
   const [furthestStep, setFurthestStep] = useState<StepId>('account');
   const [draftLoaded, setDraftLoaded] = useState(false);
+  // Signing up with Google: the email is Google's (locked) and no password is asked.
+  const [googleSignup, setGoogleSignup] = useState<{ email: string; name: string } | null>(null);
+
+  useEffect(() => {
+    const flag = searchParams?.get('google');
+    if (flag && GOOGLE_ERRORS[flag]) setError(GOOGLE_ERRORS[flag]);
+    let alive = true;
+    fetch('/api/auth/google/pending', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d: { google: { email: string; name: string } | null }) => {
+        if (!alive || !d.google) return;
+        setGoogleSignup(d.google);
+        setEmail(d.google.email);
+        setSuccess(`Signed in with Google as ${d.google.email}. No password needed.`);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [searchParams]);
+
+  async function forgetGoogle() {
+    await fetch('/api/auth/google/pending', { method: 'DELETE' }).catch(() => {});
+    setGoogleSignup(null);
+    setEmail('');
+    setSuccess(null);
+  }
 
   useEffect(() => {
     const d = readDraft();
@@ -189,7 +217,7 @@ function RegisterPageContent() {
   function validateStep(current: StepId): string | null {
     if (current === 'account') {
       if (!email.trim()) return 'Email is required.';
-      if (!password || password.length < 8) return 'Password must be at least 8 characters.';
+      if (!googleSignup && (!password || password.length < 8)) return 'Password must be at least 8 characters.';
     }
     if (current === 'company') {
       if (!companyName.trim()) return 'Company name is required.';
@@ -277,7 +305,8 @@ function RegisterPageContent() {
         credentials: 'include',
         body: JSON.stringify({
           email,
-          password,
+          password: googleSignup ? undefined : password,
+          google: Boolean(googleSignup),
           companyName,
           companyDomain,
           websiteUrl,
@@ -461,6 +490,29 @@ function RegisterPageContent() {
 
                 <div className="mt-6 grid gap-4">
                   {step === 'account' ? (
+                    googleSignup ? (
+                      <div className="flex flex-col gap-3 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white">
+                            <GoogleMark />
+                          </span>
+                          <div>
+                            <div className="text-sm font-semibold text-foreground">{googleSignup.email}</div>
+                            <div className="text-xs text-muted-foreground">Signed in with Google. You&apos;ll use Google to log in.</div>
+                          </div>
+                        </div>
+                        <button type="button" onClick={() => void forgetGoogle()} className="text-left text-xs text-muted-foreground hover:text-foreground hover:underline">
+                          Use a different email
+                        </button>
+                      </div>
+                    ) : (
+                    <div className="grid gap-4">
+                      <GoogleButton intent="signup" />
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span className="h-px flex-1 bg-[var(--glass-border)]" />
+                        or sign up with email
+                        <span className="h-px flex-1 bg-[var(--glass-border)]" />
+                      </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <Field label="Email" hint="Where we send the good stuff">
                         <input
@@ -484,6 +536,8 @@ function RegisterPageContent() {
                         />
                       </Field>
                     </div>
+                    </div>
+                    )
                   ) : null}
 
                   {step === 'company' ? (

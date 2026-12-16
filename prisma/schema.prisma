@@ -51,6 +51,7 @@ model Company {
 
   // Subscription fields
   subscription      Subscription?
+  googleLogin       CompanyGoogleLogin?
   subscriptionUsage SubscriptionUsage?
   redeemedCoupons   SubscriptionCoupon[]
 
@@ -2718,24 +2719,24 @@ model UsageCounter {
 }
 
 model BrandFact {
-  id        String    @id @default(cuid())
-  companyId String
-  key       String    @db.VarChar(64)
-  label     String    @db.VarChar(255)
-  value     String
-  unit      String?   @db.VarChar(32)
-  validFrom DateTime  @default(now()) @db.Timestamptz(3)
-  validTo   DateTime? @db.Timestamptz(3)
+  id          String    @id @default(cuid())
+  companyId   String
+  key         String    @db.VarChar(64)
+  label       String    @db.VarChar(255)
+  value       String
+  unit        String?   @db.VarChar(32)
+  validFrom   DateTime  @default(now()) @db.Timestamptz(3)
+  validTo     DateTime? @db.Timestamptz(3)
   /// SEEDED | USER | SHOP | WEBSITE
-  origin    String    @default("USER") @db.VarChar(16)
+  origin      String    @default("USER") @db.VarChar(16)
   /// For WEBSITE suggestions: the page that states the fact and the exact words (verified on the page).
-  sourceUrl   String? @db.VarChar(2000)
+  sourceUrl   String?   @db.VarChar(2000)
   sourceQuote String?
-  confirmed Boolean   @default(false)
+  confirmed   Boolean   @default(false)
   /// URGENT | HIGH | NORMAL
-  severity  String    @default("NORMAL") @db.VarChar(8)
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
-  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  severity    String    @default("NORMAL") @db.VarChar(8)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId, key])
   @@map("brand_facts")
@@ -2890,4 +2891,18 @@ model CmsConnection {
 
   @@unique([companyId, provider])
   @@map("cms_connections")
+}
+
+/// A Google account connected to a workspace for "Sign in with Google". Kept in its own table so the
+/// main companies table is untouched. `googleSub` is Google's stable user id; the email is for display.
+model CompanyGoogleLogin {
+  id          String    @id @default(cuid())
+  companyId   String    @unique
+  googleSub   String    @unique @db.VarChar(255)
+  googleEmail String    @db.VarChar(255)
+  connectedAt DateTime  @default(now()) @db.Timestamptz(3)
+  lastUsedAt  DateTime? @db.Timestamptz(3)
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("company_google_logins")
 }
