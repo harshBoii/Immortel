@@ -73,6 +73,18 @@ export const SIGNUP_TIERS: SignupTier[] = [
   },
 ];
 
+/**
+ * Plans offered inside the app (signup and Plan & usage). There is no separate Free plan:
+ * everyone starts with the free AI enquiries and pays per tracked query after that, which is
+ * exactly Pay as you go. The landing page still shows the free starting point as its own card.
+ */
+export const APP_TIERS: SignupTier[] = SIGNUP_TIERS.filter((t) => t.id !== "free");
+
+/** Older workspaces recorded "free"; it is the same deal as Pay as you go. */
+export function normalizeTier(id: SignupTierId): Exclude<SignupTierId, "free"> {
+  return id === "free" ? "payg" : id;
+}
+
 export function isSignupTierId(value: unknown): value is SignupTierId {
   return value === "free" || value === "payg" || value === "enterprise";
 }

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { createCardMandateCheckoutSession } from "@/lib/subscription/dodo-checkout";
 import { getSubscriptionFieldsForPlan } from "@/lib/subscription/plans";
-import { isSignupTierId } from "@/lib/subscription/signup-tiers";
+import { isSignupTierId, normalizeTier } from "@/lib/subscription/signup-tiers";
 import { findIncompleteSignup } from "@/lib/subscription/incomplete-signup";
 import { clearPendingGoogleSignup, getPendingGoogleSignup } from "@/lib/google-oauth";
 
@@ -118,7 +118,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const tier = planRaw;
+    const tier = normalizeTier(planRaw);
 
     const cms = (typeof cmsChoice === "string" ? cmsChoice : "Other") as CmsChoice;
     if (!["Shopify", "WordPress", "Other", "None"].includes(cms)) {

@@ -3,7 +3,8 @@ import { FEATURES, USAGE_FIELD, type Feature } from "@/lib/subscription/effectiv
 import { ensureCurrentUsagePeriod } from "@/lib/subscription/rollover";
 import { isPremium, premiumSince } from "@/lib/subscription/premium";
 import {
-  SIGNUP_TIERS,
+  APP_TIERS,
+  normalizeTier,
   getSignupTier,
   isSignupTierId,
   widgetPricing,
@@ -23,12 +24,12 @@ export function tierFromMetadata(metadata: unknown): SignupTierId {
     metadata && typeof metadata === "object"
       ? (metadata as Record<string, unknown>).signupTier
       : undefined;
-  return isSignupTierId(raw) ? raw : "free";
+  return isSignupTierId(raw) ? normalizeTier(raw) : "payg";
 }
 
 /**
  * Plan & usage for the workspace plan page. Plans are the public ones from the landing
- * page (Free / Pay as you go / Enterprise); features have no quotas, so usage is shown
+ * page minus the separate Free card (Pay as you go / Enterprise); features have no quotas, so usage is shown
  * as activity counts. AI enquiries are counted against the free allowance.
  */
 export async function getSubscriptionSummary(companyId: string) {
@@ -54,7 +55,7 @@ export async function getSubscriptionSummary(companyId: string) {
   };
 
   if (!sub) {
-    return { subscription: null, tiers: SIGNUP_TIERS, usage: null, enquiries };
+    return { subscription: null, tiers: APP_TIERS, usage: null, enquiries };
   }
 
   const premium = isPremium(sub);
@@ -78,7 +79,7 @@ export async function getSubscriptionSummary(companyId: string) {
       /** A card is on file once Dodo confirmed the mandate (subscription ACTIVE). */
       cardSaved: sub.status === "ACTIVE",
     },
-    tiers: SIGNUP_TIERS,
+    tiers: APP_TIERS,
     usage: usageRecord
       ? {
           periodStart: usageRecord.periodStart.toISOString(),

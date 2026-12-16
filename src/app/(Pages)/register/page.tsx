@@ -7,8 +7,9 @@ import { LazyMotion, domAnimation, m } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { GoogleButton, GoogleMark, GOOGLE_ERRORS } from '@/app/components/common/GoogleButton';
 import {
-  SIGNUP_TIERS,
+  APP_TIERS,
   getSignupTier,
+  normalizeTier,
   widgetPricing,
   type SignupTierId,
 } from '@/lib/subscription/signup-tiers';
@@ -73,7 +74,8 @@ function RegisterPageContent() {
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
 
   // Same three plans as the landing pricing cards. Every choice saves a card.
-  const [selectedPlan, setSelectedPlan] = useState<SignupTierId | null>(null);
+  // Pay as you go by default: everyone starts with free enquiries, then pays per tracked query.
+  const [selectedPlan, setSelectedPlan] = useState<SignupTierId | null>('payg');
 
   // payment step is the last real step but we don't include it in the
   // progress bar denominator — it's a "done, now pay" confirmation screen.
@@ -121,7 +123,7 @@ function RegisterPageContent() {
       setCompanyName(d.companyName);
       setCompanyDomain(d.companyDomain);
       setWebsiteUrl(d.websiteUrl);
-      setSelectedPlan(d.selectedPlan);
+      setSelectedPlan(d.selectedPlan ? normalizeTier(d.selectedPlan) : 'payg');
       // Older drafts may point at steps that no longer exist (e.g. the removed CMS step).
       const restored = d.furthestStep === 'payment' ? 'launch' : d.furthestStep;
       setFurthestStep(stepOrder.includes(restored) ? restored : 'site');
@@ -580,7 +582,7 @@ function RegisterPageContent() {
                   {step === 'plan' ? (
                     <div className="grid gap-4">
                       <div role="radiogroup" aria-label="Plan" className="grid gap-3">
-                        {SIGNUP_TIERS.map((tier) => {
+                        {APP_TIERS.map((tier) => {
                           const selected = selectedPlan === tier.id;
                           return (
                             <button

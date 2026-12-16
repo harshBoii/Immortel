@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isSignupTierId } from "@/lib/subscription/signup-tiers";
+import { isSignupTierId, normalizeTier } from "@/lib/subscription/signup-tiers";
 
 /**
- * Switch the workspace between the public plans (Free / Pay as you go / Enterprise).
+ * Switch the workspace between Pay as you go and Enterprise ("free" from older workspaces means Pay as you go).
  * Plans don't change feature access; the choice is recorded on the subscription for
  * billing. Enterprise is recorded as a request: its scope and price are agreed separately.
  */
@@ -21,9 +21,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
   if (!isSignupTierId(body.tier)) {
-    return NextResponse.json({ error: "Choose Free, Pay as you go or Enterprise." }, { status: 400 });
+    return NextResponse.json({ error: "Choose Pay as you go or Enterprise." }, { status: 400 });
   }
-  const tier = body.tier;
+  const tier = normalizeTier(body.tier);
 
   const sub = await prisma.subscription.findUnique({
     where: { companyId: session.companyId },
