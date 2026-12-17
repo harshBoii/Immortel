@@ -1,6 +1,7 @@
 import { SubscriptionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
+  companyReceipt,
   getRazorpayClient,
   razorpayCustomerIdFromMetadata,
 } from "@/lib/subscription/razorpay-checkout";
@@ -40,33 +41,53 @@ export async function syncSavedCard(companyId: string): Promise<CardStatus> {
   });
 
   const customerId = razorpayCustomerIdFromMetadata(sub?.metadata);
-  if (!customerId) {
-    return { cardSaved: sub?.status === SubscriptionStatus.ACTIVE, card: null, activated: false };
+  // Saved with the previous provider: nothing at Razorpay to read, keep the row as it is.
+  if (!customerId && sub?.status === SubscriptionStatus.ACTIVE) {
+    return { cardSaved: true, card: null, activated: false };
   }
 
   const rzp = getRazorpayClient();
-  const tokens = await rzp.customers.fetchTokens(customerId);
+  const tokens = customerId ? await rzp.customers.fetchTokens(customerId) : { items: [] as never[] };
 
-  let mandate: (typeof tokens.items)[number] | null = null;
+  let token: (typeof tokens.items)[number] | null = null;
   for (const t of tokens.items) {
-    if (!t.recurring || t.method !== "card") continue;
-    if (DEAD_TOKEN_STATES.has(String(t.recurring_details?.status ?? ""))) continue;
-    if (!mandate || t.created_at > mandate.created_at) mandate = t;
+    if (t.method !== "card" || t.recurring === false) continue;
+    if (DEAD_TOKEN_STATES.has(String(t.recurring_details?.status ?? t.status ?? ""))) continue;
+    if (!token || t.created_at > token.created_at) token = t;
+  }
+
+  let mandate: { id: string; createdAt: number } | null = token
+    ? { id: token.id, createdAt: token.created_at }
+    : null;
+
+  // Fallback: a paid ₹1 card-mandate order for this workspace also means the card is saved.
+  if (!mandate) {
+    const orders = await rzp.orders.all({ receipt: companyReceipt(companyId), count: 50 });
+    for (const o of orders.items) {
+      const notes = (o.notes && !Array.isArray(o.notes) ? o.notes : {}) as Record<string, string>;
+      if (o.status !== "paid" || notes.intent !== "card_mandate" || notes.companyId !== companyId) continue;
+      const payments = await rzp.orders.fetchPayments(o.id);
+      const paid = payments.items.find((p) => p.status === "captured" || p.status === "refunded");
+      if (paid && (!mandate || o.created_at > mandate.createdAt)) {
+        mandate = { id: paid.token_id ?? paid.id, createdAt: o.created_at };
+        token = tokens.items.find((t) => t.id === paid.token_id) ?? token;
+      }
+    }
   }
 
   if (!mandate) return { cardSaved: false, card: null, activated: false };
 
-  const card: SavedCard | null = mandate.card?.last4
+  const card: SavedCard | null = token?.card?.last4
     ? {
-        brand: mandate.card.network ?? "Card",
-        last4: mandate.card.last4,
-        type: mandate.card.type ?? null,
+        brand: token.card.network ?? "Card",
+        last4: token.card.last4,
+        type: token.card.type ?? null,
       }
     : null;
 
   let activated = false;
   if (sub && sub.status !== SubscriptionStatus.ACTIVE) {
-    const start = new Date(mandate.created_at * 1000);
+    const start = new Date(mandate.createdAt * 1000);
     const periodStart = Number.isNaN(start.getTime()) ? new Date() : start;
     await prisma.subscription.update({
       where: { id: sub.id },

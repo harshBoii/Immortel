@@ -350,7 +350,7 @@ function WorkspacePlanContent() {
                 <div>
                   <div className="text-base font-semibold text-foreground">No card saved yet</div>
                   <p className="mt-1 text-sm text-muted-foreground max-w-xl">
-                    Save a card to activate your workspace. Nothing is charged today; usage billing only
+                    Save a card to activate your workspace. A ₹1 card check is refunded right away; usage billing only
                     starts after your {enquiries?.free} free AI enquiries.
                   </p>
                 </div>

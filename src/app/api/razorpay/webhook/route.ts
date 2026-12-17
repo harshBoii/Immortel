@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
 import { SubscriptionStatus, type Prisma } from "@prisma/client";
@@ -18,7 +18,8 @@ import { getRazorpayClient } from "@/lib/subscription/razorpay-checkout";
 /**
  * Razorpay events are translated into the provider-neutral events below, which the
  * billing logic in processEvent acts on:
- *  - card mandate payment captured  → subscription.active (and the ₹1 check is refunded)
+ *  - card mandate payment captured  → subscription.active (and the ₹1 check is refunded);
+ *    authorized only → captured, so the captured event follows
  *  - card mandate payment failed    → subscription.failed
  *  - recurring card token cancelled / paused / rejected → subscription.cancelled / on_hold / failed
  *  - any other payment captured     → payment.succeeded; failed → payment.failed
@@ -76,11 +77,15 @@ export async function POST(req: Request) {
   }
 
   const webhookId = req.headers.get("x-razorpay-event-id") ?? "";
-  translateEvent(payload)
-    .then(async (events) => {
-      for (const event of events) await processEvent(event, webhookId);
-    })
-    .catch((err) => console.error("[razorpay/webhook] async processing error:", err));
+  // Answer Razorpay at once, but keep the function alive until the work is done:
+  // a bare promise left running after the response is frozen on Vercel and never finishes.
+  after(async () => {
+    try {
+      for (const event of await translateEvent(payload)) await processEvent(event, webhookId);
+    } catch (err) {
+      console.error("[razorpay/webhook] processing error:", err);
+    }
+  });
 
   return NextResponse.json({ received: true });
 }
@@ -189,7 +194,9 @@ async function translateEvent(payload: RazorpayWebhook): Promise<NormalizedEvent
         .then(() => console.log(`[razorpay/webhook] ✓ refunded card check ${p.id}`))
         .catch((err) => console.warn(`[razorpay/webhook] refund ${p.id} failed:`, err));
     }
-    if (kind === "payment.authorized" || kind === "payment.captured") {
+    // Activate once, on capture: authorized and captured arrive together, and the
+    // capture above guarantees a captured event follows on manual-capture accounts.
+    if (kind === "payment.captured") {
       return [{ type: "subscription.active", data: { ...base, subscription_id: p.token_id ?? undefined } }];
     }
     return [];
