@@ -3,7 +3,8 @@
 import LoginBottomAnimation from '@/app/components/animations/login/bottom';
 import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import CurvedLoop from '@/app/components/animations/login/CircularText';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GoogleButton, GOOGLE_ERRORS } from '@/app/components/common/GoogleButton';
 import { useRouter } from 'next/navigation';
@@ -38,6 +39,7 @@ const AUTH_SUBMIT_GLASS_CLASS =
 
 export default function AuthPage() {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
 
   const [loginEmail, setLoginEmail] = useState('');
@@ -659,32 +661,49 @@ export default function AuthPage() {
             )}
           </AnimatePresence>
 
-          <motion.p
-            className="text-center text-muted-foreground mt-6"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-          >
-            {mode === 'login' ? (
-              <>
-                Don&apos;t have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => router.push('/register')}
-                  className="text-primary font-semibold hover:underline focus:outline-none transition-colors"
-                >
-                  Sign Up
-                </button>
-              </>
-            ) : (
-              <>
-                Already have an account?{' '}
-                <button type="button" onClick={toggleMode} className="text-primary font-semibold hover:underline focus:outline-none transition-colors">
-                  Login
-                </button>
-              </>
-            )}
-          </motion.p>
+          {mode === 'login' ? (
+            <motion.div
+              className="mt-6"
+              initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5, duration: 0.45, ease: 'easeOut' }}
+            >
+              <p className="mb-2.5 text-center text-sm text-muted-foreground">Don&apos;t have an account?</p>
+              <button
+                type="button"
+                onClick={() => router.push('/register')}
+                className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-foreground/25 bg-[var(--glass-hover)] px-4 py-3 font-semibold text-foreground transition-colors hover:border-foreground/60 hover:bg-foreground/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                {/* One light sweep after the button appears, to draw the eye once. */}
+                {reduceMotion ? null : (
+                  <motion.span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-foreground/15 to-transparent"
+                    initial={{ x: '-120%' }}
+                    animate={{ x: '320%' }}
+                    transition={{ delay: 1.1, duration: 1.1, ease: 'easeInOut' }}
+                  />
+                )}
+                <span className="relative">Create an account</span>
+                <ArrowRight
+                  className="relative h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden
+                />
+              </button>
+            </motion.div>
+          ) : (
+            <motion.p
+              className="text-center text-muted-foreground mt-6"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+            >
+              Already have an account?{' '}
+              <button type="button" onClick={toggleMode} className="text-primary font-semibold hover:underline focus:outline-none transition-colors">
+                Login
+              </button>
+            </motion.p>
+          )}
         </motion.div>
       </div>
     </div>
