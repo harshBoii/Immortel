@@ -511,8 +511,8 @@ export default function AuthPage() {
                             initial={reduceMotion ? false : { opacity: 0, x: 6 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: 0.7, duration: 0.4, ease: 'easeOut' }}
-                            className={`group relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors hover:text-foreground ${
-                              loginMisses > 0 ? 'text-foreground' : 'text-muted-foreground'
+                            className={`group relative inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-[filter,opacity] hover:brightness-125 ${
+                              loginMisses > 0 ? 'opacity-100 brightness-125' : 'opacity-90'
                             }`}
                           >
                             {/* Key turns on hover; after a wrong password it wiggles once to point here. */}
