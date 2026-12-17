@@ -4,7 +4,7 @@ import LoginBottomAnimation from '@/app/components/animations/login/bottom';
 import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import CurvedLoop from '@/app/components/animations/login/CircularText';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, KeyRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GoogleButton, GOOGLE_ERRORS } from '@/app/components/common/GoogleButton';
 import { useRouter } from 'next/navigation';
@@ -57,6 +57,8 @@ export default function AuthPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Counts wrong-password attempts, to nudge the "Forgot password?" link after a miss.
+  const [loginMisses, setLoginMisses] = useState(0);
   const [success, setSuccess] = useState('');
 
   // Back from Google without signing in: explain what happened.
@@ -91,6 +93,7 @@ export default function AuthPage() {
       const data = await res.json();
       if (!res.ok) {
         setError(data.error ?? 'Login failed');
+        if (res.status === 401) setLoginMisses((n) => n + 1);
         setLoading(false);
         return;
       }
@@ -496,7 +499,7 @@ export default function AuthPage() {
                       <div>
                         <div className="mb-2 flex items-center justify-between">
                           <label className="block text-sm font-medium text-muted-foreground">Password</label>
-                          <button
+                          <motion.button
                             type="button"
                             onClick={() =>
                               router.push(
@@ -505,10 +508,38 @@ export default function AuthPage() {
                                   : '/forgot-password'
                               )
                             }
-                            className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                            initial={reduceMotion ? false : { opacity: 0, x: 6 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: 0.7, duration: 0.4, ease: 'easeOut' }}
+                            className={`group relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors hover:text-foreground ${
+                              loginMisses > 0 ? 'text-foreground' : 'text-muted-foreground'
+                            }`}
                           >
-                            Forgot password?
-                          </button>
+                            {/* Key turns on hover; after a wrong password it wiggles once to point here. */}
+                            <motion.span
+                              key={loginMisses}
+                              className="inline-flex"
+                              initial={false}
+                              animate={
+                                reduceMotion || loginMisses === 0
+                                  ? { rotate: 0 }
+                                  : { rotate: [0, -24, 16, -10, 0] }
+                              }
+                              transition={{ duration: 0.7, ease: 'easeInOut' }}
+                            >
+                              <KeyRound
+                                className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-45"
+                                aria-hidden
+                              />
+                            </motion.span>
+                            <span className="relative">
+                              Forgot password?
+                              <span
+                                aria-hidden
+                                className="absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-current transition-transform duration-300 group-hover:scale-x-100"
+                              />
+                            </span>
+                          </motion.button>
                         </div>
                         <input
                           type="password"
