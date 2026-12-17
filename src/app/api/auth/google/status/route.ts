@@ -9,11 +9,12 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   const [link, company] = await Promise.all([
     prisma.companyGoogleLogin.findUnique({ where: { companyId: session.companyId } }),
-    prisma.company.findUnique({ where: { id: session.companyId }, select: { email: true, password: true } }),
+    prisma.company.findUnique({ where: { id: session.companyId }, select: { email: true, userName: true, password: true } }),
   ]);
   return NextResponse.json({
     available: googleConfigured(),
     accountEmail: company?.email ?? null,
+    userName: company?.userName ?? null,
     hasPassword: Boolean(company?.password),
     google: link ? { email: link.googleEmail, connectedAt: link.connectedAt.toISOString(), lastUsedAt: link.lastUsedAt?.toISOString() ?? null } : null,
   });

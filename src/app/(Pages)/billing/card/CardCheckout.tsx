@@ -44,6 +44,33 @@ export default function CardCheckout({ returnPath }: { returnPath: string }) {
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
   const [done, setDone] = useState(false);
+  const [slow, setSlow] = useState(false);
+
+  // After Razorpay reports success, wait until our side has the card (webhook or a direct
+  // check with Razorpay) before going in: the workspace stays locked until then.
+  async function confirmAndEnter() {
+    setDone(true);
+    setSlow(false);
+    for (let i = 0; i < 15; i++) {
+      try {
+        const res = await fetch("/api/subscription/card", { credentials: "include", cache: "no-store" });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.cardSaved) {
+          window.location.replace(returnPath);
+          return;
+        }
+      } catch {
+        // keep trying
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    setSlow(true);
+  }
+
+  async function logOut() {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => {});
+    window.location.replace("/landing/floatic");
+  }
 
   async function openCheckout(o: CardOrder) {
     const Razorpay = await loadCheckout();
@@ -60,8 +87,7 @@ export default function CardCheckout({ returnPath }: { returnPath: string }) {
       notes: o.notes,
       theme: { color: "#111111" },
       handler: () => {
-        setDone(true);
-        window.location.replace(returnPath);
+        void confirmAndEnter();
       },
       modal: { ondismiss: () => setClosed(true) },
     });
@@ -111,11 +137,13 @@ export default function CardCheckout({ returnPath }: { returnPath: string }) {
       >
         <h1 className="text-lg font-semibold text-foreground">Save your card</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {done
-            ? "Card saved. Taking you back…"
+          {done && slow
+            ? "Your payment went through, but we're still confirming the card. This can take a minute."
+            : done
+              ? "Confirming your card…"
             : closed
               ? "The card form was closed before your card was saved."
-              : "Razorpay needs a mobile number to save a card for usage billing."}
+              : "Save a card to open your workspace. Razorpay needs a mobile number to save a card for usage billing."}
         </p>
 
         <label htmlFor="card-phone" className="mt-5 block text-sm font-medium text-foreground">
@@ -137,16 +165,30 @@ export default function CardCheckout({ returnPath }: { returnPath: string }) {
         {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
 
         <div className="mt-5 flex items-center justify-between gap-3">
-          <a href="/workspace/plan" className="text-sm font-semibold text-muted-foreground hover:text-foreground">
-            Back to workspace
-          </a>
+          <button
+            type="button"
+            onClick={() => void logOut()}
+            className="text-sm font-semibold text-muted-foreground hover:text-foreground"
+          >
+            Log out
+          </button>
+          {done && slow ? (
+            <button
+              type="button"
+              onClick={() => void confirmAndEnter()}
+              className="rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background"
+            >
+              Check again
+            </button>
+          ) : (
           <button
             type="submit"
             disabled={busy || done}
             className="rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background disabled:opacity-60"
           >
-            {busy ? "Opening…" : closed ? "Open card form again" : "Continue to card"}
+            {busy ? "Opening…" : done ? "Confirming…" : closed ? "Open card form again" : "Continue to card"}
           </button>
+          )}
         </div>
 
         <p className="mt-4 text-xs text-muted-foreground">

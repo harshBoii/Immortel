@@ -19,6 +19,7 @@ export function middleware(request: NextRequest) {
 
   const isLoginPage = pathname === '/login';
   const isRegisterPage = pathname === '/register';
+  const isPasswordResetPage = pathname === '/forgot-password' || pathname === '/reset-password';
   const isDevLoginPage = pathname === '/dev/login';
   const isLandingPage = pathname === '/landing' || pathname.startsWith('/landing/');
   const isAuthApi = pathname.startsWith('/api/auth');
@@ -82,6 +83,7 @@ export function middleware(request: NextRequest) {
     isWidgetApi ||
     isPublicBountyHuntArticle||
     isRegisterPage||
+    isPasswordResetPage||
     isRazorpayWebhook||
     isQstashCallback||
     isJobsSeed||

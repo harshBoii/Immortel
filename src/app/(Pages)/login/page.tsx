@@ -480,20 +480,36 @@ export default function AuthPage() {
                     <>
                       <div>
                         <label className="block text-sm font-medium text-muted-foreground mb-2">
-                          Email Address
+                          Email or username
                         </label>
                         <input
-                          type="email"
+                          type="text"
                           value={loginEmail}
                           onChange={(e) => setLoginEmail(e.target.value)}
                           placeholder="you@example.com"
                           required
-                          autoComplete="email"
+                          autoCapitalize="none"
+                          autoComplete="username"
                           className={loginInputClassName}
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-muted-foreground mb-2">Password</label>
+                        <div className="mb-2 flex items-center justify-between">
+                          <label className="block text-sm font-medium text-muted-foreground">Password</label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              router.push(
+                                loginEmail.trim()
+                                  ? `/forgot-password?email=${encodeURIComponent(loginEmail.trim())}`
+                                  : '/forgot-password'
+                              )
+                            }
+                            className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                          >
+                            Forgot password?
+                          </button>
+                        </div>
                         <input
                           type="password"
                           value={loginPassword}

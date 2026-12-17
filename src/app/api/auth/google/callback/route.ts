@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession, setAuthCookie } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { completeGoogleAuth, setPendingGoogleSignup } from "@/lib/google-oauth";
-import { findIncompleteSignup } from "@/lib/subscription/incomplete-signup";
+import { CARD_PAGE_PATH, findIncompleteSignup, needsCard } from "@/lib/subscription/incomplete-signup";
 
 /**
  * Google sends people back here. What happens depends on why they went:
@@ -45,6 +45,8 @@ export async function GET(request: Request) {
     if (company) {
       await prisma.companyGoogleLogin.update({ where: { id: existingLink.id }, data: { lastUsedAt: new Date() } });
       await setAuthCookie(company.id);
+      // Signup not finished (card never saved): the card page is the only place they can go.
+      if (await needsCard(company.id)) return go(CARD_PAGE_PATH);
       const goHq = company.organizationId != null && (company.organization?._count.companies ?? 0) >= 1;
       return go(goHq ? "/hq" : "/");
     }

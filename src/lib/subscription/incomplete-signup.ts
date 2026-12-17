@@ -24,3 +24,19 @@ export async function findIncompleteSignup(emailNormalized: string) {
   if (!INCOMPLETE_STATUSES.includes(company.subscription.status)) return null;
   return company;
 }
+
+/**
+ * True while the workspace's card has not been saved (signup unfinished). Such a
+ * workspace can only reach the card page: the product, login and Google sign-in all
+ * send it there until the card is saved.
+ */
+export async function needsCard(companyId: string): Promise<boolean> {
+  const sub = await prisma.subscription.findUnique({
+    where: { companyId },
+    select: { status: true },
+  });
+  return Boolean(sub && INCOMPLETE_STATUSES.includes(sub.status));
+}
+
+/** Where to send a workspace whose card is not saved yet. */
+export const CARD_PAGE_PATH = "/billing/card";
