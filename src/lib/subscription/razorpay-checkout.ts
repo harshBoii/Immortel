@@ -63,14 +63,28 @@ async function rememberCustomerId(companyId: string, customerId: string) {
 }
 
 /**
+ * Razorpay needs a phone number on the customer for recurring cards. Accepts Indian
+ * mobile numbers with or without +91, and international numbers with a leading +.
+ * Returns the number in E.164 form, or null when it is not usable.
+ */
+export function normalizeContact(raw: string): string | null {
+  const compact = raw.replace(/[\s()-]/g, "");
+  if (/^[6-9]\d{9}$/.test(compact)) return `+91${compact}`;
+  if (/^0[6-9]\d{9}$/.test(compact)) return `+91${compact.slice(1)}`;
+  if (/^91[6-9]\d{9}$/.test(compact)) return `+${compact}`;
+  if (/^\+\d{8,15}$/.test(compact)) return compact;
+  return null;
+}
+
+/**
  * Save the customer's card at signup for later usage charges. Every tier (Free, Pay as
- * you go, Enterprise) goes through this: it creates a ₹1 card-recurring order in Razorpay
- * (`frequency: as_presented`, so later usage charges can be any amount up to the cap),
- * refunded by the webhook once captured.
+ * you go, Enterprise) goes through this.
  *
- * Returns the URL of our own card page, which opens Razorpay Checkout for the order and
- * sends the customer to `returnUrl` afterwards. Activation arrives as `payment.captured`
- * with `notes.intent: "card_mandate"`, and the card token id is kept as the row's externalId.
+ * Returns the URL of our card page. Razorpay will not create a recurring card order
+ * without the customer's phone number, so that page asks for it, then calls
+ * createCardMandateOrder and opens Razorpay Checkout; afterwards the customer is sent
+ * to `returnUrl`. Activation arrives as `payment.captured` with
+ * `notes.intent: "card_mandate"`, and the card token id is kept as the row's externalId.
  */
 export async function createCardMandateCheckoutSession(opts: {
   companyId: string;
@@ -79,38 +93,69 @@ export async function createCardMandateCheckoutSession(opts: {
   customerName: string;
   returnUrl: string;
 }) {
+  // Fail here (as signup did before) rather than on the card page when keys are missing.
+  getRazorpayClient();
+  const ret = new URL(opts.returnUrl);
+  const returnPath = `${ret.pathname}${ret.search}`;
+  return `${ret.origin}/billing/card?return=${encodeURIComponent(returnPath)}`;
+}
+
+/**
+ * The ₹1 card-recurring order behind the card page (`frequency: as_presented`, so later
+ * usage charges can be any amount up to the cap), refunded by the webhook once captured.
+ */
+export async function createCardMandateOrder(opts: {
+  companyId: string;
+  tier: string;
+  customerEmail: string;
+  customerName: string;
+  contact: string;
+  existingCustomerId: string | null;
+}) {
   const rzp = getRazorpayClient();
 
-  const customer = await rzp.customers.create({
-    name: opts.customerName,
-    email: opts.customerEmail,
-    // Reuse the customer Razorpay already has for these details instead of failing.
-    fail_existing: 0,
-  });
-  await rememberCustomerId(opts.companyId, customer.id);
+  let customerId = opts.existingCustomerId;
+  if (customerId) {
+    await rzp.customers.edit(customerId, { contact: opts.contact });
+  } else {
+    const customer = await rzp.customers.create({
+      name: opts.customerName,
+      email: opts.customerEmail,
+      contact: opts.contact,
+      // Reuse the customer Razorpay already has for these details instead of failing.
+      fail_existing: 0,
+    });
+    customerId = customer.id;
+  }
+  await rememberCustomerId(opts.companyId, customerId);
 
+  const notes = {
+    companyId: opts.companyId,
+    plan: "FREE",
+    tier: opts.tier,
+    intent: "card_mandate",
+  };
   const order = await rzp.orders.create({
     amount: CARD_MANDATE_AMOUNT,
     currency: BILLING_CURRENCY,
     receipt: companyReceipt(opts.companyId),
     method: "card",
-    customer_id: customer.id,
+    customer_id: customerId,
     token: {
       max_amount: CARD_MANDATE_MAX_AMOUNT,
       expire_at: Math.floor(Date.now() / 1000) + CARD_MANDATE_YEARS * 365 * 24 * 60 * 60,
       frequency: "as_presented",
     },
-    notes: {
-      companyId: opts.companyId,
-      plan: "FREE",
-      tier: opts.tier,
-      intent: "card_mandate",
-    },
+    notes,
   } as Parameters<typeof rzp.orders.create>[0]);
 
-  const ret = new URL(opts.returnUrl);
-  const returnPath = `${ret.pathname}${ret.search}`;
-  return `${ret.origin}/billing/card/${encodeURIComponent(order.id)}?return=${encodeURIComponent(returnPath)}`;
+  return {
+    orderId: order.id,
+    customerId,
+    amount: Number(order.amount),
+    currency: String(order.currency),
+    notes,
+  };
 }
 
 export type PaymentHistoryItem = {
