@@ -53,6 +53,7 @@ import {
   saveChoices,
   trackEvent,
   widgetPricing,
+  formatInr,
   SIGNUP_TIERS,
   type AeoResult,
 } from "./floatic-lib";
@@ -490,7 +491,7 @@ export default function FloaticLanding() {
     <Pricing />
 
     <div className="closing-wrap"><ExpandPanel className="closing-panel">
-      <section className="closing-section"><Reveal as="p" from="fade" className="eyebrow">YOUR NEXT PRODUCT CONVERSATION STARTS HERE.</Reveal><Reveal from="scale" amount={0.6}><h2>Give curiosity<br />a conversation.</h2></Reveal><Reveal from="up" delay={0.2}><Button asChild className="floatic-button"><a href="/login" onClick={ctaClick("closing")}>Start with the free widget <ArrowUpRight /></a></Button></Reveal><span>Free widget. {widgetPricing.freeAiEnquiries} free AI enquiries. Then ${(widgetPricing.trackedQueryPriceCents / 100).toFixed(2)} per tracked query.</span></section>
+      <section className="closing-section"><Reveal as="p" from="fade" className="eyebrow">YOUR NEXT PRODUCT CONVERSATION STARTS HERE.</Reveal><Reveal from="scale" amount={0.6}><h2>Give curiosity<br />a conversation.</h2></Reveal><Reveal from="up" delay={0.2}><Button asChild className="floatic-button"><a href="/login" onClick={ctaClick("closing")}>Start with the free widget <ArrowUpRight /></a></Button></Reveal><span>Free widget. {widgetPricing.freeAiEnquiries} free AI enquiries. Then {formatInr(widgetPricing.trackedQueryPriceCents)} per tracked query.</span></section>
     </ExpandPanel></div>
 
     <footer className="site-footer">

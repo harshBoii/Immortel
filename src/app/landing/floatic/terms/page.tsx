@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { COMPANY, LEGAL_LINKS } from "../floatic-company";
-import { widgetPricing } from "../floatic-lib";
+import { formatInr, widgetPricing } from "../floatic-lib";
 import LegalPage, { type LegalSection } from "../LegalPage";
 import "../floatic.css";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const mail = <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>;
-const queryPrice = (widgetPricing.trackedQueryPriceCents / 100).toFixed(2);
+const queryPrice = formatInr(widgetPricing.trackedQueryPriceCents);
 
 const sections: LegalSection[] = [
   {
@@ -35,7 +35,7 @@ const sections: LegalSection[] = [
       <ul>
         <li>The widget is free to add.</li>
         <li>Your first {widgetPricing.freeAiEnquiries} AI enquiries are included at no cost.</li>
-        <li>After that, tracked queries are charged at ${queryPrice} each, in {widgetPricing.currency}.</li>
+        <li>After that, tracked queries are charged at {queryPrice} each, in {widgetPricing.currency}.</li>
         <li>Enterprise research is scoped and priced separately, in writing.</li>
       </ul>
       <p>Applicable taxes are added where required. Payments are processed by our payment provider. We’ll give reasonable notice before changing prices, and changes won’t apply to usage that has already taken place.</p>

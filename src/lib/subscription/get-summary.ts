@@ -76,7 +76,7 @@ export async function getSubscriptionSummary(companyId: string) {
       premium,
       premiumSince: premiumSince(sub),
       status: sub.status,
-      /** A card is on file once Dodo confirmed the mandate (subscription ACTIVE). */
+      /** A card is on file once Razorpay confirmed the card mandate (subscription ACTIVE). */
       cardSaved: sub.status === "ACTIVE",
     },
     tiers: APP_TIERS,

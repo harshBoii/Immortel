@@ -295,7 +295,7 @@ function RegisterPageContent() {
   }
 
   // Called at the 'launch' review step.
-  // Creates the company (status: PENDING) and gets back a Dodo card-save checkoutUrl.
+  // Creates the company (status: PENDING) and gets back a Razorpay card-save checkoutUrl.
   async function handleStartSetup() {
     setError(null);
     setSuccess(null);
@@ -334,7 +334,7 @@ function RegisterPageContent() {
 
       setCheckoutUrl(registerData.checkoutUrl);
       goNext(); // → 'payment' (only visible for a moment, with a fallback button)
-      // Straight to Dodo's card form: no extra click between review and card entry.
+      // Straight to Razorpay's card form: no extra click between review and card entry.
       window.location.href = registerData.checkoutUrl;
     } catch (e) {
       console.error(e);
@@ -344,7 +344,7 @@ function RegisterPageContent() {
     }
   }
 
-  // Called at the 'payment' step — sends user to Dodo's hosted checkout.
+  // Called at the 'payment' step — sends user to the Razorpay card form.
   function handleGoToPayment() {
     if (!checkoutUrl) return;
     window.location.href = checkoutUrl;
@@ -411,8 +411,8 @@ function RegisterPageContent() {
                 />
                 <div className="grid grid-cols-2 gap-4">
                   <AestheticCard
-                    title="$0 today"
-                    body="The widget is free. Usage is billed only after your free enquiries."
+                    title="₹0 today"
+                    body="The widget is free. A ₹1 card check is refunded right away; usage is billed only after your free enquiries."
                     tone="purple"
                     floatDelay={0.05}
                     className="translate-y-4"
@@ -631,7 +631,7 @@ function RegisterPageContent() {
                       </div>
                       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] px-4 py-3 text-sm text-muted-foreground">
                         Whichever plan you pick, you&apos;ll add a card at the end of signup.
-                        Nothing is charged today; usage is only billed after your{' '}
+                        A ₹1 card check is refunded right away; usage is only billed after your{' '}
                         {widgetPricing.freeAiEnquiries} free AI enquiries.
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -659,9 +659,9 @@ function RegisterPageContent() {
                         </div>
                       </div>
                       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-hover)] p-4 text-sm text-muted-foreground">
-                        Next, you&apos;ll enter your card on our secure payment page (Dodo
-                        Payments). It&apos;s saved for usage billing only:{' '}
-                        <span className="font-semibold text-foreground">$0 today</span>, and
+                        Next, you&apos;ll enter your card on our secure payment page (Razorpay).
+                        It&apos;s saved for usage billing only: a{' '}
+                        <span className="font-semibold text-foreground">₹1 card check, refunded right away</span>, and
                         nothing is billed until your first {widgetPricing.freeAiEnquiries} AI
                         enquiries are used.
                       </div>

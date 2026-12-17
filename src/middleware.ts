@@ -45,7 +45,7 @@ export function middleware(request: NextRequest) {
   const isPrivacyPolicyApi = pathname.startsWith('/privacy-policy');
   const isPublicBountyHuntArticle =
     pathname.startsWith('/geo/bounty/') && pathname.endsWith('/hunt');
-  const isDodoWebhook = pathname.startsWith('/api/dodo/webhook');
+  const isRazorpayWebhook = pathname.startsWith('/api/razorpay/webhook');
   const isQstashCallback = pathname.startsWith('/api/qstash/callback');
   const isJobsSeed = pathname.startsWith('/api/jobs/seed');
   const isJobsRadar = pathname.startsWith('/api/jobs/radar');
@@ -82,7 +82,7 @@ export function middleware(request: NextRequest) {
     isWidgetApi ||
     isPublicBountyHuntArticle||
     isRegisterPage||
-    isDodoWebhook||
+    isRazorpayWebhook||
     isQstashCallback||
     isJobsSeed||
     isJobsRadar||

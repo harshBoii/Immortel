@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check, CreditCard, Crown, ExternalLink, RefreshCw } from "lucide-react";
-import type { SignupTier, SignupTierId } from "@/lib/subscription/signup-tiers";
+import { formatInr, type SignupTier, type SignupTierId } from "@/lib/subscription/signup-tiers";
 import { COMPANY } from "@/app/landing/floatic/floatic-company";
 
 type SummaryResponse = {
@@ -61,6 +61,7 @@ function paymentStatusLabel(status: string) {
   if (status === "failed") return "Failed";
   if (status === "cancelled") return "Cancelled";
   if (status === "processing") return "Processing";
+  if (status === "refunded") return "Refunded";
   return status.replace(/_/g, " ");
 }
 
@@ -134,7 +135,7 @@ function WorkspacePlanContent() {
     void load();
   }, [load]);
 
-  // Ask Dodo for the saved card. If Dodo has it but our webhook never arrived, the
+  // Ask Razorpay for the saved card. If Razorpay has it but our webhook never arrived, the
   // server activates the workspace on the spot and we reload the plan.
   const checkCard = useCallback(async () => {
     try {
@@ -158,7 +159,7 @@ function WorkspacePlanContent() {
     void checkCard();
   }, [checkCard]);
 
-  // Back from Dodo: the card is confirmed by webhook, which can take a few seconds.
+  // Back from Razorpay: the card is confirmed by webhook, which can take a few seconds.
   useEffect(() => {
     if (!returnedFromCheckout) return;
     setCameBack(true);
@@ -221,7 +222,7 @@ function WorkspacePlanContent() {
   const cardSaved = cardStatus?.cardSaved ?? sub?.cardSaved ?? false;
   const cardKnown = cardStatus !== null || cardCheckFailed;
   const enquiries = data?.enquiries;
-  const queryPrice = enquiries ? (enquiries.trackedQueryPriceCents / 100).toFixed(2) : null;
+  const queryPrice = enquiries ? formatInr(enquiries.trackedQueryPriceCents) : null;
 
   return (
     <div className="max-w-5xl mx-auto min-h-[60vh] px-6 pb-10 pt-6">
@@ -331,7 +332,7 @@ function WorkspacePlanContent() {
                       ) : null}
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      Saved and active. Nothing has been charged; usage billing only starts after your{" "}
+                      Saved and active. Nothing has been charged (the ₹1 card check was refunded); usage billing only starts after your{" "}
                       {enquiries?.free} free AI enquiries.
                     </p>
                   </div>
@@ -448,8 +449,8 @@ function WorkspacePlanContent() {
               </div>
               <p className="mt-3 text-sm text-muted-foreground">
                 {enquiries.freeRemaining > 0
-                  ? `${enquiries.freeRemaining} free AI enquiries left. After that, tracked queries are $${queryPrice} each on Pay as you go.`
-                  : `Your ${enquiries.free} free AI enquiries are used. Tracked queries are $${queryPrice} each on Pay as you go.`}
+                  ? `${enquiries.freeRemaining} free AI enquiries left. After that, tracked queries are ${queryPrice} each on Pay as you go.`
+                  : `Your ${enquiries.free} free AI enquiries are used. Tracked queries are ${queryPrice} each on Pay as you go.`}
               </p>
             </section>
           ) : null}
@@ -482,7 +483,7 @@ function WorkspacePlanContent() {
               <div className="rounded-xl border border-dashed border-[var(--glass-border)] bg-[var(--glass)] p-5 text-sm text-muted-foreground">
                 {sub.premium
                   ? "No card payments on record here. If you joined with a partner code, that purchase was made through the partner."
-                  : "No payments yet. Saving a card costs $0 and isn't listed here."}
+                  : "No payments yet. The ₹1 card check is refunded and isn't listed here."}
               </div>
             ) : (
               <div className="overflow-hidden rounded-xl border border-[var(--glass-border)]">

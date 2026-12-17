@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { syncCardFromDodo } from "@/lib/subscription/sync-card";
+import { syncSavedCard } from "@/lib/subscription/sync-card";
 
 /**
- * The workspace's saved card, read from Dodo. Also activates the workspace if Dodo
+ * The workspace's saved card, read from Razorpay. Also activates the workspace if Razorpay
  * has the card but our webhook never arrived.
  */
 export async function GET() {
@@ -20,7 +20,7 @@ export async function GET() {
     return NextResponse.json({ success: true, cardSaved: false, card: null, activated: false });
   }
   try {
-    const status = await syncCardFromDodo(session.companyId, company.email);
+    const status = await syncSavedCard(session.companyId);
     return NextResponse.json({ success: true, ...status });
   } catch (err) {
     console.error("[subscription/card]", err);

@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { SubscriptionStatus } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createCardMandateCheckoutSession } from "@/lib/subscription/dodo-checkout";
+import { createCardMandateCheckoutSession } from "@/lib/subscription/razorpay-checkout";
 import { tierFromMetadata } from "@/lib/subscription/get-summary";
 import { getSubscriptionFieldsForPlan } from "@/lib/subscription/plans";
-import { syncCardFromDodo } from "@/lib/subscription/sync-card";
+import { syncSavedCard } from "@/lib/subscription/sync-card";
 
 /**
  * Save a card from inside the workspace: used when signup's card checkout was abandoned
- * or failed. Opens the same $0 Dodo mandate checkout as signup; the subscription.active
+ * or failed. Opens the same ₹1 (refunded) Razorpay card checkout as signup; the card-mandate
  * webhook then activates the workspace.
  */
 export async function POST() {
@@ -40,10 +40,10 @@ export async function POST() {
     return NextResponse.json({ error: "A card is already saved." }, { status: 409 });
   }
 
-  // Dodo may already hold a card whose webhook never reached us: use it rather than
+  // Razorpay may already hold a card whose webhook never reached us: use it rather than
   // asking for (and creating) a second one.
   try {
-    const existing = await syncCardFromDodo(company.id, company.email);
+    const existing = await syncSavedCard(company.id);
     if (existing.cardSaved) {
       return NextResponse.json({ error: "A card is already saved.", alreadySaved: true }, { status: 409 });
     }
@@ -59,10 +59,10 @@ export async function POST() {
       companyId: company.id,
       ...getSubscriptionFieldsForPlan("FREE"),
       status: SubscriptionStatus.PENDING,
-      provider: "dodopayments",
+      provider: "razorpay",
       metadata: { signupTier: tier },
     },
-    update: { status: SubscriptionStatus.PENDING, provider: "dodopayments" },
+    update: { status: SubscriptionStatus.PENDING, provider: "razorpay" },
   });
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";

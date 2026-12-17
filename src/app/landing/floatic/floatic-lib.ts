@@ -48,7 +48,7 @@ export async function trackEvent(name: string, props: Record<string, string> = {
 export const floaticSiteKey = process.env.NEXT_PUBLIC_FLOATIC_SITE_KEY ?? process.env.NEXT_PUBLIC_FLOTIC_SITE_KEY ?? ""; // second name: pre-rename env var
 
 /** Shared with the onboarding plan step so both always show the same plans. */
-export { widgetPricing, SIGNUP_TIERS } from "@/lib/subscription/signup-tiers";
+export { widgetPricing, SIGNUP_TIERS, formatInr } from "@/lib/subscription/signup-tiers";
 
 export type AeoEngineResult = { engine: string; label: string; answered: boolean; recognized: boolean; ownSiteCited: boolean };
 

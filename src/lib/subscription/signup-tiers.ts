@@ -4,15 +4,22 @@
  *
  * Every tier starts on the FREE quota in the app. The tier choice is recorded on the
  * subscription's metadata; pay-as-you-go usage is charged later against the card the
- * customer saves at signup (a Dodo on-demand mandate, $0 up front).
+ * customer saves at signup (a Razorpay recurring card token; the ₹1 check is refunded).
  */
 
 export const widgetPricing = {
+  /** Amounts are in paise (INR minor units). */
   widgetPriceCents: 0,
   freeAiEnquiries: 50,
-  trackedQueryPriceCents: 10,
-  currency: "USD",
+  trackedQueryPriceCents: 1000,
+  currency: "INR",
 };
+
+/** "₹10", "₹1,250", "₹8.50": whole rupees without decimals, Indian digit grouping. */
+export function formatInr(paise: number): string {
+  const rupees = paise / 100;
+  return `₹${rupees.toLocaleString("en-IN", { maximumFractionDigits: Number.isInteger(rupees) ? 0 : 2, minimumFractionDigits: Number.isInteger(rupees) ? 0 : 2 })}`;
+}
 
 export type SignupTierId = "free" | "payg" | "enterprise";
 
@@ -20,7 +27,7 @@ export type SignupTier = {
   id: SignupTierId;
   label: string;
   name: string;
-  /** Big price line, e.g. "$0" or "Let’s scope it". */
+  /** Big price line, e.g. "₹0" or "Let’s scope it". */
   price: string;
   priceUnit: string;
   /** True when `price` is words, not a number (styled smaller on the landing). */
@@ -31,7 +38,7 @@ export type SignupTier = {
   featured: boolean;
 };
 
-const queryPrice = (widgetPricing.trackedQueryPriceCents / 100).toFixed(2);
+const queryPrice = formatInr(widgetPricing.trackedQueryPriceCents);
 const free = widgetPricing.freeAiEnquiries;
 
 export const SIGNUP_TIERS: SignupTier[] = [
@@ -39,7 +46,7 @@ export const SIGNUP_TIERS: SignupTier[] = [
     id: "free",
     label: "YOUR STARTING POINT",
     name: "Free",
-    price: `$${widgetPricing.widgetPriceCents}`,
+    price: formatInr(widgetPricing.widgetPriceCents),
     priceUnit: "for the widget",
     customPrice: false,
     description: "A small addition to your site. A new way to ask.",
@@ -51,7 +58,7 @@ export const SIGNUP_TIERS: SignupTier[] = [
     id: "payg",
     label: "KEEP THE CONVERSATION GOING",
     name: "Pay as you go",
-    price: `$${queryPrice}`,
+    price: queryPrice,
     priceUnit: "per tracked query",
     customPrice: false,
     description: "When your free enquiries end, only your usage grows.",

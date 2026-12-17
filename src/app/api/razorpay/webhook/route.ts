@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import DodoPayments from "dodopayments";
+import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
 import { SubscriptionStatus, type Prisma } from "@prisma/client";
 import { activateDealifyPlan } from "@/lib/subscription/activate-dealify";
@@ -12,15 +12,29 @@ import {
   isStackableAddOn,
 } from "@/lib/subscription/plans";
 import { triggerGeoAutoSeed } from "@/lib/subscription/trigger-geo-auto-seed";
-import { readDodoEnv } from "@/lib/subscription/dodo-env";
+import { readRazorpayEnv } from "@/lib/subscription/razorpay-env";
+import { getRazorpayClient } from "@/lib/subscription/razorpay-checkout";
 
-const dodo = new DodoPayments({
-  bearerToken: readDodoEnv("DODO_PAYMENTS_API_KEY"),
-  environment: (readDodoEnv("DODO_PAYMENTS_ENVIRONMENT") || "test_mode") as
-    | "test_mode"
-    | "live_mode",
-  webhookKey: readDodoEnv("DODO_PAYMENTS_WEBHOOK_SECRET"),
-});
+/**
+ * Razorpay events are translated into the provider-neutral events below, which the
+ * billing logic in processEvent acts on:
+ *  - card mandate payment captured  → subscription.active (and the ₹1 check is refunded)
+ *  - card mandate payment failed    → subscription.failed
+ *  - recurring card token cancelled / paused / rejected → subscription.cancelled / on_hold / failed
+ *  - any other payment captured     → payment.succeeded; failed → payment.failed
+ */
+type NormalizedEvent = {
+  type: string;
+  data: {
+    subscription_id?: string;
+    payment_id?: string;
+    status?: string;
+    metadata?: Record<string, string>;
+    created_at?: string;
+    customer?: { email?: string };
+    total_amount?: number;
+  };
+};
 
 const EVENT_STATUS_MAP: Record<string, SubscriptionStatus> = {
   "subscription.active": SubscriptionStatus.ACTIVE,
@@ -40,44 +54,159 @@ function addMonths(date: Date, months: number): Date {
 
 export async function POST(req: Request) {
   const rawBody = await req.text();
+  const signature = req.headers.get("x-razorpay-signature") ?? "";
+  const secret = readRazorpayEnv("RAZORPAY_WEBHOOK_SECRET");
 
-  let event: ReturnType<typeof dodo.webhooks.unwrap>;
+  let verified = false;
   try {
-    event = dodo.webhooks.unwrap(rawBody, {
-      headers: {
-        "webhook-id": req.headers.get("webhook-id") ?? "",
-        "webhook-signature": req.headers.get("webhook-signature") ?? "",
-        "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
-      },
-    });
+    verified = Boolean(secret && signature && Razorpay.validateWebhookSignature(rawBody, signature, secret));
   } catch (err) {
-    console.error("[dodo/webhook] signature verification failed:", err);
+    console.error("[razorpay/webhook] signature check error:", err);
+  }
+  if (!verified) {
+    console.error("[razorpay/webhook] signature verification failed");
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  processEvent(event, req.headers.get("webhook-id") ?? "").catch((err) =>
-    console.error("[dodo/webhook] async processing error:", err)
-  );
+  let payload: RazorpayWebhook;
+  try {
+    payload = JSON.parse(rawBody) as RazorpayWebhook;
+  } catch {
+    return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+  }
+
+  const webhookId = req.headers.get("x-razorpay-event-id") ?? "";
+  translateEvent(payload)
+    .then(async (events) => {
+      for (const event of events) await processEvent(event, webhookId);
+    })
+    .catch((err) => console.error("[razorpay/webhook] async processing error:", err));
 
   return NextResponse.json({ received: true });
 }
 
-async function processEvent(
-  event: ReturnType<typeof dodo.webhooks.unwrap>,
-  webhookId: string
-) {
-  const { type, data } = event as {
-    type: string;
-    data: {
-      subscription_id?: string;
-      payment_id?: string;
-      status?: string;
-      metadata?: Record<string, string>;
-      created_at?: string;
-      customer?: { email?: string };
-      total_amount?: number;
-    };
+type RazorpayPaymentEntity = {
+  id: string;
+  amount: number;
+  status: string;
+  order_id?: string | null;
+  token_id?: string | null;
+  customer_id?: string | null;
+  email?: string | null;
+  notes?: Record<string, string> | unknown[];
+  created_at: number;
+};
+
+type RazorpayTokenEntity = { id: string; customer_id?: string | null };
+
+type RazorpayWebhook = {
+  event: string;
+  created_at?: number;
+  payload: {
+    payment?: { entity: RazorpayPaymentEntity };
+    token?: { entity: RazorpayTokenEntity };
   };
+};
+
+const TOKEN_EVENT_MAP: Record<string, string> = {
+  "token.cancelled": "subscription.cancelled",
+  "token.paused": "subscription.on_hold",
+  "token.rejected": "subscription.failed",
+};
+
+function toIso(unixSeconds?: number) {
+  return new Date((unixSeconds ?? Date.now() / 1000) * 1000).toISOString();
+}
+
+/** Payment notes, falling back to the order's when checkout did not copy them. */
+async function paymentNotes(p: RazorpayPaymentEntity): Promise<Record<string, string>> {
+  const own = p.notes && !Array.isArray(p.notes) ? (p.notes as Record<string, string>) : {};
+  if (own.companyId || !p.order_id) return own;
+  try {
+    const order = await getRazorpayClient().orders.fetch(p.order_id);
+    const notes = order.notes && !Array.isArray(order.notes) ? order.notes : {};
+    return { ...(notes as Record<string, string>), ...own };
+  } catch (err) {
+    console.warn(`[razorpay/webhook] could not read order ${p.order_id}:`, err);
+    return own;
+  }
+}
+
+async function translateEvent(payload: RazorpayWebhook): Promise<NormalizedEvent[]> {
+  const kind = payload.event;
+
+  if (TOKEN_EVENT_MAP[kind]) {
+    const token = payload.payload.token?.entity;
+    if (!token?.id) return [];
+    const sub = await prisma.subscription.findFirst({
+      where: { externalId: token.id },
+      select: { companyId: true },
+    });
+    if (!sub) {
+      console.log(`[razorpay/webhook] ${kind} for unknown token ${token.id}`);
+      return [];
+    }
+    return [
+      {
+        type: TOKEN_EVENT_MAP[kind],
+        data: {
+          subscription_id: token.id,
+          metadata: { companyId: sub.companyId, intent: "card_mandate" },
+          created_at: toIso(payload.created_at),
+        },
+      },
+    ];
+  }
+
+  const p = payload.payload.payment?.entity;
+  if (!p || !kind.startsWith("payment.")) {
+    console.log(`[razorpay/webhook] ignoring event type: ${kind}`);
+    return [];
+  }
+
+  const notes = await paymentNotes(p);
+  const base = {
+    payment_id: p.id,
+    metadata: notes,
+    created_at: toIso(p.created_at),
+    customer: { email: p.email ?? undefined },
+  };
+
+  if (notes.intent === "card_mandate") {
+    if (kind === "payment.failed") {
+      return [{ type: "subscription.failed", data: { ...base, subscription_id: p.token_id ?? undefined } }];
+    }
+    if (kind === "payment.authorized" && p.status === "authorized") {
+      // Accounts without auto-capture: capture so the token is kept; the
+      // payment.captured event that follows refunds it.
+      await getRazorpayClient()
+        .payments.capture(p.id, p.amount, "INR")
+        .catch((err) => console.warn(`[razorpay/webhook] capture ${p.id} failed:`, err));
+    }
+    if (kind === "payment.captured") {
+      await getRazorpayClient()
+        .payments.refund(p.id, { amount: p.amount, speed: "normal", notes: { reason: "card check" } })
+        .then(() => console.log(`[razorpay/webhook] ✓ refunded card check ${p.id}`))
+        .catch((err) => console.warn(`[razorpay/webhook] refund ${p.id} failed:`, err));
+    }
+    if (kind === "payment.authorized" || kind === "payment.captured") {
+      return [{ type: "subscription.active", data: { ...base, subscription_id: p.token_id ?? undefined } }];
+    }
+    return [];
+  }
+
+  if (kind === "payment.captured") {
+    return [{ type: "payment.succeeded", data: { ...base, total_amount: p.amount } }];
+  }
+  if (kind === "payment.failed") {
+    return [{ type: "payment.failed", data: base }];
+  }
+  console.log(`[razorpay/webhook] ignoring event type: ${kind}`);
+  return [];
+}
+
+async function processEvent(event: NormalizedEvent, webhookId: string) {
+  const { type, data } = event;
 
   // Any real charge (above $0) makes the workspace Premium. Runs before the intent
   // branches so it applies to plan purchases, add-ons and future usage charges alike.
@@ -86,7 +215,7 @@ async function processEvent(
       companyId: data.metadata?.companyId,
       customerEmail: data.customer?.email,
       paidAt: data.created_at,
-    }).catch((err) => console.error("[dodo/webhook] markPremium failed:", err));
+    }).catch((err) => console.error("[razorpay/webhook] markPremium failed:", err));
   }
 
   // Dealify plans are sold as a one-time charge, so their activation arrives as
@@ -105,7 +234,7 @@ async function processEvent(
   }
 
   if (!EVENT_STATUS_MAP[type]) {
-    console.log(`[dodo/webhook] ignoring event type: ${type}`);
+    console.log(`[razorpay/webhook] ignoring event type: ${type}`);
     return;
   }
 
@@ -145,7 +274,7 @@ async function processEvent(
 
   if (!company) {
     console.warn(
-      `[dodo/webhook] no company found for event ${type} | ` +
+      `[razorpay/webhook] no company found for event ${type} | ` +
         `companyId=${companyId} | webhookId=${webhookId}`
     );
     return;
@@ -185,14 +314,14 @@ async function processEvent(
       create: {
         companyId: company.id,
         status: newStatus,
-        provider: "dodopayments",
+        provider: "razorpay",
         externalId: subscriptionId ?? null,
         ...planFields,
         ...(periodStart ? { currentPeriodStart: periodStart } : {}),
       },
       update: {
         status: newStatus,
-        provider: "dodopayments",
+        provider: "razorpay",
         externalId: subscriptionId ?? undefined,
         ...(Object.keys(planFields).length > 0 ? planFields : {}),
         ...(periodStart ? { currentPeriodStart: periodStart } : {}),
@@ -216,7 +345,7 @@ async function processEvent(
     }
 
     console.log(
-      `[dodo/webhook] ✓ company ${company.id} → ${newStatus} ` +
+      `[razorpay/webhook] ✓ company ${company.id} → ${newStatus} ` +
         `(event: ${type}, sub: ${subscriptionId}, plan: ${planRaw ?? "—"})`
     );
   } else if (isActivation) {
@@ -239,16 +368,16 @@ async function processEvent(
       });
     }
     console.log(
-      `[dodo/webhook] status already ${newStatus} for company ${company.id} — ensured usage row`
+      `[razorpay/webhook] status already ${newStatus} for company ${company.id} — ensured usage row`
     );
   } else {
     console.log(
-      `[dodo/webhook] status already ${newStatus} for company ${company.id} — skipping`
+      `[razorpay/webhook] status already ${newStatus} for company ${company.id} — skipping`
     );
   }
 
   // Only a real transition to ACTIVE seeds; the plan page may already have activated
-  // the workspace by asking Dodo directly (see sync-card), and seeding twice is wasteful.
+  // the workspace by asking Razorpay directly (see sync-card), and seeding twice is wasteful.
   const isNewSignup =
     isActivation &&
     data.metadata?.intent !== "plan_change" &&
@@ -276,7 +405,7 @@ async function processPlanPurchaseEvent(opts: {
   const { type, planRaw, paymentId, webhookId } = opts;
 
   if (type !== "payment.succeeded" && !PLAN_PURCHASE_FAILURE_EVENTS.has(type)) {
-    console.log(`[dodo/webhook] ignoring plan-purchase event type: ${type}`);
+    console.log(`[razorpay/webhook] ignoring plan-purchase event type: ${type}`);
     return;
   }
 
@@ -296,7 +425,7 @@ async function processPlanPurchaseEvent(opts: {
 
   if (!company) {
     console.warn(
-      `[dodo/webhook] no company for plan-purchase ${type} | ` +
+      `[razorpay/webhook] no company for plan-purchase ${type} | ` +
         `companyId=${opts.companyId} | webhookId=${webhookId}`
     );
     return;
@@ -308,13 +437,13 @@ async function processPlanPurchaseEvent(opts: {
       where: { companyId: company.id, status: SubscriptionStatus.PENDING },
       data: { status: SubscriptionStatus.FAILED },
     });
-    console.log(`[dodo/webhook] ✓ plan purchase ${type} for company ${company.id}`);
+    console.log(`[razorpay/webhook] ✓ plan purchase ${type} for company ${company.id}`);
     return;
   }
 
   if (!planRaw || !isPlanId(planRaw) || !isDealifyPlan(planRaw)) {
     console.warn(
-      `[dodo/webhook] plan-purchase with unusable plan=${planRaw} | webhookId=${webhookId}`
+      `[razorpay/webhook] plan-purchase with unusable plan=${planRaw} | webhookId=${webhookId}`
     );
     return;
   }
@@ -324,7 +453,7 @@ async function processPlanPurchaseEvent(opts: {
   await activateDealifyPlan({
     companyId: company.id,
     plan: planRaw,
-    provider: "dodopayments",
+    provider: "razorpay",
     externalId: paymentId ?? null,
     metadata: { purchasedPaymentId: paymentId ?? null },
     startedAt: Number.isNaN(startedAt.getTime()) ? new Date() : startedAt,
@@ -333,7 +462,7 @@ async function processPlanPurchaseEvent(opts: {
   await triggerGeoAutoSeed(company.id);
 
   console.log(
-    `[dodo/webhook] ✓ plan ${planRaw} purchased and activated for company ${company.id}`
+    `[razorpay/webhook] ✓ plan ${planRaw} purchased and activated for company ${company.id}`
   );
 }
 
@@ -361,14 +490,14 @@ async function processAddOnEvent(opts: {
 
   if (!addOnRaw || !isAddOnId(addOnRaw)) {
     console.warn(
-      `[dodo/webhook] add-on event with unknown addOnType=${addOnRaw} | webhookId=${webhookId}`
+      `[razorpay/webhook] add-on event with unknown addOnType=${addOnRaw} | webhookId=${webhookId}`
     );
     return;
   }
 
   if (!subscriptionRowId) {
     console.warn(
-      `[dodo/webhook] add-on event for company ${companyId} with no subscription row`
+      `[razorpay/webhook] add-on event for company ${companyId} with no subscription row`
     );
     return;
   }
@@ -385,12 +514,12 @@ async function processAddOnEvent(opts: {
       where: { subscriptionId: subscriptionRowId, addOnType: addOn, isActive: true },
       data: { isActive: false, cancelledAt: new Date() },
     });
-    console.log(`[dodo/webhook] ✓ deactivated add-on ${addOn} for company ${companyId}`);
+    console.log(`[razorpay/webhook] ✓ deactivated add-on ${addOn} for company ${companyId}`);
     return;
   }
 
   if (!ADD_ON_ACTIVE_EVENTS.has(type)) {
-    console.log(`[dodo/webhook] ignoring add-on event type: ${type}`);
+    console.log(`[razorpay/webhook] ignoring add-on event type: ${type}`);
     return;
   }
 
@@ -429,7 +558,7 @@ async function processAddOnEvent(opts: {
   });
 
   console.log(
-    `[dodo/webhook] ✓ add-on ${addOn} ×${nextQuantity} active for company ${companyId}`
+    `[razorpay/webhook] ✓ add-on ${addOn} ×${nextQuantity} active for company ${companyId}`
   );
 }
 
@@ -472,5 +601,5 @@ async function markPremium(opts: {
       } as Prisma.InputJsonObject,
     },
   });
-  console.log(`[dodo/webhook] ✓ company ${company.id} is now Premium`);
+  console.log(`[razorpay/webhook] ✓ company ${company.id} is now Premium`);
 }

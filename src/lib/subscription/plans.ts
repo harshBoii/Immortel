@@ -1,12 +1,12 @@
 import type { SubscriptionPlan } from "@prisma/client";
-import { readDodoEnv } from "@/lib/subscription/dodo-env";
+import { readRazorpayEnv } from "@/lib/subscription/razorpay-env";
 
 /**
  * Plan quotas.
  *
  * Only the Dealify tiers are purchasable — they are activated by redeeming a coupon.
  * FREE is the silent fallback for accounts without a coupon. STARTER/GROWTH/SCALE are
- * deprecated: they are retained so existing subscription rows and in-flight Dodo
+ * deprecated: they are retained so existing subscription rows and in-flight provider
  * webhooks still resolve, but they can no longer be bought. Their quotas now live on
  * as the `*_BOOST` add-ons in ADD_ON_CONFIG.
  */
@@ -20,7 +20,7 @@ export const PLAN_CONFIG = {
   },
   /** @deprecated not purchasable — superseded by the STARTER_BOOST add-on */
   STARTER: {
-    priceAmount: 4900,
+    priceAmount: 400000,
     radarScansQuota: 40,
     bountyGeneratorQuota: 30,
     seoPageGenerationQuota: 20,
@@ -28,7 +28,7 @@ export const PLAN_CONFIG = {
   },
   /** @deprecated not purchasable — superseded by the GROWTH_BOOST add-on */
   GROWTH: {
-    priceAmount: 14900,
+    priceAmount: 1250000,
     radarScansQuota: 150,
     bountyGeneratorQuota: 80,
     seoPageGenerationQuota: 60,
@@ -36,21 +36,21 @@ export const PLAN_CONFIG = {
   },
   /** @deprecated not purchasable — superseded by the SCALE_BOOST add-on */
   SCALE: {
-    priceAmount: 49900,
+    priceAmount: 4200000,
     radarScansQuota: 500,
     bountyGeneratorQuota: 300,
     seoPageGenerationQuota: 200,
     rivalsAnalysisQuota: 50,
   },
   DEALIFY_STARTER: {
-    priceAmount: 29900,
+    priceAmount: 2500000,
     radarScansQuota: 5,
     bountyGeneratorQuota: 4,
     seoPageGenerationQuota: 16,
     rivalsAnalysisQuota: 0,
   },
   DEALIFY_PRO: {
-    priceAmount: 49900,
+    priceAmount: 4200000,
     radarScansQuota: 9,
     bountyGeneratorQuota: 8,
     seoPageGenerationQuota: 24,
@@ -117,11 +117,11 @@ function planQuotaFeatures(plan: PlanId): string[] {
  */
 const PLAN_PRICE_LABEL: Record<PlanId, string> = {
   FREE: "Free",
-  STARTER: "$49/mo",
-  GROWTH: "$149/mo",
-  SCALE: "$499/mo",
-  DEALIFY_STARTER: "$299",
-  DEALIFY_PRO: "$499",
+  STARTER: "₹4,000/mo",
+  GROWTH: "₹12,500/mo",
+  SCALE: "₹42,000/mo",
+  DEALIFY_STARTER: "₹25,000",
+  DEALIFY_PRO: "₹42,000",
 };
 
 const PLAN_NAME: Record<PlanId, string> = {
@@ -178,7 +178,7 @@ export function getSubscriptionFieldsForPlan(plan: PlanId) {
   return {
     plan: plan as SubscriptionPlan,
     priceAmount: config.priceAmount,
-    currency: "USD" as const,
+    currency: "INR" as const,
     radarScansQuota: config.radarScansQuota,
     bountyGeneratorQuota: config.bountyGeneratorQuota,
     seoPageGenerationQuota: config.seoPageGenerationQuota,
@@ -196,15 +196,15 @@ export function getPlanOption(plan: PlanId) {
  */
 export const COUPON_TERM_YEARS = 2;
 
-const DODO_PLAN_PRODUCT_ENV: Record<DealifyPlanId, string> = {
-  DEALIFY_STARTER: "DODO_DEALIFY_STARTER_PRODUCT_ID",
-  DEALIFY_PRO: "DODO_DEALIFY_PRO_PRODUCT_ID",
+const RAZORPAY_PLAN_ITEM_ENV: Record<DealifyPlanId, string> = {
+  DEALIFY_STARTER: "RAZORPAY_DEALIFY_STARTER_ITEM_ID",
+  DEALIFY_PRO: "RAZORPAY_DEALIFY_PRO_ITEM_ID",
 };
 
 /** Dealify plans are sold as a single one-time charge, not a recurring subscription. */
-export function getDodoPlanProductId(plan: DealifyPlanId): string {
-  const envKey = DODO_PLAN_PRODUCT_ENV[plan];
-  const productId = readDodoEnv(envKey);
+export function getRazorpayPlanItemId(plan: DealifyPlanId): string {
+  const envKey = RAZORPAY_PLAN_ITEM_ENV[plan];
+  const productId = readRazorpayEnv(envKey);
   if (!productId) {
     throw new Error(`${envKey} is not configured`);
   }
@@ -224,7 +224,7 @@ export const ADD_ON_CONFIG = {
   STARTER_BOOST: {
     name: "Starter Boost",
     description: "Adds a Starter tier's worth of monthly usage.",
-    priceAmount: 4900,
+    priceAmount: 400000,
     mode: "add",
     stackable: true,
     delta: {
@@ -237,7 +237,7 @@ export const ADD_ON_CONFIG = {
   GROWTH_BOOST: {
     name: "Growth Boost",
     description: "Adds a Growth tier's worth of monthly usage.",
-    priceAmount: 14900,
+    priceAmount: 1250000,
     mode: "add",
     stackable: true,
     delta: {
@@ -250,7 +250,7 @@ export const ADD_ON_CONFIG = {
   SCALE_BOOST: {
     name: "Scale Boost",
     description: "Adds a Scale tier's worth of monthly usage.",
-    priceAmount: 49900,
+    priceAmount: 4200000,
     mode: "add",
     stackable: true,
     delta: {
@@ -263,7 +263,7 @@ export const ADD_ON_CONFIG = {
   EXTRA_RIVALS_PACK: {
     name: "Extra Rivals Pack",
     description: "+10 rival analyses each month.",
-    priceAmount: 2500,
+    priceAmount: 200000,
     mode: "add",
     stackable: true,
     delta: { rivalsAnalysis: 10 },
@@ -271,7 +271,7 @@ export const ADD_ON_CONFIG = {
   AEO_CONTENT_BOOST: {
     name: "AEO Content Boost",
     description: "Doubles your monthly SEO page generation.",
-    priceAmount: 2900,
+    priceAmount: 250000,
     mode: "multiply",
     stackable: false,
     factor: { seoPageGeneration: 2 },
@@ -292,7 +292,7 @@ export function isStackableAddOn(addOn: AddOnId): boolean {
 
 function formatPriceLabel(priceAmount: number): string {
   if (priceAmount === 0) return "Free";
-  return `$${(priceAmount / 100).toFixed(0)}/mo`;
+  return `₹${(priceAmount / 100).toLocaleString("en-IN")}/mo`;
 }
 
 export const ADD_ON_OPTIONS: Array<{
@@ -318,17 +318,17 @@ export function getAddOnOption(addOn: AddOnId) {
   return ADD_ON_OPTIONS.find((a) => a.id === addOn)!;
 }
 
-const DODO_ADD_ON_PRODUCT_ENV: Record<AddOnId, string> = {
-  STARTER_BOOST: "DODO_STARTER_BOOST_PRODUCT_ID",
-  GROWTH_BOOST: "DODO_GROWTH_BOOST_PRODUCT_ID",
-  SCALE_BOOST: "DODO_SCALE_BOOST_PRODUCT_ID",
-  EXTRA_RIVALS_PACK: "DODO_EXTRA_RIVALS_PACK_PRODUCT_ID",
-  AEO_CONTENT_BOOST: "DODO_AEO_CONTENT_BOOST_PRODUCT_ID",
+const RAZORPAY_ADD_ON_ITEM_ENV: Record<AddOnId, string> = {
+  STARTER_BOOST: "RAZORPAY_STARTER_BOOST_ITEM_ID",
+  GROWTH_BOOST: "RAZORPAY_GROWTH_BOOST_ITEM_ID",
+  SCALE_BOOST: "RAZORPAY_SCALE_BOOST_ITEM_ID",
+  EXTRA_RIVALS_PACK: "RAZORPAY_EXTRA_RIVALS_PACK_ITEM_ID",
+  AEO_CONTENT_BOOST: "RAZORPAY_AEO_CONTENT_BOOST_ITEM_ID",
 };
 
-export function getDodoAddOnProductId(addOn: AddOnId): string {
-  const envKey = DODO_ADD_ON_PRODUCT_ENV[addOn];
-  const productId = readDodoEnv(envKey);
+export function getRazorpayAddOnItemId(addOn: AddOnId): string {
+  const envKey = RAZORPAY_ADD_ON_ITEM_ENV[addOn];
+  const productId = readRazorpayEnv(envKey);
   if (!productId) {
     throw new Error(`${envKey} is not configured`);
   }

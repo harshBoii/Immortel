@@ -3,7 +3,7 @@ import { isDealifyPlan, isPlanId } from "@/lib/subscription/plans";
 /**
  * "Premium" = a workspace that has paid us. That is everyone on a Dealify tier (bought
  * outright or with a partner code) and anyone with a successful charge above $0, which
- * the Dodo webhook records as `metadata.premiumSince`. Premium never limits or unlocks
+ * the Razorpay webhook records as `metadata.premiumSince`. Premium never limits or unlocks
  * features; it is recognition (badge) plus billing visibility.
  */
 type SubLike = {

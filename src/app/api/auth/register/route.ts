@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { SubscriptionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { createCardMandateCheckoutSession } from "@/lib/subscription/dodo-checkout";
+import { createCardMandateCheckoutSession } from "@/lib/subscription/razorpay-checkout";
 import { getSubscriptionFieldsForPlan } from "@/lib/subscription/plans";
 import { isSignupTierId, normalizeTier } from "@/lib/subscription/signup-tiers";
 import { findIncompleteSignup } from "@/lib/subscription/incomplete-signup";
@@ -209,7 +209,7 @@ export async function POST(request: Request) {
         shopDomain: cms === "Shopify" ? shopDomainNormalized : null,
       });
     } else {
-      // The subscription starts PENDING and is only activated by the subscription.active
+      // The subscription starts PENDING and is only activated by the card-mandate
       // webhook once the card is saved, so an abandoned checkout never yields usable quota.
       company = await prisma.company.create({
         data: {
@@ -226,7 +226,7 @@ export async function POST(request: Request) {
             create: {
               ...getSubscriptionFieldsForPlan("FREE"),
               status: SubscriptionStatus.PENDING,
-              provider: "dodopayments",
+              provider: "razorpay",
               metadata: { signupTier: tier },
             },
           },
@@ -336,7 +336,7 @@ async function resumeIncompleteSignup(opts: {
       data: {
         ...getSubscriptionFieldsForPlan("FREE"),
         status: SubscriptionStatus.PENDING,
-        provider: "dodopayments",
+        provider: "razorpay",
         metadata: { signupTier: opts.tier },
       },
     });
