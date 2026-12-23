@@ -11,7 +11,6 @@ export function skeletonForPath(pathname: string): RouteSkeleton {
     if (p === "/visibility/competitors") return { variant: "overview" };
     if (p === "/visibility/fixes") return { variant: "split" };
     if (p === "/visibility/facts" || p === "/visibility/connections") return { variant: "form" };
-    if (p === "/visibility/methodology") return { variant: "doc" };
     return { variant: "table" };
   }
   if (p.startsWith("/ask-ai")) {
@@ -46,6 +45,7 @@ export function skeletonForPath(pathname: string): RouteSkeleton {
   }
   if (p.startsWith("/workspace")) return { variant: "overview" };
   if (p.startsWith("/company")) return { variant: "form" };
-  if (p.startsWith("/help") || p.startsWith("/business")) return { variant: "doc", container: "narrow" };
+  if (p === "/info" || p === "/help") return { variant: "cards" };
+  if (p.startsWith("/business")) return { variant: "doc", container: "narrow" };
   return { variant: "table" };
 }

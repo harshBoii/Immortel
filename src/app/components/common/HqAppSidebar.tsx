@@ -120,11 +120,11 @@ export default function HqAppSidebar() {
 
         <div className="mt-auto pt-4 flex flex-col items-center gap-2">
           <Link
-            href="/help"
-            title="Help"
+            href="/info"
+            title="Info"
             className="w-10 h-10 rounded-xl sidebar-icon flex items-center justify-center text-muted-foreground hover:text-[var(--alien-glow-green)]"
           >
-            <span className="text-xs font-semibold">?</span>
+            <span className="text-xs font-semibold">i</span>
           </Link>
 
           <button

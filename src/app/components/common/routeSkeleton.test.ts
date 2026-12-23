@@ -11,7 +11,7 @@ describe("skeletonForPath", () => {
     expect(skeletonForPath("/ask-ai/conversations/abc123")).toEqual({ variant: "detail" });
     expect(skeletonForPath("/calls/leads")).toEqual({ variant: "table", container: "wide" });
     expect(skeletonForPath("/connection")).toEqual({ variant: "cards" });
-    expect(skeletonForPath("/help")).toEqual({ variant: "doc", container: "narrow" });
+    expect(skeletonForPath("/info")).toEqual({ variant: "cards" });
   });
   it("ignores trailing slashes and falls back to a table", () => {
     expect(skeletonForPath("/visibility/competitors/")).toEqual({ variant: "overview" });

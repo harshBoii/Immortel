@@ -1,72 +1,38 @@
-import { IntegrationProvider, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { availableEngines } from "@/lib/visibility/engineService";
+import { ENGINE_LABEL, type Engine } from "@/lib/visibility/metrics";
 
+/** Live workspace numbers shown on the Info page. */
 export type HomeOverviewSnapshot = {
   companyName: string;
-  shopifyStoreLabel: string | null;
-  productCount: number;
-  promptCount: number;
-  expectedPromptRevenueUsd: number | null;
+  engines: string[];
+  activePrompts: number;
+  competitors: number;
+  confirmedFacts: number;
+  openFixes: number;
+  lastMeasuredAt: Date | null;
+  widgetStatus: string | null;
 };
 
-function promptCompanyWhere(companyId: string): Prisma.PromptWhereInput {
-  return {
-    OR: [
-      { llmTopic: { companyId } },
-      { llmPromptMetrics: { some: { companyId } } },
-    ],
-  };
-}
-
-export async function getHomeOverviewStats(
-  companyId: string
-): Promise<HomeOverviewSnapshot> {
-  const scope = promptCompanyWhere(companyId);
-
-  const [company, shop, cms, productCount, promptCount, revenueAgg] =
-    await Promise.all([
-      prisma.company.findUnique({
-        where: { id: companyId },
-        select: { name: true },
-      }),
-      prisma.shopifyShop.findFirst({
-        where: { companyId, status: "installed" },
-        orderBy: { createdAt: "desc" },
-        select: { shopDomain: true },
-      }),
-      prisma.companyIntegrationCms.findUnique({
-        where: {
-          companyId_provider: {
-            companyId,
-            provider: IntegrationProvider.Shopify,
-          },
-        },
-        select: { expectedShopDomain: true },
-      }),
-      prisma.shopifyProduct.count({ where: { companyId } }),
-      prisma.prompt.count({ where: scope }),
-      prisma.promptRevenue.aggregate({
-        _sum: { estimatedRevenue: true },
-        where: { prompt: { ...scope } },
-      }),
-    ]);
-
-  const installed = shop?.shopDomain?.trim();
-  const expected = cms?.expectedShopDomain?.trim() ?? "";
-
-  let shopifyStoreLabel: string | null = null;
-  if (installed) shopifyStoreLabel = installed;
-  else if (expected) shopifyStoreLabel = `${expected} (not connected)`;
-
-  const raw = revenueAgg._sum?.estimatedRevenue;
-  const expectedPromptRevenueUsd =
-    raw != null && Number.isFinite(raw) ? raw : null;
-
+export async function getHomeOverviewStats(companyId: string): Promise<HomeOverviewSnapshot> {
+  const [company, engines, activePrompts, competitors, confirmedFacts, openFixes, lastRun, site] = await Promise.all([
+    prisma.company.findUnique({ where: { id: companyId }, select: { name: true } }),
+    availableEngines().catch(() => []),
+    prisma.prompt.count({ where: { companyId, isActive: true } }),
+    prisma.companyRival.count({ where: { companyId } }),
+    prisma.brandFact.count({ where: { companyId, confirmed: true, validTo: null } }),
+    prisma.fix.count({ where: { companyId, status: { in: ["DRAFT", "IN_REVIEW", "APPROVED"] } } }),
+    prisma.runBatch.findFirst({ where: { companyId, status: "DONE" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    prisma.site.findFirst({ where: { companyId }, orderBy: { createdAt: "asc" }, select: { status: true } }),
+  ]);
   return {
     companyName: company?.name?.trim() || "—",
-    shopifyStoreLabel,
-    productCount,
-    promptCount,
-    expectedPromptRevenueUsd,
+    engines: engines.map((e) => ENGINE_LABEL[e as Engine] ?? e),
+    activePrompts,
+    competitors,
+    confirmedFacts,
+    openFixes,
+    lastMeasuredAt: lastRun?.createdAt ?? null,
+    widgetStatus: site?.status ?? null,
   };
 }

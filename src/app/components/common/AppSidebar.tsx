@@ -5,7 +5,7 @@ import { FloaticMark } from "@/app/components/common/FloaticLogo";
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Globe, ShoppingBag, Store, Clock, Settings, CreditCard, UserRound, Gauge, ListChecks, MessagesSquare, Medal, MessageCircle, Swords, Link2, AlertTriangle, Bot, ListOrdered, FileBarChart, Users, Wrench, BookOpen, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Bell, Store, Settings, CreditCard, UserRound, Gauge, ListChecks, MessagesSquare, Medal, MessageCircle, Swords, Link2, AlertTriangle, Bot, ListOrdered, FileBarChart, Users, Wrench, ShieldCheck, SlidersHorizontal, Info } from 'lucide-react';
 import { ThemePicker } from './ThemePicker';
 import { useCurrentContext } from './useCurrentContext';
 import { Skeleton } from './Skeleton';
@@ -102,13 +102,6 @@ const IconFileText = ({ className }: { className?: string }) => (
     <path d="M16 13H8" />
     <path d="M16 17H8" />
     <path d="M10 9H8" />
-  </svg>
-);
-const IconHelp = ({ className }: { className?: string }) => (
-  <svg className={className} xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="10" />
-    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-    <line x1="12" y1="17" x2="12.01" y2="17" />
   </svg>
 );
 
@@ -487,7 +480,6 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
           <SectionLabel label="Ask AI (on your site)" />
           <SecondaryNavItem icon={MessagesSquare} label="Conversations" href="/ask-ai/conversations" />
           <SecondaryNavItem icon={Users}          label="Leads"         href="/ask-ai/leads" />
-          <SecondaryNavItem icon={Wrench}         label="Widget setup"  href="/ask-ai/setup" />
         </>
       );
 
@@ -496,9 +488,9 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
         <>
           <SectionLabel label="Setup" />
           <SecondaryNavItem icon={ShieldCheck} label="Brand facts"            href="/visibility/facts" />
+          <SecondaryNavItem icon={Wrench}      label="Widget setup"           href="/ask-ai/setup" />
           <SecondaryNavItem icon={Link2}       label="Publishing connections" href="/visibility/connections" />
           <SecondaryNavItem icon={IconDatabase} label="Data Mine"             href="/geo/data-mine" />
-          <SecondaryNavItem icon={BookOpen}    label="Methodology"            href="/visibility/methodology" />
         </>
       );
 
@@ -515,22 +507,15 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
         </>
       );
 
+    // Connectors, Job Timing and Shop Data are hidden from the nav; their URLs still work.
     case 'Workspace':
       return (
         <>
           <SectionLabel label="Billing" />
           <SecondaryNavItem icon={CreditCard} label="Plan & usage" href="/workspace/plan" />
           <SecondaryNavItem icon={UserRound} label="Account & sign-in" href="/workspace/account" />
-          <SectionLabel label="Connection" />
-          <SecondaryNavItem icon={Globe}  label="Connectors" href="/connection" exact />
           <SectionLabel label="Integration Tutorials" />
           <SecondaryNavItem icon={Store} label="MCP"         href="/connection/mcp" />
-          <SectionLabel label="Enrichment Services" />
-          <SecondaryNavItem icon={Clock} label="Job Timing"  href="/jobs/time" />
-          <SectionLabel label="Shop Data" />
-          <SecondaryNavItem icon={ShoppingBag}         label="WooCommerce" href="/shop/woocommerce-products" />
-          <SecondaryNavItem icon={IconLayoutDashboard} label="Shopify"     href="/shop/products" />
-          <SecondaryNavItem icon={Globe}               label="WordPress"   href="/connection/wordpress" />
         </>
       );
 
@@ -551,9 +536,10 @@ function sectionForPath(pathname: string | null): string {
   if (p === '/') return 'visibility';
   if (p.startsWith('/hq')) return 'home';
   if (p.startsWith('/ingestion')) return 'ingestion';
-  if (/^\/visibility\/(facts|connections|methodology)/.test(p)) return 'setup';
+  if (/^\/visibility\/(facts|connections)/.test(p)) return 'setup';
   if (p.startsWith('/geo/data-mine')) return 'setup';
   if (p.startsWith('/visibility')) return 'visibility';
+  if (p.startsWith('/ask-ai/setup')) return 'setup';
   if (p.startsWith('/ask-ai')) return 'askai';
   if (p.startsWith('/geo')) return 'geo';
   if (/^\/(workspace|connection|jobs|shop)/.test(p)) return 'Workspace';
@@ -570,7 +556,7 @@ export default function AppSidebar() {
   const { pendingPath, begin: beginNavigation } = useNavigationPending();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const {
-    company, shopify, hqEligible,
+    company, hqEligible,
     organizationName, organizationCompanies, refetch,
   } = useCurrentContext();
 
@@ -746,13 +732,13 @@ export default function AppSidebar() {
           </span>
 
           <Link
-            href="/help"
-            title="Quick Help"
+            href="/info"
+            title="Info"
             className="w-10 h-10 rounded-xl sidebar-icon flex items-center justify-center text-muted-foreground/60 hover:text-black dark:hover:text-[var(--alien-glow-green)] transition-colors"
           >
-            <IconHelp className="w-[18px] h-[18px]" />
+            <Info className="w-[18px] h-[18px]" />
           </Link>
-          <span className="text-[9px] leading-none text-muted-foreground mb-1">Help</span>
+          <span className="text-[9px] leading-none text-muted-foreground mb-1">Info</span>
 
           <button
             type="button"
@@ -847,29 +833,6 @@ export default function AppSidebar() {
                     </span>
                   </div>
                   <p className="text-[10px] text-muted-foreground/60 truncate">{company.email}</p>
-                  <div className="flex items-center justify-between pt-1 border-t border-[var(--glass-border)]">
-                    <Link
-                      href="/connection/shopify"
-                      prefetch={false}
-                      className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground hover:text-[var(--sibling-primary)] transition-colors"
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 transition-colors ${shopify ? 'bg-emerald-500' : 'bg-muted-foreground/25'}`} />
-                      Shopify
-                    </Link>
-                    {shopify ? (
-                      <span className="text-[10px] font-mono text-emerald-400/80 truncate max-w-[90px]" title={shopify.shopDomain}>
-                        {shopify.shopDomain}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => router.push('/connection/shopify')}
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-md border border-[var(--glass-border)] text-muted-foreground hover:text-[var(--sibling-primary)] hover:border-[var(--sibling-primary)]/30 transition-all"
-                      >
-                        Connect
-                      </button>
-                    )}
-                  </div>
                 </div>
               )}
 
