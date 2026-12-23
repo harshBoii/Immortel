@@ -488,8 +488,8 @@ const SecondarySidebarContent = ({ activeSection }: { activeSection: string }) =
         <>
           <SectionLabel label="Setup" />
           <SecondaryNavItem icon={ShieldCheck} label="Brand facts"            href="/visibility/facts" />
-          <SecondaryNavItem icon={Wrench}      label="CMS widget setup"       href="/ask-ai/setup" />
-          <SecondaryNavItem icon={Link2}       label="Connect your website"   href="/visibility/connections" />
+          <SecondaryNavItem icon={Wrench}      label="Ask AI widget"          href="/ask-ai/setup" />
+          <SecondaryNavItem icon={Link2}       label="Auto-publish fixes"     href="/visibility/connections" />
           <SecondaryNavItem icon={IconDatabase} label="Data Mine"             href="/geo/data-mine" />
         </>
       );

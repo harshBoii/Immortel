@@ -7,7 +7,7 @@ export default async function ConnectionsPage() {
   const session = await getSession();
   if (!session?.companyId) redirect("/login");
   return (
-    <Page title="Connect your website" subtitle="Link your site so Floatic can publish the fixes you approve. Works with WordPress and Webflow. Framer and other sites get a copy-paste snippet.">
+    <Page title="Auto-publish fixes" subtitle="Link your site so Floatic can publish the fixes you approve. Works with WordPress and Webflow. Framer and other sites get a copy-paste snippet.">
       <ConnectionsClient />
     </Page>
   );

@@ -36,8 +36,8 @@ const GUIDES: Guide[] = [
     intro: "What Floatic knows about you, and where it publishes.",
     items: [
       { href: "/visibility/facts", title: "Brand facts", description: "Prices, plans, availability and features that answers are checked against." },
-      { href: "/ask-ai/setup", title: "CMS widget setup", description: "Install the Ask AI widget, match your theme, and choose questions, engines and consent." },
-      { href: "/visibility/connections", title: "Connect your website", description: "Publish approved fixes to WordPress or Webflow. Other sites get a copy-paste snippet." },
+      { href: "/ask-ai/setup", title: "Ask AI widget", description: "Install the Ask AI widget, match your theme, and choose questions, engines and consent." },
+      { href: "/visibility/connections", title: "Auto-publish fixes", description: "Publish approved fixes to WordPress or Webflow. Other sites get a copy-paste snippet." },
       { href: "/geo/data-mine", title: "Data Mine", description: "Your company profile and competitors, used when Floatic writes for you." },
     ],
   },

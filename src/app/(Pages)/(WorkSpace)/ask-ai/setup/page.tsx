@@ -35,7 +35,7 @@ export default async function SetupPage() {
   const footerQuestions = await prisma.prompt.findMany({ where: { companyId, isFooter: true, isActive: true }, select: { id: true, query: true }, take: 6 });
   const [appUrl, knowledge] = await Promise.all([resolveWidgetAppUrl(originFromHeaders(await headers())), brandKnowledge(companyId)]);
   return (
-    <Page title="CMS widget setup" subtitle={`A footer row on your site: visitors see real ${engineList(available)} answers about you, keep chatting, and you get qualified leads with a summary of every chat.`}>
+    <Page title="Ask AI widget" subtitle={`A footer row on your site: visitors see real ${engineList(available)} answers about you, keep chatting, and you get qualified leads with a summary of every chat.`}>
       <WidgetSetup site={JSON.parse(JSON.stringify(site))} appUrl={appUrl} brandName={knowledge.brandName} footerQuestions={footerQuestions} available={available} />
     </Page>
   );
