@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, btn, btnPrimary, input, utcStamp } from "./ui";
+import { Badge, btn, btnPrimary, inputStrong as input, utcStamp } from "./ui";
 import { AllowedDomains } from "./AllowedDomains";
 import { InstallGuides } from "./InstallGuides";
 import type { BlockedOrigin } from "@/lib/askai/domains";
@@ -53,10 +53,10 @@ export function WidgetSetup({ site: initial, appUrl, brandName, footerQuestions,
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {STEPS.map((s, i) => (
-          <button key={s} onClick={() => setStep(i)} className={`rounded-full border px-3 py-1 text-xs ${step === i ? "border-primary bg-primary/10 text-foreground" : "border-[var(--glass-border)] text-muted-foreground"}`}>{i + 1}. {s}</button>
+          <button key={s} onClick={() => setStep(i)} className={`rounded-full border px-3 py-1 text-xs ${step === i ? "border-primary bg-primary font-medium text-primary-foreground" : "border-foreground/45 bg-foreground/10 text-foreground hover:bg-foreground/15"}`}>{i + 1}. {s}</button>
         ))}
         <span className="ml-auto flex items-center gap-2 text-xs">
-          <Badge tone={site.status === "LIVE" ? "good" : site.status === "PAUSED" ? "warn" : "neutral"}>{site.status.toLowerCase()}</Badge>
+          <Badge strong tone={site.status === "LIVE" ? "good" : site.status === "PAUSED" ? "warn" : "neutral"}>{site.status.toLowerCase()}</Badge>
           {site.status !== "LIVE" ? <button className={btnPrimary} disabled={saving} onClick={() => save({ status: "LIVE" })}>Go live</button> : <button className={btn} disabled={saving} onClick={() => save({ status: "PAUSED" })}>Pause</button>}
           <a className={btn} href={`/widget/preview.html?key=${site.siteKey}`} target="_blank" rel="noreferrer">Preview</a>
         </span>
@@ -68,7 +68,7 @@ export function WidgetSetup({ site: initial, appUrl, brandName, footerQuestions,
           <InstallGuides appUrl={appUrl} siteKey={site.siteKey} brand={brandName} domains={site.domains} onShowDomains={showDomains} />
           <div id="allowed-domains" className="scroll-mt-24 border-t border-[var(--glass-border)] pt-4" />
           <AllowedDomains domains={site.domains} blocked={site.blockedOrigins ?? []} save={save} saving={saving} />
-          <p className="text-xs">{site.lastSeenAt ? <Badge tone="good">✓ Row seen on {site.lastSeenUrl ?? "your site"} · {utcStamp(site.lastSeenAt)}</Badge> : <Badge tone="warn">{site.blockedOrigins?.length ? "Not seen on an allowed domain yet — see the blocked domains above" : "Not seen on your site yet"}</Badge>}</p>
+          <p className="text-xs">{site.lastSeenAt ? <Badge strong tone="good">✓ Row seen on {site.lastSeenUrl ?? "your site"} · {utcStamp(site.lastSeenAt)}</Badge> : <Badge strong tone="warn">{site.blockedOrigins?.length ? "Not seen on an allowed domain yet — see the blocked domains above" : "Not seen on your site yet"}</Badge>}</p>
         </div>
       ) : null}
 
@@ -84,7 +84,7 @@ export function WidgetSetup({ site: initial, appUrl, brandName, footerQuestions,
                   <span className="flex gap-1">{(["text", "background", "accent", "border"] as const).map((k) => t[k] ? <span key={k} title={`${k}: ${t[k]}`} className="inline-block h-5 w-5 rounded border" style={{ background: t[k] }} /> : null)}</span>
                   <span className="max-w-[260px] truncate" style={{ fontFamily: t.fontFamily }}>{t.fontFamily ?? "font: inherit"}</span>
                   <span>radius {t.radius ?? "—"}px</span>
-                  <Badge tone={t.status === "accepted" && site.currentTheme === t.i ? "good" : "neutral"}>{site.currentTheme === t.i && t.status === "accepted" ? "in use" : t.status}</Badge>
+                  <Badge strong tone={t.status === "accepted" && site.currentTheme === t.i ? "good" : "neutral"}>{site.currentTheme === t.i && t.status === "accepted" ? "in use" : t.status}</Badge>
                   {site.currentTheme !== t.i || t.status !== "accepted" ? <button className={btn} onClick={() => save({ acceptTheme: t.i })}>Use this theme</button> : null}
                 </div>
               ))}

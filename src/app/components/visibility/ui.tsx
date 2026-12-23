@@ -59,7 +59,7 @@ export function NotEnoughData({ n, min = 30 }: { n: number; min?: number }) {
   );
 }
 
-export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "good" | "warn" | "bad" | "info" }) {
+export function Badge({ children, tone = "neutral", strong = false }: { children: ReactNode; tone?: "neutral" | "good" | "warn" | "bad" | "info"; /** Higher-contrast fill, border and text. */ strong?: boolean }) {
   const tones: Record<string, string> = {
     neutral: "border-[var(--glass-border)] bg-[var(--glass)] text-foreground/80",
     good: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
@@ -67,7 +67,14 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
     bad: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300",
     info: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
   };
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
+  const strongTones: Record<string, string> = {
+    neutral: "border-foreground/50 bg-foreground/15 text-foreground",
+    good: "border-emerald-600/70 bg-emerald-500/20 text-emerald-900 dark:border-emerald-400/70 dark:bg-emerald-500/25 dark:text-emerald-100",
+    warn: "border-amber-600/70 bg-amber-500/20 text-amber-950 dark:border-amber-400/70 dark:bg-amber-500/25 dark:text-amber-100",
+    bad: "border-red-600/70 bg-red-500/15 text-red-900 dark:border-red-400/70 dark:bg-red-500/25 dark:text-red-100",
+    info: "border-sky-600/70 bg-sky-500/20 text-sky-900 dark:border-sky-400/70 dark:bg-sky-500/25 dark:text-sky-100",
+  };
+  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${(strong ? strongTones : tones)[tone]}`}>{children}</span>;
 }
 
 /** Horizontal bar with a range band (low–high) and a point (value). Values 0–1. */
@@ -109,6 +116,9 @@ export const btnPrimary =
   "inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
 export const input =
   "w-full rounded-lg border border-[var(--glass-border)] bg-background/60 px-3 py-1.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40";
+/** Higher-contrast field. globals.css paints inputs with --glass-hover !important, so the fill is set through that variable. */
+export const inputStrong =
+  "w-full rounded-lg border border-foreground/50! [--field-border:color-mix(in_oklab,var(--foreground)_50%,transparent)] [--glass-hover:color-mix(in_oklab,var(--foreground)_10%,transparent)] px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-foreground/65 focus:ring-2 focus:ring-primary/40";
 
 export function Stat({ label, value, sub, children }: { label: string; value: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   return (

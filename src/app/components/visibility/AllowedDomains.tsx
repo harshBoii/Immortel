@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, btn, btnPrimary, input, utcStamp } from "./ui";
+import { Badge, btn, btnPrimary, inputStrong as input, utcStamp } from "./ui";
 import { cleanDomains, platformOf, type BlockedOrigin } from "@/lib/askai/domains";
 
 type Save = (data: Record<string, unknown>) => Promise<boolean>;
@@ -39,12 +39,12 @@ export function AllowedDomains({ domains, blocked, save, saving }: { domains: st
         {domains.map((d) => {
           const platform = platformOf(d);
           return (
-            <li key={d} className="flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] bg-background/70 py-1 pl-3 pr-1">
+            <li key={d} className="flex items-center gap-1.5 rounded-full border border-foreground/45 bg-foreground/10 py-1 text-foreground pl-3 pr-1">
               <span>{d}</span>
-              {platform ? <Badge tone="info">{platform} staging</Badge> : null}
+              {platform ? <Badge strong tone="info">{platform} staging</Badge> : null}
               <button
                 type="button"
-                className="rounded-full px-1.5 text-muted-foreground hover:text-foreground disabled:opacity-50"
+                className="rounded-full px-1.5 text-foreground/80 hover:bg-foreground/15 hover:text-foreground disabled:opacity-50"
                 aria-label={`Remove ${d}`}
                 disabled={saving}
                 onClick={() => save({ domains: domains.filter((x) => x !== d) })}
@@ -58,7 +58,7 @@ export function AllowedDomains({ domains, blocked, save, saving }: { domains: st
 
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input className={input} value={draft} onChange={(e) => { setDraft(e.target.value); setError(null); }} placeholder="your-site.framer.app or second-brand.com" aria-label="Add a domain" />
-        <button className={btn} type="submit" disabled={saving || !draft.trim()}>Add</button>
+        <button className={btnPrimary} type="submit" disabled={saving || !draft.trim()}>Add</button>
       </form>
       {error ? <p className="text-red-500" role="alert" data-testid="domain-error">{error}</p> : null}
 
@@ -67,8 +67,8 @@ export function AllowedDomains({ domains, blocked, save, saving }: { domains: st
           <p className="font-medium">The widget was blocked on {blocked.length === 1 ? "a domain" : "domains"} not on this list</p>
           {blocked.map((b) => (
             <div key={b.host} className="flex flex-wrap items-center gap-2">
-              <code className="rounded bg-background/70 px-1">{b.host}</code>
-              {platformOf(b.host) ? <Badge tone="info">{platformOf(b.host)} staging</Badge> : null}
+              <code className="rounded bg-foreground/15 px-1 text-foreground">{b.host}</code>
+              {platformOf(b.host) ? <Badge strong tone="info">{platformOf(b.host)} staging</Badge> : null}
               <span className="text-muted-foreground">
                 {b.count} time{b.count === 1 ? "" : "s"} · last {utcStamp(b.lastAt)}
                 {b.url ? <> · <a className="underline" href={b.url} target="_blank" rel="noreferrer">page</a></> : null}
